@@ -212,6 +212,9 @@ export interface YieldDay {
   withholding_unknown: 0 | 1;
   locked: 0 | 1;
   computed_at: string;
+  /** What the product held when the day started, and when it closed (migration 066; null before). */
+  open_minor?: number | null;
+  close_minor?: number | null;
 }
 
 /** A day of yield on its way into the database, before it is stamped and stored. */
@@ -253,7 +256,7 @@ const RATE_COLUMNS =
 const DAY_COLUMNS =
   `product_id, account_id, component, payout, on_date, paid_on, balance_minor, annual_rate_scaled, gross_minor,
    withholding_minor, net_minor, actual_net_minor, withholding_unknown,
-   locked, computed_at`;
+   locked, computed_at, open_minor, close_minor`;
 
 export class YieldsRepository {
   private readonly db: SqlDriver;
@@ -1320,18 +1323,18 @@ export class YieldsRepository {
 
     // SQLite on Android binds at most 999 values in one statement, so the
     // rows go in batches that stay well under it.
-    const PER_ROW = 14;
+    const PER_ROW = 16;
     const perStatement = Math.floor(900 / PER_ROW);
     const now = this.now();
 
     for (let at = 0; at < wanted.length; at += perStatement) {
       const batch = wanted.slice(at, at + perStatement);
-      const rows = batch.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)').join(', ');
+      const rows = batch.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)').join(', ');
       await this.db.run(
         `INSERT INTO yield_days
            (product_id, account_id, component, payout, on_date, paid_on, balance_minor, annual_rate_scaled,
             gross_minor, withholding_minor, net_minor, actual_net_minor, withholding_unknown,
-            locked, computed_at)
+            locked, computed_at, open_minor, close_minor)
          VALUES ${rows}
          ON CONFLICT(product_id, component, on_date) DO UPDATE SET
            balance_minor       = excluded.balance_minor,
@@ -1342,12 +1345,15 @@ export class YieldsRepository {
            actual_net_minor    = excluded.actual_net_minor,
            withholding_unknown = excluded.withholding_unknown,
            paid_on             = excluded.paid_on,
-           computed_at         = excluded.computed_at`,
+           computed_at         = excluded.computed_at,
+           open_minor          = excluded.open_minor,
+           close_minor         = excluded.close_minor`,
         batch.flatMap(day => [
           day.product_id, day.account_id, day.component, day.payout, day.on_date, day.paid_on ?? null,
           day.balance_minor, day.annual_rate_scaled,
           day.gross_minor, day.withholding_minor, day.net_minor,
           day.actual_net_minor ?? null, day.withholding_unknown, now,
+          day.open_minor ?? null, day.close_minor ?? null,
         ]),
       );
     }
@@ -1372,6 +1378,25 @@ export class YieldsRepository {
   // -------------------------------------------------------------------------
   // Payments: what the bank hands over at once, corrected by hand
   // -------------------------------------------------------------------------
+
+  /**
+   * How each monthly product's bank works its yield out, as learned from the
+   * payments corrected by hand (`core/yields/pay-method.ts`), keyed
+   * `product|component`, plus `@account` once an account was looked at. Kept
+   * in `settings`, so it travels in the backup.
+   */
+  async payMethods(): Promise<Record<string, StoredPayMethod>> {
+    const row = await this.db.queryOne<{ value: string }>(
+      'SELECT value FROM settings WHERE key = ?', [PAY_METHODS]);
+    if (!row) return {};
+    try { return JSON.parse(row.value) as Record<string, StoredPayMethod>; } catch { return {}; }
+  }
+
+  async setPayMethods(methods: Record<string, StoredPayMethod>): Promise<void> {
+    await this.db.run(
+      'INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, ?)',
+      [PAY_METHODS, JSON.stringify(methods), this.now()]);
+  }
 
   /** The paydays the person corrected, for one account. */
   async paymentDates(accountId: number): Promise<PaymentDate[]> {
@@ -2161,6 +2186,21 @@ export interface PaymentDate {
   due_on: IsoDate;
   paid_on: IsoDate;
 }
+
+/** A learned way of working out a monthly yield; `seen` marks an account looked at. */
+export interface StoredPayMethod {
+  base?: 'close' | 'open';
+  year?: 365 | 360;
+  compound?: boolean;
+  round?: 'day' | 'period';
+  /** What it still missed the bank by, over every period it was learned from, in centavos. */
+  gap?: number;
+  periods?: number;
+  seen?: 1;
+}
+
+/** Where the learned ways of working out monthly yields are kept. */
+const PAY_METHODS = 'yields.payMethods';
 
 /** Where the fingerprint of the last accrual is kept. */
 const ACCRUAL_MARK = 'yields.accrual.mark';

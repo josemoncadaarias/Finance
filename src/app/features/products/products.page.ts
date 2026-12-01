@@ -782,7 +782,38 @@ export class ProductsPage {
     this.openPayment.set(payment);
     this.amount.set(decimalOf(payment.netMinor));
     this.paymentOn.set(payment.on);
+    this.paymentMethod.set('');
     this.form.set('payment');
+    if (payment.payout === 'monthly') void this.readPaymentMethod(payment);
+  }
+
+  /** How this bank works the payment out, as learned from what was corrected (2026-12-01). */
+  readonly paymentMethod = signal('');
+
+  private async readPaymentMethod(payment: Payment): Promise<void> {
+    const t = (key: string, params?: Record<string, string | number>) => this.i18n.t(key as never, params);
+    const line = this.lines().find(one => one.products.some(product => product.id === payment.productId));
+    const product = line?.products.find(one => one.id === payment.productId);
+    if (!line || !product || product.kind === 'cdt') return;
+    const learned = (await this.repos().yields.payMethods())[`${payment.productId}|${payment.component}`];
+    if (!learned?.base) { this.paymentMethod.set(t('products.method.default')); return; }
+    const parts = [
+      t(learned.base === 'close' ? 'products.method.close' : 'products.method.open'),
+      t('products.method.year', { days: learned.year ?? 365 }),
+    ];
+    if (learned.compound) parts.push(t('products.method.compound'));
+    if (learned.round === 'period') parts.push(t('products.method.period'));
+    const how = parts.length === 1 ? parts[0]
+      : parts.slice(0, -1).join(', ') + t('products.method.and') + parts.at(-1);
+    const periods = learned.periods ?? 1;
+    const result = (learned.gap ?? 0) === 0
+      ? t(periods === 1 ? 'products.method.exact.one' : 'products.method.exact', { count: periods })
+      : t(periods === 1 ? 'products.method.gap.one' : 'products.method.gap', {
+          count: periods, amount: this.money(learned.gap ?? 0, line.account.currency_code),
+        });
+    if (this.openPayment()?.key === payment.key) {
+      this.paymentMethod.set(t('products.method.learned', { how }) + ' ' + result);
+    }
   }
 
   /** What the bank paid can be typed once every day of the payment has happened. */

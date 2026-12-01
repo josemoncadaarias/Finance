@@ -799,7 +799,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1314 on 2026-12-01, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1322 on 2026-12-01, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -812,6 +812,39 @@ could not prove.
   to `index.html` - `window.ng.getComponent(...)` still works for driving the
   page from Playwright (Chromium is at `/opt/pw-browsers`). Restore Jose's
   backup through "Importar y exportar" in that browser profile.
+- **Monthly yields: each day on its own close, and the bank's way learned**
+  (Jose, 2026-12-01: every 1st the monthly products came out a few pesos off
+  the bank - Bold 85,663.13 against 85,641.60 - and he corrected each by
+  hand). Read off his backup: a bank paying once a month counts each calendar
+  day on the balance that day CLOSED with (money moved on the 1st, the
+  payment that landed that morning, counts on the 1st); the engine took the
+  base without the day's own arrivals. Proved on Bold: 30 x 2,854.72 =
+  85,641.60, and October's 88,465.92, both to the centavo.
+  - `core/yields/pay-method.ts` (pure): `PayMethod` = base close/open, year
+    365/360, interest on interest, rounding per day or only the month's
+    total; `DEFAULT_METHOD` close/365/simple/day. `MethodRunner` works a
+    period out day by day; `learnMethod` tries the 16 ways against every
+    whole month the person corrected (all days locked with the bank's
+    figure, none withheld - withholding has its own rules) and keeps the one
+    that misses by least, the default on a tie. `paidPeriodsOf` reads those
+    months; a day written before migration 066 gets its close from the next
+    day's open less what landed that morning.
+  - Migration 066: `yield_days.open_minor` / `close_minor`, each day's two
+    balances, so learning needs no guessing. Learned ways live in settings
+    `yields.payMethods` (`product|component` -> method, its gap and periods;
+    travels in the backup). The engine learns at the start of each pass and,
+    when a way changed, works the last two months out again.
+  - Monthly, non-CDT components only; CDTs and daily payers unchanged. The
+    payment sheet says how the bank's figure is worked out ("Finance calcula
+    cada día con el saldo con que cierra ese día", or what it learned and how
+    close it came; `products.method.*`).
+  - On his backup (1 Dec): Bold to the centavo; Global66's two products and
+    Lulo learned within 0.06; Nu (360 days) 0.58; Pibank's products 0.14 and
+    24.98. **Not solved**: an account with withholding (Rappi cuenta, ~1,152
+    off in November, not learned from) and Ualá's spending bonus (learned
+    poorly, 813.70 off). Both audits "all agree" (2,316 and 119 checks).
+    Tests: `pay-method.test.mjs` (invented accounts). Payment sheet checked in
+    a browser on the sample data; not on the phone.
 - **A cloud session reads Jose's newest backup from his Drive** (Jose,
   2026-12-01: he works from the phone and cannot keep a PC on). The Google
   Drive connector is connected to his claude.ai account, so every session
@@ -2412,6 +2445,10 @@ Pro's App Store products in RevenueCat.
    AFTER it (`handedOver` in `accrual.ts`), and his figures then matched the
    bank's. The payday the app works out by itself (the 1st) still lands at
    the start of its day, as above - left as it was until Jose says otherwise.
+
+   **A product paid once a month counts each day on that day's CLOSE, and
+   learns its bank's way from the payments corrected** (Jose, 2026-12-01; see
+   "Monthly yields" under "How to work"). Daily payers keep the rule above.
 
    **A CDT is never accrued day by day and has no threshold.** It is paid
    once per period - every month, or every N months per its rate, even if the
@@ -8742,6 +8779,9 @@ budget family (2/16, 1, 7), then the rest.
       Inicio's "Puedes gastar hoy" with all accounts, whether Gasto, Ingreso
       and the sparkles open what they should, and how it looks on the Xiaomi.
 - [ ] The app held sideways (2026-11-18, second round 2026-11-19): say whether Android's buttons still cover anything, how the form reads in two halves, and whether the narrower rail reads well.
+- [ ] Monthly yields (2026-12-01): compare each 1 Dec payment with the bank
+      and correct the ones that differ; each correction teaches that bank's
+      way for the months after. Bold should already match.
 - [ ] One phone shows every screen ~6 % larger than another (2026-10-14):
       say whether its "Tamaño de pantalla" is set large; scaling the app
       down on narrow phones was proposed and not built.

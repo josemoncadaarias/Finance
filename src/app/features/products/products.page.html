@@ -664,6 +664,7 @@
                 @if (product) { <div class="sheet-icon"><app-badge [size]="48" [builtin]="faceOf(product)" [seed]="seedOf(product)"></app-badge></div> }
                 <h2 class="center">{{ 'products.payment.title' | t }}@if (line.products.length > 1 && product) { · {{ product.name }} }</h2>
                 <p class="hint center">{{ 'products.payment.hint' | t:{ count: payment.days, date: longDate(payment.dueOn) } }}</p>
+                @if (paymentMethod()) { <p class="hint center">{{ paymentMethod() }}</p> }
                 <div class="ui-inputs">
                   <app-date-field look="box" [label]="'products.payment.on' | t" [min]="payment.dueOn" [value]="paymentOn()"
                                   (changed)="paymentOn.set($any($event) ?? paymentOn())"></app-date-field>
