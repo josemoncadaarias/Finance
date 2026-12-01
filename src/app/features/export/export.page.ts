@@ -32,6 +32,7 @@ import { parseBackup, restoreBackup, RestoreError } from '../../core/database/ex
 import { MIGRATION_SOURCES } from '../../core/database/migrations/statements.generated';
 import { rememberSeen } from '../../core/cloud/cloud-backup.service';
 import { saveFile } from '../../core/files/save-file';
+import { canGzip, gzipText, GzipUnsupported, textOfFile } from '../../core/files/gzip';
 import type { Progress } from '../../core/database/export/progress';
 import { BusyOverlayComponent } from '../../shared/busy-overlay.component';
 import { ConfirmComponent } from '../../shared/confirm/confirm.component';
@@ -183,18 +184,21 @@ export class ExportPage {
     await this.produce('backup', async () => {
       const backup = await exportBackup(
         this.database.driver, progress => this.report('busy.reading', progress));
+      // Compressed, so a cloud session can read it from Drive (whose connector
+      // downloads nothing over 10 MB); plain JSON where the phone cannot.
       return {
         text: toJson(backup),
         bom: false,
         type: 'application/json',
-        name: exportFileName(new Date(), 'json'),
+        name: exportFileName(new Date(), canGzip() ? 'json.gz' : 'json'),
+        gzip: canGzip(),
       };
     });
   }
 
   private async produce(
     which: 'csv' | 'backup',
-    build: () => Promise<{ text: string; bom: boolean; type: string; name: string }>,
+    build: () => Promise<{ text: string; bom: boolean; type: string; name: string; gzip?: boolean }>,
   ): Promise<void> {
     if (this.working() !== null) return;
     this.working.set(which);
@@ -207,7 +211,8 @@ export class ExportPage {
       // nothing to measure inside it, so the bar says so by moving.
       await this.report('busy.building');
       const parts = file.bom ? ['﻿', file.text] : [file.text];
-      const blob = new Blob(parts, { type: file.type });
+      const blob = (file.gzip ? await gzipText(file.text) : null)
+        ?? new Blob(parts, { type: file.type });
 
       await this.report('busy.saving');
       // On the phone the share sheet can be closed without choosing anywhere,
@@ -250,7 +255,7 @@ export class ExportPage {
     try {
       // Reading twenty-odd megabytes of JSON is itself a wait worth showing.
       await this.report('busy.opening');
-      const backup = parseBackup(await file.text());
+      const backup = parseBackup(await textOfFile(file));
       const counts = backupSummary(backup)
         .slice(0, 3)
         .map(entry => `${entry.rows} ${entry.table}`)
@@ -276,7 +281,7 @@ export class ExportPage {
       // it for anybody who says no and changes their mind.
       this.asking.set(true);
     } catch (error) {
-      this.error.set(messageOf(error));
+      this.error.set(error instanceof GzipUnsupported ? this.i18n.t('restore.noGzip') : messageOf(error));
     } finally {
       this.busy.set(null);
     }
@@ -320,7 +325,7 @@ export class ExportPage {
     this.error.set('');
     try {
       await this.report('busy.opening');
-      const backup = parseBackup(await file.text());
+      const backup = parseBackup(await textOfFile(file));
       const result = await restoreBackup(
         this.database.driver, backup, MIGRATION_SOURCES,
         progress => this.report('busy.restoring', progress));
@@ -340,6 +345,8 @@ export class ExportPage {
         const key = error.kind === 'newer' ? 'restore.failed.newer'
           : error.kind === 'failedBoth' ? 'restore.failed.both' : 'restore.failed';
         this.error.set(this.i18n.t(key) + (error.kind === 'newer' ? '' : '\n\n' + this.i18n.t('restore.failed.detail', { detail: error.detail })));
+      } else if (error instanceof GzipUnsupported) {
+        this.error.set(this.i18n.t('restore.noGzip'));
       } else {
         this.error.set(messageOf(error));
       }

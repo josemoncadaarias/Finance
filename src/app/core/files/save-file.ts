@@ -69,7 +69,7 @@ export async function saveFile(blob: Blob, name: string, onProgress?: OnProgress
 const FOLDER = 'shared-files';
 
 /** What the app itself writes there: a backup, a CSV, a spreadsheet. */
-const OURS = /\.(json|csv|xlsx)$/i;
+const OURS = /\.(json|json\.gz|csv|xlsx)$/i;
 
 /**
  * Removes every file handed out before: the folder above, and the backups,
