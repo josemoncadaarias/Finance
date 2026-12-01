@@ -43,6 +43,9 @@ import {
   type AccruedDay, type RateBand, type WithholdingRule,
 } from './yield-math';
 import { earliestChange } from './month-marks';
+import {
+  DEFAULT_METHOD, MethodRunner, learnMethod, paidPeriodsOf, sameMethod, type PayMethod,
+} from './pay-method';
 import { addDays, addMonthsClamped, daysBetween, eachDay, endOfMonth, monthOf, nextDay, startOfMonth } from './days';
 
 export interface AccrualResult {
@@ -315,6 +318,17 @@ export class AccrualEngine {
     const missing = last === null ? null : await this.yields.firstMissingDay(accountId);
     if (missing !== null && startOfMonth(missing) < resume) resume = startOfMonth(missing);
 
+    // How each monthly product's bank works its yield out, learned from the
+    // payments corrected by hand (2026-12-01). When that changes - or the
+    // first time an account is looked at since it was built - the month
+    // before this one is worked out again, the payment the person checks on
+    // the 1st; older months stay as they were.
+    const { methods, changed: methodsChanged } = await this.learnPayMethods(accountId, products, rates, corrections);
+    if (methodsChanged && last !== null) {
+      const previous = startOfMonth(addDays(startOfMonth(upTo), -1));
+      if (previous < resume) resume = previous;
+    }
+
     const from = resume < firstEver ? firstEver : resume;
     if (from > upTo) {
       await this.yields.rememberMonthMarks(accountId, marks);
@@ -402,6 +416,16 @@ export class AccrualEngine {
       // Every day the walk works out, written in one go at the end of it. One
       // call per day is what made opening the screen slow on the phone.
       const written: NewYieldDay[] = [];
+
+      // A monthly component worked out its bank's way, one runner per payment:
+      // interest on interest and the rounding of the period's total carry
+      // from one day of the payment to the next.
+      const runners = new Map<string, MethodRunner>();
+      const runnerOf = (key: string, method: PayMethod) => {
+        let runner = runners.get(key);
+        if (!runner) { runner = new MethodRunner(method); runners.set(key, runner); }
+        return runner;
+      };
 
       const result: AccrualResult = { ...nothing, from, to: upTo, products: products.length };
 
@@ -498,6 +522,20 @@ export class AccrualEngine {
         return !anchor.created_at || (!!writtenAt && writtenAt >= anchor.created_at);
       };
 
+      /** On the day a figure was read, only what was written after it is outside it. */
+      const afterOnFigureDay = (productId: number, day: IsoDate) => {
+        let after = 0;
+        for (const entry of entries) {
+          if (entry.on_date === day && productOf(entry.product_id) === productId
+              && afterFigure(productId, day, day, entry.created_at)) after += entry.amount_minor;
+        }
+        for (const taken of takenOut) {
+          if (taken.on_date === day && productOf(taken.product_id ?? null) === productId
+              && afterFigure(productId, day, day, taken.created_at)) after -= taken.amount_minor;
+        }
+        return after;
+      };
+
       // What landed before this stretch still earns in it. Every product used
       // to start the walk at zero, which was right only while the stretch began
       // on the first day ever: from the second month on, the yield already paid
@@ -563,8 +601,11 @@ export class AccrualEngine {
         }
 
         // What one day of one product pays, written and credited.
-        const record = (productId: number, component: string, payout: 'daily' | 'monthly', paidOn: IsoDate, accrued: AccruedDay) => {
+        const record = (productId: number, component: string, payout: 'daily' | 'monthly', paidOn: IsoDate, accrued: AccruedDay,
+            open: number | null = null, close: number | null = null) => {
           written.push({
+            open_minor: open,
+            close_minor: close,
             product_id: productId,
             account_id: accountId,
             component,
@@ -590,11 +631,24 @@ export class AccrualEngine {
         // account pays that day, not on each product (Dale's September 2026
         // statement: 7 % of both alcancías together, each one alone under the
         // threshold; Jose, 2026-10-01).
-        const sharing: { productId: number; component: string; payout: 'daily' | 'monthly'; paidOn: IsoDate; accrued: AccruedDay }[] = [];
+        const sharing: { productId: number; component: string; payout: 'daily' | 'monthly'; paidOn: IsoDate; accrued: AccruedDay; open: number; close: number }[] = [];
 
         /** What a typed product holds on this day: its figure and what moved through it since. */
         const typedHeld = (productId: number) => statedOn(balancesOf.get(productId) ?? [], day,
           movedInto.get(productId) ?? [], true, sameDayAfter, productId);
+        /** The same, at the CLOSE of this day: what moved today counts. */
+        const typedClose = (productId: number) => statedThrough(balancesOf.get(productId) ?? [], day,
+          movedInto.get(productId) ?? [], sameDayAfter, productId);
+        /** What a product has earned and not yet seen in its balance, at the close of this day. */
+        const earnedAtClose = (productId: number) => {
+          if (anchorOf(productId, day)?.valid_from === day) return afterOnFigureDay(productId, day);
+          let earned = (earnedOf.get(productId) ?? 0) + (arriving.get(`${productId}|${day}`) ?? 0);
+          // A payday corrected to today lands tomorrow morning in the open
+          // rule; in the bank's own count it is in today's close.
+          const key = `${productId}|${day}`;
+          if (handedOver.has(key)) earned += waiting.get(key) ?? 0;
+          return earned;
+        };
 
         for (const product of products) {
           // A product earns nothing before the day it starts earning from, and
@@ -653,6 +707,14 @@ export class AccrualEngine {
            * the same figure, because both halves are already positive.
            */
           const base = Math.max(0, held + (earnedOf.get(product.id) ?? 0));
+          // What it holds when the day closes: today's movements and arrivals
+          // in. The way a bank that pays once a month counts the day.
+          const heldClose = product.source === 'manual'
+            ? typedClose(product.id)
+            : balanceOn(balances, day) - products
+                .filter(other => other.source === 'manual')
+                .reduce((sum, other) => sum + typedClose(other.id), 0);
+          const close = Math.max(0, heldClose + earnedAtClose(product.id));
 
           // Every component earns on the same base and is worked out apart:
           // each has its own rate, its own condition and its own payday, and
@@ -665,13 +727,28 @@ export class AccrualEngine {
               usedLocked.add(`${product.id}|${component}|${day}`);
               // Left exactly as it was, and still part of what has been earned.
               const net = lockedDay.actual_net_minor ?? lockedDay.net_minor;
-              creditTo(product.id, lockedDay.payout,
-                lockedDay.paid_on ?? (lockedDay.payout === 'daily' ? day : endOfMonth(day)), net);
+              const lockedPaid = lockedDay.paid_on ?? (lockedDay.payout === 'daily' ? day : endOfMonth(day));
+              if (lockedDay.payout === 'monthly' && product.kind !== 'cdt') {
+                runnerOf(`${product.id}|${component}|${paidOnFor('monthly', bands[0].payoutMonths, bands[0].payoutFrom, day)}`,
+                  methods.get(`${product.id}|${component}`) ?? DEFAULT_METHOD).carry(net);
+              }
+              creditTo(product.id, lockedDay.payout, lockedPaid, net);
               result.daysLocked += 1;
               continue;
             }
 
-            let band = bandFor(bands, base);
+            // A monthly payment is worked out its bank's way; a daily one stays
+            // on the balance the day before closed with, which its banks match.
+            const cdtProduct = product.kind === 'cdt';
+            const monthlyRunner = !cdtProduct && bands.every(one => one.payout === 'monthly')
+              ? methods.get(`${product.id}|${component}`) ?? DEFAULT_METHOD
+              : null;
+            const earnsOn = monthlyRunner?.base === 'close' ? close : base;
+            const dayBase = monthlyRunner
+              ? runnerOf(`${product.id}|${component}|${paidOnFor('monthly', bands[0].payoutMonths, bands[0].payoutFrom, day)}`, monthlyRunner).baseOf(earnsOn)
+              : earnsOn;
+
+            let band = bandFor(bands, dayBase);
             if (band === null) continue;
             // A CDT is never worked out day by day: it pays once, on the day it
             // matures, for its whole term. Every other day earns it nothing, and
@@ -702,14 +779,17 @@ export class AccrualEngine {
             // matures.
             const withholdingRule = ruleForProduct(product.kind, rule);
             const shared = !cdt && product.withholding === 1 && withholdingRule !== null;
+            const runner = monthlyRunner && payout === 'monthly'
+              ? runnerOf(`${product.id}|${component}|${due}`, monthlyRunner) : null;
+            const gross = runner ? runner.next(earnsOn, band.annual_rate_scaled) : undefined;
             const accrued = cdt
               ? accruePayment(base, band, daysBetween(product.opened_on!, day), withholdingRule, product.withholding === 1)
-              : accrueDay(base, band, withholdingRule, product.withholding === 1 && !shared);
+              : accrueDay(dayBase, band, withholdingRule, product.withholding === 1 && !shared, gross);
             if (shared) {
-              sharing.push({ productId: product.id, component, payout, paidOn, accrued });
+              sharing.push({ productId: product.id, component, payout, paidOn, accrued, open: base, close });
               continue;
             }
-            record(product.id, component, payout, paidOn, accrued);
+            record(product.id, component, payout, paidOn, accrued, base, close);
           }
         }
 
@@ -722,7 +802,7 @@ export class AccrualEngine {
             ...one.accrued,
             withholding_minor: withheld[i],
             net_minor: one.accrued.gross_minor - withheld[i],
-          }));
+          }, one.open, one.close));
         }
 
         // At the close of the day, so what arrived earns from the next one.
@@ -744,16 +824,7 @@ export class AccrualEngine {
         for (const product of products) {
           const anchor = anchorOf(product.id, day);
           if (anchor?.valid_from !== day) continue;
-          let after = 0;
-          for (const entry of entries) {
-            if (entry.on_date === day && productOf(entry.product_id) === product.id
-                && afterFigure(product.id, day, day, entry.created_at)) after += entry.amount_minor;
-          }
-          for (const taken of takenOut) {
-            if (taken.on_date === day && productOf(taken.product_id ?? null) === product.id
-                && afterFigure(product.id, day, day, taken.created_at)) after -= taken.amount_minor;
-          }
-          earnedOf.set(product.id, after);
+          earnedOf.set(product.id, afterOnFigureDay(product.id, day));
         }
 
       }
@@ -764,6 +835,52 @@ export class AccrualEngine {
       await this.yields.rememberMonthMarks(accountId, marks);
       return result;
     });
+  }
+
+  /**
+   * How each monthly component of the account's products is worked out, as
+   * learned from the whole months the person corrected
+   * (`core/yields/pay-method.ts`), and whether that changed since the last
+   * pass - or the account was never looked at, which is the first pass after
+   * this was built. A component with nothing corrected yet keeps the default.
+   */
+  private async learnPayMethods(
+    accountId: number,
+    products: readonly YieldProduct[],
+    rates: readonly YieldRate[],
+    corrections: readonly { product_id: number; paid_on: IsoDate }[],
+  ): Promise<{ methods: Map<string, PayMethod>; changed: boolean }> {
+    const stored = await this.yields.payMethods();
+    const next = { ...stored };
+    let changed = !stored['@' + accountId]?.seen;
+    next['@' + accountId] = { seen: 1 };
+    const methods = new Map<string, PayMethod>();
+
+    for (const product of products) {
+      if (product.kind === 'cdt') continue;
+      const monthly = new Set(ratesFor([...rates], product.id)
+        .filter(rate => rate.payout === 'monthly').map(rate => rate.component));
+      if (monthly.size === 0) continue;
+      const rows = await this.yields.productDays(product.id);
+      const handedOver = new Set(corrections
+        .filter(row => row.product_id === product.id).map(row => row.paid_on));
+      for (const component of monthly) {
+        const key = `${product.id}|${component}`;
+        const learned = learnMethod(paidPeriodsOf(rows, component, handedOver));
+        const before = stored[key];
+        if (learned) {
+          methods.set(key, learned.method);
+          const was = before && before.base ? before as PayMethod : null;
+          if (!was || !sameMethod(was, learned.method)) changed = true;
+          next[key] = { ...learned.method, gap: learned.gap, periods: learned.periods };
+        } else if (before) {
+          delete next[key];
+          changed = true;
+        }
+      }
+    }
+    if (changed) await this.yields.setPayMethods(next);
+    return { methods, changed };
   }
 
   /**
@@ -991,6 +1108,30 @@ function statedOn(
   // started with: the figure less what moved that day before it was typed.
   return stated + (sameDayAfter.get(`${productId}|${statedFrom}`) ?? 0)
     + (balanceOn(balances, addDays(day, -1)) - balanceOn(balances, statedFrom));
+}
+
+/**
+ * What a typed product holds at the CLOSE of `day`: its figure and everything
+ * that moved through it up to and including that day. `statedOn` is the same
+ * a day earlier - the start of the day.
+ */
+function statedThrough(
+  history: ProductBalance[],
+  day: IsoDate,
+  balances: DayBalance[],
+  sameDayAfter: ReadonlyMap<string, number>,
+  productId: number,
+): number {
+  let stated = 0;
+  let statedFrom: IsoDate | null = null;
+  for (const entry of history) {
+    if (entry.valid_from > day) break;
+    stated = entry.amount_minor;
+    statedFrom = entry.valid_from;
+  }
+  if (statedFrom === null) return stated;
+  return stated + (sameDayAfter.get(`${productId}|${statedFrom}`) ?? 0)
+    + (balanceOn(balances, day) - balanceOn(balances, statedFrom));
 }
 
 /**

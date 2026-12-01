@@ -191,9 +191,11 @@ export function accrueDay(
   band: RateBand | null,
   rule: WithholdingRule | null,
   withholds: boolean,
+  /** The day's yield when the caller worked it out its own way (a monthly product's method). */
+  grossMinor?: number,
 ): AccruedDay {
   const rate = band?.annual_rate_scaled ?? 0;
-  const gross = dailyYieldMinor(balanceMinor, rate);
+  const gross = grossMinor ?? dailyYieldMinor(balanceMinor, rate);
 
   if (!withholds) {
     return {
