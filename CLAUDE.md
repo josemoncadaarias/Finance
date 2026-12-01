@@ -827,9 +827,11 @@ could not prove.
   plain `.json` only where it is missing) and restoring reads both by their
   first bytes (`textOfFile`; `gzip-backup.test.mjs`). Unzip with
   `gunzip -c`. Checked in a browser on the sample data (saved, picked,
-  read); NOT yet with his real backup - that a 31.8 MB backup gzips under
-  10 MB is assumed (the samples shrink 20-27 times; his pictures compress
-  less). A `.json` saved before still has to come as an upload.
+  read), and with his real backup the same day: version with #361 on the
+  phone, `finance-2026-12-01-1218.json.gz` = 2.4 MB in Drive (31.8 MB
+  unzipped, 13 times smaller), downloaded by the connector, read whole by
+  `parseBackup` (36 accounts, 14,359 movements). A `.json` saved before
+  still has to come as an upload.
 - Jose's backup is never committed or published. In a cloud session he may
   upload one; use it only inside the session, and delete whatever test rows
   are written into the browser copy afterwards.
@@ -8740,9 +8742,6 @@ budget family (2/16, 1, 7), then the rest.
       Inicio's "Puedes gastar hoy" with all accounts, whether Gasto, Ingreso
       and the sparkles open what they should, and how it looks on the Xiaomi.
 - [ ] The app held sideways (2026-11-18, second round 2026-11-19): say whether Android's buttons still cover anything, how the form reads in two halves, and whether the narrower rail reads well.
-- [ ] Backup to Drive for cloud sessions (2026-12-01): with the update
-      installed, save a backup (now `.json.gz`) into the Finance App folder
-      and ask a session to read it.
 - [ ] One phone shows every screen ~6 % larger than another (2026-10-14):
       say whether its "Tamaño de pantalla" is set large; scaling the app
       down on narrow phones was proposed and not built.
