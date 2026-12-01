@@ -35,7 +35,7 @@
         <button type="button" class="ui-btn ghost" [disabled]="working() !== null" (click)="fileInput.click()">
           <ion-icon name="refresh-outline"></ion-icon>{{ 'ui.export.restore' | t }}
         </button>
-        <input #fileInput type="file" accept="application/json,.json" hidden (change)="pick($event)">
+        <input #fileInput type="file" accept="application/json,.json,application/gzip,application/x-gzip,.gz" hidden (change)="pick($event)">
       </section>
 
       <!-- The readable one. -->

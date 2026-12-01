@@ -799,7 +799,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1310 on 2026-11-27, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1314 on 2026-12-01, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -812,6 +812,24 @@ could not prove.
   to `index.html` - `window.ng.getComponent(...)` still works for driving the
   page from Playwright (Chromium is at `/opt/pw-browsers`). Restore Jose's
   backup through "Importar y exportar" in that browser profile.
+- **A cloud session reads Jose's newest backup from his Drive** (Jose,
+  2026-12-01: he works from the phone and cannot keep a PC on). The Google
+  Drive connector is connected to his claude.ai account, so every session
+  has `mcp__Google_Drive__*` (load with ToolSearch). Find the newest with
+  `search_files` (`title contains 'finance-' and (title contains '.json.gz'
+  or mimeType = 'application/json')`, `orderBy: modifiedTime desc`; his
+  backups are `finance-YYYY-MM-DD-HHMM.json[.gz]` in the folder with id
+  `1XrzV-lGoDxrLSml3v1pHh9HZjEGnu9sA`), then `download_file_content`, which
+  saves the file to disk under `tool-results/` and never into the context.
+  **The connector downloads nothing over 10 MB** (his plain `.json` was
+  31.8 MB), so since 2026-12-01 "Guardar copia de seguridad" writes
+  `.json.gz` (`core/files/gzip.ts`, the platform's `CompressionStream`;
+  plain `.json` only where it is missing) and restoring reads both by their
+  first bytes (`textOfFile`; `gzip-backup.test.mjs`). Unzip with
+  `gunzip -c`. Checked in a browser on the sample data (saved, picked,
+  read); NOT yet with his real backup - that a 31.8 MB backup gzips under
+  10 MB is assumed (the samples shrink 20-27 times; his pictures compress
+  less). A `.json` saved before still has to come as an upload.
 - Jose's backup is never committed or published. In a cloud session he may
   upload one; use it only inside the session, and delete whatever test rows
   are written into the browser copy afterwards.
@@ -4646,7 +4664,9 @@ the two PCs are not.** It has the repository and nothing else - a container
 that clones this repo, works, and pushes a branch. So, before starting
 anything there, know what it CANNOT do:
 
-- **It cannot see `G:\My Drive\Finance App`** - unless Jose uploads the
+- **It reads that folder through the Google Drive connector since
+  2026-12-01** (see "A cloud session reads Jose's newest backup" under
+  "How to work"). Before that: **it could not see `G:\My Drive\Finance App`** - unless Jose uploads the
   file into the session, which he did on 2026-09-28; then it can be restored
   into the session's browser and used for checks, and it is still never
   committed. Jose's real backup is not in
@@ -8720,6 +8740,9 @@ budget family (2/16, 1, 7), then the rest.
       Inicio's "Puedes gastar hoy" with all accounts, whether Gasto, Ingreso
       and the sparkles open what they should, and how it looks on the Xiaomi.
 - [ ] The app held sideways (2026-11-18, second round 2026-11-19): say whether Android's buttons still cover anything, how the form reads in two halves, and whether the narrower rail reads well.
+- [ ] Backup to Drive for cloud sessions (2026-12-01): with the update
+      installed, save a backup (now `.json.gz`) into the Finance App folder
+      and ask a session to read it.
 - [ ] One phone shows every screen ~6 % larger than another (2026-10-14):
       say whether its "Tamaño de pantalla" is set large; scaling the app
       down on narrow phones was proposed and not built.
