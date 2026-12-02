@@ -15,6 +15,7 @@ import type { Confidence, IsoDate, RateSource, TransactionRow, TransactionSource
 import { convertToBaseMinor } from '../money';
 import { loanPaymentOf, undoLoanPayment } from '../../loans/payment-links';
 import { dropCovers } from './cover-links';
+import { dropGmf } from '../../gmf/gmf-links';
 
 export interface NewTransaction {
   account_id: number;
@@ -337,6 +338,7 @@ export class TransactionsRepository {
       await this.db.run('DELETE FROM product_cashouts WHERE transaction_id = ?', [id]);
       await this.db.run('DELETE FROM product_entries WHERE transaction_id = ?', [id]);
       await dropCovers(this.db, [id]);
+      await dropGmf(this.db, [id]);
       await this.db.run('DELETE FROM transactions WHERE id = ?', [id]);
 
       if (row?.import_fingerprint != null && row.import_seq != null) {

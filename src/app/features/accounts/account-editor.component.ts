@@ -43,7 +43,9 @@ import { ACCOUNT_ICONS } from '../../core/icons/icon-catalog';
 import { AmountBuffer } from '../entry/amount-buffer';
 import { formatMoney } from '../../core/database/money';
 import { shortDay } from '../../core/filters/period';
-import type { AccountRow, AccountType } from '../../core/database/types';
+import type { AccountRow, AccountType, GmfKind } from '../../core/database/types';
+import { freeRangeOf } from '../../core/gmf/gmf';
+import { markedAccount, setGmfKind, usedInMonth, uvtOn } from '../../core/gmf/gmf-data';
 import { AmountInputDirective } from '../../shared/ui/amount-input.directive';
 import { balanceFromAvailable, balanceFromOwed, openingFor, standingOf } from '../../core/cards/card-setup';
 import { EA_SCALE, eaFromMonthly, monthlyFromEa } from '../../core/loans/schedule';
@@ -139,6 +141,88 @@ export class AccountEditorComponent implements OnInit {
   readonly builtinIcon = signal<string | null>('wallet');
   readonly customIconId = signal<number | null>(null);
   readonly includeInNetWorth = signal(true);
+
+  // ---------------------------------------------------------------------------
+  // The 4x1000 (migration 067, mockups 61a-61d)
+  // ---------------------------------------------------------------------------
+
+  /** How the bank charges it; null while the person has not said. */
+  readonly gmfKind = signal<GmfKind | null>(null);
+  readonly pickingGmf = signal(false);
+  /** The account marked exempt elsewhere, asked about before marking this one. */
+  readonly gmfOther = signal<{ id: number; name: string } | null>(null);
+  readonly askingMark = signal(false);
+  private readonly gmfUvt = signal(0);
+  private readonly gmfUsed = signal(0);
+
+  /** A loan is kept as a bank account in pesos too; it pays no 4x1000 of its own. */
+  private readonly isLoan = signal(false);
+
+  /** Only a bank account in pesos pays the 4x1000. */
+  readonly asksGmf = computed(() => this.type() === 'debit' && this.currency() === 'COP' && !this.isLoan());
+
+  private gmfMoney(minor: number): string {
+    return formatMoney(minor, 'COP').replace(/ /g, '\u00a0');
+  }
+
+  readonly gmfKinds: GmfKind[] = ['taxed', 'low', 'exempt', 'none'];
+
+  readonly gmfValue = computed(() => this.i18n.t(`gmf.kind.${this.gmfKind() ?? 'unset'}` as 'gmf.kind.unset'));
+
+  readonly gmfLine = computed(() => {
+    const kind = this.gmfKind();
+    if (kind === null) return this.i18n.t('gmf.line.unset');
+    if (kind === 'taxed' || kind === 'none') return this.i18n.t(`gmf.line.${kind}` as 'gmf.line.taxed');
+    const range = freeRangeOf(kind, this.gmfUvt()) ?? 0;
+    return this.isNew() || this.gmfKindChanged()
+      ? this.i18n.t('gmf.line.range', { range: this.gmfMoney(range) })
+      : this.i18n.t('gmf.line.used', { used: this.gmfMoney(this.gmfUsed()), range: this.gmfMoney(range) });
+  });
+
+  private readonly gmfKindChanged = computed(() => (this.editing()?.gmf_kind ?? null) !== this.gmfKind());
+
+  gmfKindName(kind: GmfKind): string {
+    return this.i18n.t(`gmf.kind.${kind}` as 'gmf.kind.taxed');
+  }
+
+  gmfOption(kind: GmfKind): string {
+    const range = this.gmfMoney(freeRangeOf(kind, this.gmfUvt()) ?? 0);
+    return this.i18n.t(`gmf.opt.${kind}` as 'gmf.opt.taxed', { range });
+  }
+
+  private async loadGmf(): Promise<void> {
+    const db = this.database.driver;
+    const today = todayIso();
+    this.gmfUvt.set(await uvtOn(db, today));
+    const account = this.editing();
+    if (account) {
+      this.isLoan.set(!!await db.queryOne('SELECT 1 AS one FROM loans WHERE account_id = ?', [account.id]));
+      this.gmfUsed.set(await usedInMonth(db, account.id, today));
+    }
+  }
+
+  async chooseGmf(kind: GmfKind): Promise<void> {
+    this.pickingGmf.set(false);
+    if (kind === 'exempt' && this.gmfKind() !== 'exempt') {
+      const other = await markedAccount(this.database.driver);
+      if (other && other.id !== this.editing()?.id) {
+        this.gmfOther.set(other);
+        this.askingMark.set(true);
+        return;
+      }
+    }
+    this.gmfKind.set(kind);
+  }
+
+  confirmMark(): void {
+    this.askingMark.set(false);
+    this.gmfKind.set('exempt');
+  }
+
+  readonly markTitle = computed(() => this.i18n.t('gmf.mark.title', { account: this.name().trim() || this.i18n.t('gmf.thisAccount') }));
+  readonly markBody = computed(() => this.i18n.t('gmf.mark.body', {
+    account: this.name().trim() || this.i18n.t('gmf.thisAccount'), other: this.gmfOther()?.name ?? '' }));
+  readonly markConfirm = computed(() => this.i18n.t('gmf.mark.confirm', { account: this.name().trim() || this.i18n.t('gmf.thisAccount') }));
   readonly archived = signal(false);
 
   /**
@@ -362,6 +446,7 @@ export class AccountEditorComponent implements OnInit {
 
     this.currencies.set(await this.database.driver.query<{ code: string; name: string }>(
       'SELECT code, name FROM currencies ORDER BY code'));
+    await this.loadGmf();
 
     const account = this.editing();
     if (!account && this.startType()) this.type.set(this.startType()!);
@@ -401,6 +486,7 @@ export class AccountEditorComponent implements OnInit {
       }
     });
     this.includeInNetWorth.set(account.include_in_net_worth === 1);
+    this.gmfKind.set(account.gmf_kind ?? null);
     this.archived.set(account.archived === 1);
     this.openingBalance.set(AmountBuffer.from(account.opening_balance_minor));
     this.openedOn.set(account.opened_on);
@@ -564,6 +650,7 @@ export class AccountEditorComponent implements OnInit {
       if (account) {
         await accounts.update(account.id, { ...shared, archived: this.archived() });
         await this.saveLimit(account.id);
+        await this.saveGmf(account.id);
       } else {
         // From a statement, the account and its proposals are written together:
         // a reading that fails leaves no account behind (Jose, 2026-10-14: the
@@ -580,6 +667,7 @@ export class AccountEditorComponent implements OnInit {
               opening_balance_base_minor: this.currency() === 'COP' ? this.openingBalance().minor : 0,
             });
             await this.saveLimit(id);
+            await this.saveGmf(id);
             done = await this.statements.proposeRead(id, read);
             createdId = id;
           });
@@ -602,6 +690,7 @@ export class AccountEditorComponent implements OnInit {
             this.currency() === 'COP' ? shared.opening_balance_minor : 0,
         });
         await this.saveLimit(id);
+        await this.saveGmf(id);
         createdId = id;
       }
 
@@ -622,6 +711,13 @@ export class AccountEditorComponent implements OnInit {
    * account's current limit in step, and what stops a limit from ever being
    * mistaken for money.
    */
+  /** Marking this account exempt unmarks any other: only one can be. */
+  private async saveGmf(accountId: number): Promise<void> {
+    if (!this.asksGmf()) return;
+    if ((this.editing()?.gmf_kind ?? null) === this.gmfKind()) return;
+    await setGmfKind(this.database.driver, accountId, this.gmfKind());
+  }
+
   private async saveLimit(accountId: number): Promise<void> {
     if (!this.isCredit()) return;
 

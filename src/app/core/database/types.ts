@@ -54,6 +54,9 @@ export interface AccountGroupRow {
   updated_at: IsoDateTime;
 }
 
+/** How an account is charged the 4x1000: taxed, "depósito de bajo monto", marked exempt, or none. */
+export type GmfKind = 'taxed' | 'low' | 'exempt' | 'none';
+
 export interface AccountRow {
   id: number;
   name: string;
@@ -79,6 +82,8 @@ export interface AccountRow {
   /** Credit cards only, optional: the rate it charges, E.A. scaled by 1,000,000, and how the bank quotes it. */
   card_rate_scaled: number | null;
   card_rate_quoted: 'ea' | 'mv' | null;
+  /** How the bank charges the 4x1000 (migration 067); null while not set up. */
+  gmf_kind: GmfKind | null;
   archived: SqlBool;
   sort_order: number;
   created_at: IsoDateTime;
@@ -139,6 +144,8 @@ export interface TransactionRow {
   import_batch_id: number | null;
   /** 1 once the user has edited it by hand; a re-import must skip it. */
   locked: SqlBool;
+  /** On a 4x1000 written beside a movement: that movement (migration 067). */
+  gmf_for_transaction_id?: number | null;
   created_at: IsoDateTime;
   updated_at: IsoDateTime;
 }

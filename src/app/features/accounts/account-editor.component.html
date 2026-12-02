@@ -264,6 +264,21 @@
       }
     }
 
+    <!-- How the bank charges the 4x1000 (61a-61c): a bank account in pesos. -->
+    @if (asksGmf()) {
+      <div class="ui-list gmf">
+        <button type="button" class="ui-row" (click)="pickingGmf.set(true)">
+          <app-badge shape="sq" [size]="40" builtin="receipt" fixed="#8c9bb5"></app-badge>
+          <span class="ui-tx">
+            <small class="k">{{ 'gmf.label' | t }}</small>
+            <b class="wrap">{{ gmfValue() }}</b>
+            <small class="wrap">{{ gmfLine() }}</small>
+          </span>
+          <ion-icon class="ui-chev" name="chevron-forward-outline"></ion-icon>
+        </button>
+      </div>
+    }
+
     <div class="ui-list switches">
       <div class="ui-row plain">
         <span class="ui-tx">
@@ -356,6 +371,37 @@
                  [seed]="editing()?.id ?? 0" [startBuiltin]="builtinIcon()" [startCustom]="customIconId()"
                  [startColor]="color()" [startTab]="customIconId() !== null ? 'image' : 'icon'"
                  (done)="onFace($event)" (cancelled)="editingFace.set(false)"></app-face-editor>
+
+<!-- The four ways a bank charges it (61c). -->
+<ion-modal [initialBreakpoint]="1" [breakpoints]="[0, 1]" [handle]="false" class="ui-sheet" [isOpen]="pickingGmf()" (didDismiss)="pickingGmf.set(false)">
+  <ng-template>
+    <div class="ui-sheet-body ion-content-scroll-host">
+      <div class="grab"></div>
+      <div class="sheet-head">
+        <button type="button" class="link left" (click)="pickingGmf.set(false)">{{ 'entry.cancel' | t }}</button>
+        <h2>{{ 'gmf.sheet.title' | t }}</h2>
+        <span class="right"></span>
+      </div>
+      <div class="ui-list">
+        @for (kind of gmfKinds; track kind) {
+          <button type="button" class="ui-row" (click)="chooseGmf(kind)">
+            <app-badge shape="ci" [size]="38" [builtin]="kind === 'taxed' ? 'cash' : kind === 'low' ? 'phone-portrait' : kind === 'exempt' ? 'shield-checkmark' : 'remove-circle'"
+                       [fixed]="kind === 'taxed' ? '#ff6b6b' : kind === 'low' ? '#4cb8f5' : kind === 'exempt' ? '#34c98b' : '#8c9bb5'"></app-badge>
+            <span class="ui-tx">
+              <b class="wrap">{{ gmfKindName(kind) }}</b>
+              <small class="wrap">{{ gmfOption(kind) }}</small>
+            </span>
+            <span class="ui-tick" [class.on]="gmfKind() === kind">@if (gmfKind() === kind) { <ion-icon name="checkmark"></ion-icon> }</span>
+          </button>
+        }
+      </div>
+      <p class="explain">{{ 'gmf.sheet.note' | t }}</p>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<app-confirm [open]="askingMark()" [title]="markTitle()" [body]="markBody()" [confirmLabel]="markConfirm()" icon="shield-checkmark-outline" tone="primary"
+             (confirmed)="confirmMark()" (cancelled)="askingMark.set(false)"></app-confirm>
 
 <app-confirm [open]="confirmingDelete()" [title]="'accounts.delete.confirm' | t:{ account: name() }"
              [body]="deleteLine()" [busy]="saving()" [confirmLabel]="'ui.delete' | t"

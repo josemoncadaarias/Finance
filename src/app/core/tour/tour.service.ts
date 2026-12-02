@@ -174,6 +174,7 @@ const TOUR_LIST = {
       { sel: 'app-accounts .ui-bigtitle .ui-pill', title: 'tour.accounts.4.title', text: 'tour.accounts.4.text' },
       { title: 'tour.accounts.5.title', text: 'tour.accounts.5.text', since: 7 },
       { title: 'tour.accounts.7.title', text: 'tour.accounts.7.text', since: 6 },
+      { title: 'tour.accounts.8.title', text: 'tour.accounts.8.text', since: 8 },
     ],
   },
   currencies: {
@@ -361,6 +362,7 @@ const TOUR_LIST = {
       { title: 'tour.entry.6.title', text: 'tour.entry.6.text', since: 6 },
       { title: 'tour.entry.7.title', text: 'tour.entry.7.text', since: 5 },
       { sel: 'app-entry .ui-list.ends', title: 'tour.entry.8.title', text: 'tour.entry.8.text', since: 6 },
+      { title: 'tour.entry.9.title', text: 'tour.entry.9.text', since: 7 },
     ],
   },
 } satisfies Record<string, Tour>;

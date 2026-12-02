@@ -674,3 +674,4 @@ outright:
 | `idx_stock_trades_symbol` | a ticker's trades in order |
 | `idx_stock_trades_dedupe` | whether a statement's row is already on record |
 | `idx_transfers_covers` | the move between products that covered a movement |
+| `idx_transactions_gmf_for` | the 4x1000 written beside the movement it was charged for |

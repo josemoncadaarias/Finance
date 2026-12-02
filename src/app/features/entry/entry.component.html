@@ -213,6 +213,22 @@
               <span class="ui-tx"><small class="wrap">{{ coveredText() }}</small></span>
             </div>
           }
+          <!-- The 4x1000 (61e, 61g, 61i): only when something is charged. -->
+          @if (gmfLine(); as g) {
+            <div class="gmf-line" [class.off]="!g.on" role="group">
+              <app-badge shape="sq" [size]="30" builtin="receipt" fixed="#8c9bb5"></app-badge>
+              <button type="button" class="ui-tx" (click)="showingGmf.set(true)">
+                <span class="lab">{{ 'gmf.tax' | t }}</span>
+                <span class="what">{{ 'gmf.charge' | t:{ amount: g.amount } }}</span>
+                <small class="wrap">{{ g.sub }}</small>
+              </button>
+              <span class="ui-info" role="button" (click)="showingGmf.set(true)" [attr.aria-label]="'gmf.info' | t">
+                <ion-icon name="information"></ion-icon>
+              </span>
+              <button type="button" class="ui-switch" [class.on]="g.on" role="switch" [attr.aria-checked]="g.on"
+                      [attr.aria-label]="'gmf.tax' | t" (click)="toggleGmf()"></button>
+            </div>
+          }
           @if (isTransfer()) {
             <div class="turn">
               <button type="button" class="swap" (click)="swapAccounts()"
@@ -696,6 +712,70 @@
 </ion-modal>
 
 <!-- Nothing is deleted on one tap. Jose lost a movement to a mis-tap. -->
+<!-- How the 4x1000 is worked out, its category and "always" (61h). -->
+<ion-modal [initialBreakpoint]="1" [breakpoints]="[0, 1]" [handle]="false" class="ui-sheet" [isOpen]="showingGmf()" (didDismiss)="showingGmf.set(false)">
+  <ng-template>
+    <div class="ui-sheet-body ion-content-scroll-host gmf-sheet">
+      <div class="grab"></div>
+      <div class="sheet-head">
+        <button type="button" class="link left" (click)="showingGmf.set(false)">{{ 'entry.cancel' | t }}</button>
+        <h2>{{ 'gmf.info' | t }}</h2>
+        <span class="right"></span>
+      </div>
+      @if (gmfDetail(); as d) {
+        <div class="ui-card sums">
+          @if (d.range) {
+            <div class="kv"><span>{{ 'gmf.info.range' | t }}</span><b>{{ d.range }}</b></div>
+            <div class="kv"><span>{{ 'gmf.info.used' | t }}</span><b>{{ d.used }}</b></div>
+          }
+          <div class="kv"><span>{{ 'gmf.info.amount' | t }}</span><b>{{ d.amount }}</b></div>
+          <div class="rule"></div>
+          <div class="kv"><span>{{ 'gmf.info.taxable' | t }}</span><b>{{ d.taxable }}</b></div>
+          <div class="kv"><span>{{ 'gmf.info.charge' | t }}</span><b class="ui-r">{{ d.charge }}</b></div>
+        </div>
+      }
+      <div class="ui-list">
+        <button type="button" class="ui-row" (click)="openGmfCategories()">
+          <app-badge shape="sq" [size]="38" builtin="receipt" fixed="#8c9bb5"></app-badge>
+          <span class="ui-tx"><small>{{ 'gmf.info.category' | t }}</small><b>{{ gmfCategoryNow()?.name ?? ('gmf.noteBare' | t) }}</b></span>
+          <ion-icon class="ui-chev" name="chevron-forward-outline"></ion-icon>
+        </button>
+        <div class="ui-row plain">
+          <span class="ui-tx">
+            <b class="wrap">{{ 'gmf.info.always' | t }}</b>
+            <small class="wrap">{{ 'gmf.info.always.hint' | t }}</small>
+          </span>
+          <button type="button" class="ui-switch" [class.on]="gmfPrefs().auto" role="switch" [attr.aria-checked]="gmfPrefs().auto"
+                  [attr.aria-label]="'gmf.info.always' | t" (click)="setGmfAlways(!gmfPrefs().auto)"></button>
+        </div>
+      </div>
+      <p class="note">{{ 'gmf.info.switch' | t }}</p>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<ion-modal [initialBreakpoint]="1" [breakpoints]="[0, 1]" [handle]="false" class="ui-sheet" [isOpen]="pickingGmfCategory()" (didDismiss)="pickingGmfCategory.set(false)">
+  <ng-template>
+    <div class="ui-sheet-body ion-content-scroll-host">
+      <div class="grab"></div>
+      <div class="sheet-head">
+        <button type="button" class="link left" (click)="pickingGmfCategory.set(false)">{{ 'entry.cancel' | t }}</button>
+        <h2>{{ 'gmf.info.pickCategory' | t }}</h2>
+        <span class="right"></span>
+      </div>
+      <div class="ui-list">
+        @for (c of gmfCategoryChoices(); track c.id) {
+          <button type="button" class="ui-row" (click)="chooseGmfCategory(c)">
+            <app-badge [size]="36" [builtin]="c.builtin_icon" [customId]="c.custom_icon_id" [tone]="c.color" [seed]="c.id"></app-badge>
+            <span class="ui-tx"><b>{{ c.name }}</b></span>
+            @if (gmfCategoryNow()?.id === c.id) { <span class="ui-tick on"><ion-icon name="checkmark"></ion-icon></span> }
+          </button>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
+
 <app-confirm [open]="confirmingDelete()" [title]="deleteTitle()"
              [body]="deleteBody()" [busy]="saving()"
              [confirmLabel]="'entry.delete.yes' | t"

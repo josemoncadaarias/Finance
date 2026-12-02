@@ -308,7 +308,7 @@ La pantalla "Notificaciones del teléfono" en iPhone, después de ver su primera
 - `60g` cuando ya llegó un mensaje: la tarjeta dice "Funcionando" y la hora del último.
 - `60h` Opción B: todos los pasos en la misma pantalla, numerados con un dibujo pequeño al lado, SMS y Apple Pay en dos pestañas.
 
-## 61 - El 4x1000 en las cuentas de ahorro (2026-12-02, propuesta para Jose)
+## 61 - El 4x1000 en las cuentas de ahorro (2026-12-02, construido el mismo día)
 
 Cada cuenta de ahorros en pesos dice cómo le cobra el banco el 4x1000 (Cobra, Depósito de bajo monto hasta 65 UVT al mes, Marcada como exenta hasta 350 UVT al mes, No cobra). Solo una cuenta puede estar marcada. Al guardar un gasto, el 4x1000 queda como un movimiento aparte, unido a él, con sus centavos. Si la cuenta es exenta y sigue dentro de su tope, no se muestra nada.
 
