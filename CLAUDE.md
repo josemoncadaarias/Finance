@@ -246,7 +246,7 @@ name as tester feedback; goes in the next closed-testing release).
 Calendars and fields answer at once: formatters kept, not made on every
 tap (2026-11-13, #325, "How to work").
 
-**The 4x1000 on savings accounts (2026-12-02, mockups `61a`-`61k`)**: each
+**The 4x1000 on savings accounts (2026-12-02, #365, mockups `61a`-`61k`)**: each
 bank account in pesos says how its bank charges it, only one can be marked
 exempt, and a spending or a payment to another bank writes its 4x1000 as a
 movement of its own, tied to it - see "The 4x1000" under "How to work".
