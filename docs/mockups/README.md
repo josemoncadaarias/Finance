@@ -307,3 +307,14 @@ La pantalla "Notificaciones del teléfono" en iPhone, después de ver su primera
 - `60f` al terminar: qué va a pasar y "Configurar otro banco".
 - `60g` cuando ya llegó un mensaje: la tarjeta dice "Funcionando" y la hora del último.
 - `60h` Opción B: todos los pasos en la misma pantalla, numerados con un dibujo pequeño al lado, SMS y Apple Pay en dos pestañas.
+
+## 61 - El 4x1000 en las cuentas de ahorro (2026-12-02, propuesta para Jose)
+
+Cada cuenta de ahorros en pesos dice cómo le cobra el banco el 4x1000 (Cobra, Depósito de bajo monto hasta 65 UVT al mes, Marcada como exenta hasta 350 UVT al mes, No cobra). Solo una cuenta puede estar marcada. Al guardar un gasto, el 4x1000 queda como un movimiento aparte, unido a él, con sus centavos. Si la cuenta es exenta y sigue dentro de su tope, no se muestra nada.
+
+- `61a` la cuenta marcada: la fila "4x1000" y cuánto del tope lleva el mes. `61b` una cuenta de antes, "Sin configurar": no se cobra nada hasta elegir.
+- `61c` la hoja con las cuatro opciones. `61d` marcar una segunda: la app pregunta y desmarca la anterior.
+- `61e` gasto en una cuenta que cobra: una línea con su interruptor encendido. `61f` cuenta exenta dentro del tope: nada. `61g` el gasto que pasa el tope: solo entonces aparece, con lo que sobra.
+- `61h` tocar la línea: cómo se calcula, la categoría por defecto y "Registrar el 4x1000 siempre".
+- `61i` transferencia a otro banco o pago de tarjeta: cobra; entre cuentas del mismo banco no aparece.
+- `61j` guardado: el 4x1000 debajo de su gasto. `61k` borrar el gasto borra su 4x1000.
