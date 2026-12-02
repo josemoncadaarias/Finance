@@ -845,6 +845,20 @@ could not prove.
     poorly, 813.70 off). Both audits "all agree" (2,316 and 119 checks).
     Tests: `pay-method.test.mjs` (invented accounts). Payment sheet checked in
     a browser on the sample data; not on the phone.
+- **A new product asks every date its edit form asks** (Jose, 2026-12-02,
+  screenshots: "Hasta (opcional)" of a rate showed only once the product
+  existed - "jamás puede volver a pasar"). Creating a product's Tasa step now
+  has "Válida desde" (starts on the day it starts earning, `newRateStart`) and
+  "Hasta (opcional)" (`newRateUntil`), and the bonus step the same
+  (`newBonusStart`, `newBonusUntil`); saved as the rate's `valid_from` /
+  `valid_to`. Before, a new product's rate took the balance's date as its
+  start and no end. The rate sheet of an existing product now offers "Hasta"
+  for a bonus too, the bonus row says "del X al Y", and an end before its
+  start is refused in both (`products.error.rateUntil`). **Rule: a field the
+  edit form asks, the create form asks too** - check both whenever either
+  changes. Yields tour step `since: 4`. Checked in a browser on the sample
+  data (both steps, a product saved with an end: "del 2 dic al 31 mar"); not
+  on the phone.
 - **A cloud session reads Jose's newest backup from his Drive** (Jose,
   2026-12-01: he works from the phone and cannot keep a PC on). The Google
   Drive connector is connected to his claude.ai account, so every session

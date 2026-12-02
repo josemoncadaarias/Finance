@@ -915,6 +915,12 @@
                       </label>
                     }
                   }
+                  @if (!editingProduct()) {
+                    <app-date-field [label]="'products.rate.from' | t" [value]="newRateStart()"
+                                    (changed)="newRateFrom.set($any($event) ?? '')"></app-date-field>
+                    <app-date-field [label]="'products.rate.until' | t" [value]="newRateUntil() || null" [min]="newRateStart()"
+                                    [clearable]="true" (changed)="newRateUntil.set($any($event) ?? '')"></app-date-field>
+                  }
                   @if (editingProduct()) {
                     @for (rate of productBaseRates(); track rate.id) {
                       <button type="button" class="ui-row plain" (click)="startRateForm(rate)">
@@ -960,7 +966,8 @@
                             } @else {
                               {{ 'products.rate.condition' | t:{ amount: money(rate.requires_monthly_spend_minor ?? 0) } }}
                             }
-                            · {{ 'products.rates.from' | t:{ date: dayText(rate.valid_from) } }}
+                            · @if (rateEndsOn(rate); as ends) { {{ 'products.rates.between' | t:{ from: dayText(rate.valid_from), to: dayText(ends) } }} }
+                            @else { {{ 'products.rates.from' | t:{ date: dayText(rate.valid_from) } }} }
                           </small>
                         </span>
                         <span class="state" [class]="rateStatus(rate)">
@@ -1011,6 +1018,10 @@
                           <input inputmode="numeric" [value]="newBonusMonths()" (input)="newBonusMonths.set(unsigned($event.target))">
                         </span>
                       </label>
+                      <app-date-field [label]="'products.rate.from' | t" [value]="newBonusStart()"
+                                      (changed)="newBonusFrom.set($any($event) ?? '')"></app-date-field>
+                      <app-date-field [label]="'products.rate.until' | t" [value]="newBonusUntil() || null" [min]="newBonusStart()"
+                                      [clearable]="true" (changed)="newBonusUntil.set($any($event) ?? '')"></app-date-field>
                     </div>
                     <p class="hint">{{ 'products.rate.bonusMonthsHint' | t }}</p>
                   }
@@ -1233,10 +1244,8 @@
             }
             <app-date-field look="box" [label]="'products.rate.from' | t" [value]="rateFrom()"
                             (changed)="rateFrom.set($any($event) ?? rateFrom())"></app-date-field>
-            @if (!rateIsBonus()) {
-              <app-date-field look="box" [label]="'products.rate.until' | t" [value]="rateUntil() || null" [min]="rateFrom()"
-                              [clearable]="true" (changed)="rateUntil.set($any($event) ?? '')"></app-date-field>
-            }
+            <app-date-field look="box" [label]="'products.rate.until' | t" [value]="rateUntil() || null" [min]="rateFrom()"
+                            [clearable]="true" (changed)="rateUntil.set($any($event) ?? '')"></app-date-field>
           </div>
         </div>
         <p class="hint">{{ (rateIsBonus() ? 'products.rate.bonusMonthsHint' : editingRate() ? 'products.rate.fix.hint' : 'products.rates.hint') | t }}</p>

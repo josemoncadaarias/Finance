@@ -239,6 +239,19 @@ export class ProductsPage {
   readonly newBonusPercent = signal('');
   readonly newBonusSpend = signal('');
   readonly newBonusMonths = signal('1');
+  /**
+   * When a new product's rate and bonus apply, typed with the product as the
+   * rate sheet of an existing product asks them (Jose, 2026-12-02: the end
+   * date was only offered once the product existed). '' for the start means
+   * "the day it starts earning"; '' for the end means "no end".
+   */
+  readonly newRateFrom = signal<IsoDate | ''>('');
+  readonly newRateUntil = signal<IsoDate | ''>('');
+  readonly newBonusFrom = signal<IsoDate | ''>('');
+  readonly newBonusUntil = signal<IsoDate | ''>('');
+  /** The day a new product's rate starts: as typed, else when it starts earning. */
+  readonly newRateStart = computed<IsoDate>(() => this.newRateFrom() || this.productEarnsFrom() || this.productFrom());
+  readonly newBonusStart = computed<IsoDate>(() => this.newBonusFrom() || this.productEarnsFrom() || this.productFrom());
 
   readonly productSteps = computed<ProductStep[]>(() => {
     const product = this.editingProduct();
@@ -313,7 +326,10 @@ export class ProductsPage {
       const rateOk = rate !== null && monthsOk;
       steps.push({
         id: 'rate', title: 'ui.steps.rate', state: rateOk ? 'ok' : 'missing', required: true,
-        summary: rateOk ? `${this.rateText(rate)} · ${how}` : t('ui.steps.rate.hint'), lacks: 'ui.steps.lacks.rate',
+        summary: rateOk
+          ? `${this.rateText(rate)} · ${how}` + (this.newRateUntil() ? ` · ${t('products.rate.untilDate', { date: this.dayText(this.newRateUntil()) })}` : '')
+          : t('ui.steps.rate.hint'),
+        lacks: 'ui.steps.lacks.rate',
       });
     }
 
@@ -2284,6 +2300,10 @@ export class ProductsPage {
       this.newBonusPercent.set('');
       this.newBonusSpend.set('');
       this.newBonusMonths.set('1');
+      this.newRateFrom.set('');
+      this.newRateUntil.set('');
+      this.newBonusFrom.set('');
+      this.newBonusUntil.set('');
     }
     this.error.set('');
 
@@ -2420,6 +2440,14 @@ export class ProductsPage {
       }
     }
 
+    // An end before its start would be a rate that never applies.
+    if (!this.editingProduct()
+      && ((this.newRateUntil() && this.newRateUntil() < this.newRateStart())
+        || (this.newBonusOn() && this.newBonusUntil() && this.newBonusUntil() < this.newBonusStart()))) {
+      this.error.set(this.i18n.t('products.error.rateUntil'));
+      return;
+    }
+
     this.saving.set(true);
     try {
       const { db, yields, tax } = this.repos();
@@ -2463,7 +2491,8 @@ export class ProductsPage {
         if (firstRate !== null && firstRate > 0) {
           await yields.setRate({
             account_id: line.account.id, product_id: id, component: 'base',
-            payout, payout_months: months, valid_from: this.productFrom(), annual_rate_scaled: firstRate,
+            payout, payout_months: months, valid_from: this.newRateStart(), valid_to: this.newRateUntil() || null,
+            annual_rate_scaled: firstRate,
           });
         }
         // A spending bonus typed with a new product (38e): a second line of
@@ -2474,7 +2503,7 @@ export class ProductsPage {
         if (!existing && this.newBonusOn() && bonusRate !== null && bonusRate > 0 && bonusSpend !== null && bonusSpend > 0) {
           await yields.setRate({
             account_id: line.account.id, product_id: id, component: this.i18n.t('products.rate.bonusName'),
-            payout: 'monthly', payout_months: bonusMonths, valid_from: this.productFrom(), valid_to: null,
+            payout: 'monthly', payout_months: bonusMonths, valid_from: this.newBonusStart(), valid_to: this.newBonusUntil() || null,
             annual_rate_scaled: bonusRate, requires_monthly_spend_minor: bonusSpend, fallback_annual_rate_scaled: null,
           });
         }
@@ -2807,6 +2836,10 @@ export class ProductsPage {
     const bonusMonths = Number(this.rateMonths().trim());
     if (bonus && (!Number.isInteger(bonusMonths) || bonusMonths < 1)) {
       this.error.set(this.i18n.t('products.error.months'));
+      return;
+    }
+    if (this.rateUntil() && this.rateUntil() < this.rateFrom()) {
+      this.error.set(this.i18n.t('products.error.rateUntil'));
       return;
     }
 
