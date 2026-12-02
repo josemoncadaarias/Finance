@@ -36,6 +36,8 @@ const ALLOWED = [
   'core/i18n/translations-pro.ts',
   // The stock market's words, spread the same way.
   'core/i18n/translations-stocks.ts',
+  // The 4x1000's words, spread the same way.
+  'core/i18n/translations-gmf.ts',
   'core/database/category-icons.ts',
   // The categories a new install starts with, each written in both languages
   // in the same row: they become the user's own data the moment they land, so

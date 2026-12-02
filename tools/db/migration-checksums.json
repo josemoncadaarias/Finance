@@ -64,5 +64,6 @@
   "063_stocks.sql": "4f0289b3c6233b20ab4af49b21b93f6a3c460d0affb9aeb15a5d7021097e78a3",
   "064_a_price_can_come_from_a_statement.sql": "38cd400c067fdff8883f3d9084d452cf687507c070bb8715ee831a9a9d116f23",
   "065_a_company_has_its_figures.sql": "74a42b84b368474094029acc9d1685b26894050fe971ee60f81468491dbb87f1",
-  "066_a_day_keeps_both_balances.sql": "165375a305ce89177cbbffe0b5a9da34e1c855c77bb104af7bd276c8b27269c6"
+  "066_a_day_keeps_both_balances.sql": "165375a305ce89177cbbffe0b5a9da34e1c855c77bb104af7bd276c8b27269c6",
+  "067_the_4x1000_of_an_account.sql": "4269e91ecad0e62608e49172abb6c3fa5c3dde34a95f4294cae3ef693a38168c"
 }

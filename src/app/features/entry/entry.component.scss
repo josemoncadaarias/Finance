@@ -691,3 +691,30 @@
   &.on > ion-icon { color: var(--app-move); }
 }
 .cover-always { margin-top: 12px; }
+
+/* The 4x1000 (61e): its concept small over what is charged, never two figures side by side. */
+.gmf-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 12px 8px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--app-s2);
+  line-height: 1.35;
+  .ui-tx { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: var(--app-tx); font: inherit; cursor: pointer; }
+  .lab { display: block; font-size: 0.72rem; letter-spacing: .3px; color: var(--app-mu); }
+  .what { display: block; font-size: 0.9rem; font-weight: 600; }
+  .wrap { display: block; white-space: normal; font-size: 0.8rem; color: var(--app-mu); text-wrap: pretty; }
+  .ui-info { flex: none; }
+  &.off .what { color: var(--app-mu); text-decoration: line-through; font-weight: 500; }
+}
+.gmf-sheet {
+  .sums { padding: 10px 14px; margin-bottom: 12px; }
+  .kv { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 0.9rem; }
+  .kv span { color: var(--app-mu); }
+  .kv b { font-weight: 500; white-space: nowrap; }
+  .rule { border-top: 1px solid var(--app-line, rgba(255,255,255,.08)); margin: 4px 0; }
+  .note { font-size: 0.8rem; color: var(--app-mu); margin: 10px 4px 0; }
+}
+.ends .gmf-line:has(+ .turn) { margin-bottom: 14px; }

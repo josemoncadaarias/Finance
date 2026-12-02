@@ -3353,6 +3353,10 @@ export const UI_ES = {
   'tour.entry.6.text': 'Si el producto de donde sale el dinero no alcanza, aparece una línea corta para cubrirlo con otro producto de la misma cuenta. Enciéndela y, al guardar, se pasa únicamente lo que falta. Toca la (i) para ver el detalle, o el nombre del producto para elegir otro.',
   'tour.entry.8.title': 'El nuevo saldo',
   'tour.entry.8.text': 'Al escribir el valor ves el nuevo saldo después de guardar, en un recuadro junto a Gastar todo. En una transferencia lo ves en cada cuenta. Es el saldo del producto o el de la cuenta, según lo que elegiste en ¿Qué cambia?. En una tarjeta ves tu nueva deuda y el cupo que te queda. Si queda en negativo, sale en rojo.',
+  'tour.entry.9.title': 'El 4x1000 de tus gastos',
+  'tour.entry.9.text': 'Si la cuenta paga 4x1000, debajo de la cuenta ves cuánto se cobra, y al guardar queda como un movimiento aparte, unido al gasto. Si corriges o borras el gasto, el 4x1000 cambia con él. Con el interruptor no lo registras en ese movimiento. Si la cuenta es exenta y aún estás dentro de su tope del mes, no ves nada.',
+  'tour.accounts.8.title': 'Cómo te cobra el 4x1000 cada cuenta',
+  'tour.accounts.8.text': 'Al editar una cuenta bancaria en pesos, la fila 4x1000 dice cómo te cobra el banco: cobra, depósito de bajo monto, marcada como exenta o no cobra. Solo una cuenta puede estar marcada como exenta. Con esto, la app registra el 4x1000 de tus gastos.',
   'tour.entry.7.title': 'Corrige o deshaz lo que guardaste',
   'tour.entry.7.text': 'Al guardar, arriba aparece un aviso con lo que se guardó durante 5 segundos. Sale también al guardar varios a la vez desde Movimientos por revisar. Tócalo para corregir el movimiento, o toca Deshacer si lo guardaste por error y se quita. Si no haces nada, el movimiento queda guardado.',
 
@@ -6725,6 +6729,10 @@ export const UI_EN: Record<keyof typeof UI_ES, string> = {
   'tour.entry.6.text': "If the product the money leaves from does not hold enough, a short line appears to cover it from another product of the same account. Switch it on and, when you save, only what is missing moves. Tap the (i) for the details, or the product's name to choose another one.",
   'tour.entry.8.title': 'Your new balance',
   'tour.entry.8.text': 'Once you type the amount you see the new balance after saving, in a box beside Spend it all. In a transfer you see it in each account. It is the product\'s balance or the account\'s, by what you chose in What changes?. On a card you see your new debt and the credit left. If it goes below zero, it shows in red.',
+  'tour.entry.9.title': 'The 4x1000 on your spending',
+  'tour.entry.9.text': 'If the account pays the 4x1000, under the account you see how much is charged, and saving records it as a movement of its own, tied to the spending. If you correct or delete the spending, its 4x1000 follows. The switch leaves it out of that movement. If the account is exempt and you are still within its monthly limit, nothing is shown.',
+  'tour.accounts.8.title': 'How each account pays the 4x1000',
+  'tour.accounts.8.text': 'When you edit a bank account in pesos, the 4x1000 row says how your bank charges it: it charges, low-amount deposit, marked as exempt, or no 4x1000. Only one account can be marked as exempt. With this, the app records the 4x1000 of your spending.',
   'tour.entry.7.title': 'Fix or undo what you saved',
   'tour.entry.7.text': 'When you save, a notice with what was saved appears at the top for 5 seconds. It also shows when you save several at once from Movements to review. Tap it to correct the movement, or tap Undo if you saved it by mistake and it is removed. If you do nothing, the movement stays saved.',
 

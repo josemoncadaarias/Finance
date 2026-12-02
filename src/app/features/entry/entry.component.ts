@@ -52,6 +52,8 @@ import { holdingsOf, whatItHolds } from '../../core/yields/holdings';
 import { balanceAfter } from '../../core/yields/balance-after';
 import { coverFor, type CoverRoute } from '../../core/yields/cover';
 import { coverOf, dropCover, linkCover, type CoverLink } from '../../core/database/repositories/cover-links';
+import { chargeOf, type GmfPrefs } from '../../core/gmf/gmf';
+import { chosenCategory, dropGmf, gmfCategory, gmfOfMovement, readPrefs, usedInMonth, uvtOn, writeGmf, writePrefs, type GmfRow } from '../../core/gmf/gmf-data';
 import { DEFAULT_SCOPE, rewriteScoped, scopeOfMovement, usualScope, writeScoped, type EntryScope } from '../../core/yields/entry-scope';
 import { transferEffect } from '../../core/transfers/transfer-effect';
 import { accrueAllAndSettle, accrueAndSettle } from '../../core/yields/cdt';
@@ -1105,6 +1107,187 @@ export class EntryComponent implements OnInit, OnDestroy {
       source: 'manual',
     });
     await linkCover(db, id, coveredId);
+  }
+
+  // ---------------------------------------------------------------------------
+  // The 4x1000 (migration 067, mockups 61e-61k)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Jose, 2026-12-02: a spending, a card's payment or money sent to another
+   * bank from a bank account in pesos pays the 4x1000; the form says it on one
+   * line with a switch and saves it as a movement of its own, tied to this
+   * one. Nothing is said while an exempt account (marked, or "depósito de bajo
+   * monto") is still inside its free range of the month - Jose: "no es
+   * necesario". A statement brings its own 4x1000 row, so a proposal read from
+   * one is never charged (`core/gmf`).
+   */
+  private readonly gmfUsed = signal<number | null>(null);
+  private readonly gmfUvt = signal(0);
+  readonly gmfPrefs = signal<GmfPrefs>({ auto: true, categoryId: null });
+  readonly gmfCategoryNow = signal<{ id: number; name: string } | null>(null);
+  /** The 4x1000 already written beside the movement being corrected. */
+  private readonly gmfHad = signal<GmfRow | null>(null);
+  /** Null while the person has not touched the switch. */
+  private readonly gmfSwitch = signal<boolean | null>(null);
+  readonly showingGmf = signal(false);
+  readonly pickingGmfCategory = signal(false);
+  readonly gmfCategoryChoices = signal<{ id: number; name: string; builtin_icon: string | null; custom_icon_id: number | null; color: string }[]>([]);
+  private gmfAsked = 0;
+
+  /** The far end stays in the same bank: the same account, or another currency of it (rule 9). */
+  private readonly gmfSameBank = computed(() => {
+    const from = this.account();
+    const to = this.toAccount();
+    if (!from || !to) return true;
+    return from.id === to.id || (from.group_id !== null && from.group_id === to.group_id);
+  });
+
+  private readonly gmfApplies = computed(() => {
+    if (this.many() || this.loanEntry() || this.request().loan || this.request().editingEntry) return false;
+    const proposal = this.request().proposal;
+    if (proposal && !proposal.notification) return false;
+    const account = this.account();
+    if (!account || account.type !== 'debit' || account.currency_code !== 'COP') return false;
+    if (account.gmf_kind == null || account.gmf_kind === 'none') return false;
+    if (this.amount().minor <= 0) return false;
+    if (this.isTransfer()) return this.toAccountId() !== null && !this.gmfSameBank() && this.fromScope() === 'both';
+    return this.kind() === 'expense' && (!this.asksScope() || this.scope() === 'both');
+  });
+
+  private readonly readGmf = effect(() => {
+    const account = this.accountId();
+    const month = this.occurredOn().slice(0, 7);
+    const kind = this.account()?.gmf_kind ?? null;
+    const editing = this.request().editing;
+    const asked = ++this.gmfAsked;
+    this.gmfUsed.set(null);
+    if (account === null || kind === null || kind === 'none' || this.database.status() !== 'ready') return;
+    void untracked(async () => {
+      const db = this.database.driver;
+      const legs = editing ? (editing.transfer_id == null ? [editing.id] : (await this.legsOf(editing.transfer_id)).map(leg => leg.id)) : [];
+      const prefs = await readPrefs(db);
+      const category = await chosenCategory(db, prefs);
+      const [uvt, used, had] = await Promise.all([
+        uvtOn(db, `${month}-01`),
+        usedInMonth(db, account, `${month}-01`, legs, category?.id ?? null),
+        gmfOfMovement(db, legs),
+      ]);
+      if (asked !== this.gmfAsked) return;
+      this.gmfPrefs.set(prefs);
+      this.gmfCategoryNow.set(category);
+      this.gmfHad.set(had);
+      this.gmfUvt.set(uvt);
+      this.gmfUsed.set(used);
+    });
+  });
+
+  readonly gmfCharge = computed(() => {
+    if (!this.gmfApplies() || this.gmfUsed() === null) return null;
+    return chargeOf({ kind: this.account()!.gmf_kind ?? null, uvtMinor: this.gmfUvt(), usedMinor: this.gmfUsed()!, amountMinor: this.amount().minor });
+  });
+
+  /** A new movement starts on "Registrar el 4x1000 siempre"; a correction on whether it had one. */
+  readonly gmfOn = computed(() => this.gmfSwitch() ?? (this.isEditing() ? this.gmfHad() !== null : this.gmfPrefs().auto));
+
+  private gmfMoney(minor: number): string {
+    return formatMoney(minor, 'COP').replace(/ /g, ' ');
+  }
+
+  /** The line, only when something is charged (61e, 61g, 61i). */
+  readonly gmfLine = computed(() => {
+    const charge = this.gmfCharge();
+    if (!charge || charge.chargeMinor <= 0) return null;
+    const on = this.gmfOn();
+    const over = charge.rangeMinor > 0;
+    return {
+      on,
+      amount: this.gmfMoney(charge.chargeMinor),
+      sub: !on ? this.i18n.t('gmf.charge.off')
+        : over ? this.i18n.t('gmf.charge.over', { amount: this.gmfMoney(charge.taxableMinor) })
+        : this.i18n.t('gmf.charge.apart'),
+    };
+  });
+
+  /** The sheet (61h): how it was worked out. */
+  readonly gmfDetail = computed(() => {
+    const charge = this.gmfCharge();
+    if (!charge) return null;
+    return {
+      range: charge.rangeMinor > 0 ? this.gmfMoney(charge.rangeMinor) : null,
+      used: this.gmfMoney(charge.usedMinor),
+      amount: this.gmfMoney(this.amount().minor),
+      taxable: this.gmfMoney(charge.taxableMinor),
+      charge: this.gmfMoney(charge.chargeMinor),
+    };
+  });
+
+  toggleGmf(): void {
+    this.gmfSwitch.set(!this.gmfOn());
+  }
+
+  async setGmfAlways(on: boolean): Promise<void> {
+    const prefs = { ...this.gmfPrefs(), auto: on };
+    this.gmfPrefs.set(prefs);
+    await writePrefs(this.database.driver, prefs);
+  }
+
+  async openGmfCategories(): Promise<void> {
+    this.gmfCategoryChoices.set(await this.database.driver.query(
+      "SELECT id, name, builtin_icon, custom_icon_id, color FROM categories WHERE kind = 'expense' AND archived = 0 ORDER BY name"));
+    this.pickingGmfCategory.set(true);
+  }
+
+  async chooseGmfCategory(choice: { id: number; name: string }): Promise<void> {
+    const prefs = { ...this.gmfPrefs(), categoryId: choice.id };
+    this.gmfPrefs.set(prefs);
+    this.gmfCategoryNow.set({ id: choice.id, name: choice.name });
+    this.pickingGmfCategory.set(false);
+    await writePrefs(this.database.driver, prefs);
+  }
+
+  /** What to write, read once as saving starts. */
+  private gmfToWrite(): number | null {
+    const charge = this.gmfCharge();
+    return charge && charge.chargeMinor > 0 && this.gmfOn() ? charge.chargeMinor : null;
+  }
+
+  /**
+   * After the movement is saved: the 4x1000 it had goes, and the one it pays
+   * now is written beside it. `debitId` is the spending, or the transfer's
+   * leaving leg.
+   */
+  /** After "Registrar otro": what left the account now includes the one just saved. */
+  private async rereadGmf(): Promise<void> {
+    const account = this.accountId();
+    if (account === null || this.database.status() !== 'ready') return;
+    const asked = ++this.gmfAsked;
+    const db = this.database.driver;
+    const month = this.occurredOn().slice(0, 7);
+    const used = await usedInMonth(db, account, `${month}-01`, [], this.gmfCategoryNow()?.id ?? null);
+    if (asked !== this.gmfAsked) return;
+    this.gmfHad.set(null);
+    this.gmfUsed.set(used);
+  }
+
+  private async writeGmfFor(debitId: number | null, chargeMinor: number | null): Promise<void> {
+    const db = this.database.driver;
+    const had = this.gmfHad();
+    if (had) await db.run('DELETE FROM transactions WHERE id = ?', [had.id]);
+    if (debitId === null) return;
+    await dropGmf(db, [debitId]);
+    if (chargeMinor === null) return;
+    const said = this.note().trim()
+      || (this.isTransfer() ? this.toAccount()?.name : this.selectedCategory()?.name) || '';
+    await writeGmf(db, {
+      forId: debitId,
+      accountId: this.accountId()!,
+      productId: this.splitAccount() ? this.productId() : null,
+      onDate: this.occurredOn(),
+      chargeMinor,
+      categoryId: await gmfCategory(db, this.i18n.t('gmf.noteBare')),
+      description: said ? this.i18n.t('gmf.note', { note: said }) : this.i18n.t('gmf.noteBare'),
+    });
   }
 
   /** A movement being corrected that was covered when it was saved (said under its account). */
@@ -2318,6 +2501,8 @@ export class EntryComponent implements OnInit, OnDestroy {
         return;
       }
       const cover = loan ? null : this.coverToWrite();
+      const gmfCharge = loan ? null : this.gmfToWrite();
+      const gmfTouches = !loan && (gmfCharge !== null || this.gmfHad() !== null);
       // A new transfer's id, for the saved banner.
       let createdTransfer: number | null = null;
       let createdEntry: number | null = null;
@@ -2346,6 +2531,14 @@ export class EntryComponent implements OnInit, OnDestroy {
         if (written === null) createdEntry = await this.lastEntryOf(this.accountId()!);
       }
       else written = await this.saveMovement();
+      // The 4x1000 beside it (61e-61k): written, recalculated or dropped.
+      if (gmfTouches) {
+        const transferId = this.isTransfer() ? createdTransfer ?? this.editingTransferId() : null;
+        const debitId = this.isTransfer()
+          ? (transferId === null ? null : (await this.legsOf(transferId)).find(leg => leg.account_id === this.accountId() && leg.amount_minor < 0)?.id ?? null)
+          : written;
+        await this.writeGmfFor(debitId, gmfCharge);
+      }
       if (!loan && !this.isTransfer()) await this.teach();
       if (!loan && !this.isTransfer() && this.request().proposal) await this.answerProposal(written);
 
@@ -2415,6 +2608,10 @@ export class EntryComponent implements OnInit, OnDestroy {
     this.coverSwitch.set(null);
     this.coverChosen.set(null);
     this.coverHolds.set(new Map());
+    this.gmfSwitch.set(null);
+    this.gmfUsed.set(null);
+    this.gmfAsked++;
+    void this.rereadGmf();
     this.scopeTouched = false;
     this.scope.set(DEFAULT_SCOPE);
   }
@@ -2936,9 +3133,9 @@ export class EntryComponent implements OnInit, OnDestroy {
     return created;
   }
 
-  private legsOf(transferId: number): Promise<{ id: number; account_id: number }[]> {
-    return this.database.driver.query<{ id: number; account_id: number }>(
-      'SELECT id, account_id FROM transactions WHERE transfer_id = ? ORDER BY id', [transferId]);
+  private legsOf(transferId: number): Promise<{ id: number; account_id: number; amount_minor: number }[]> {
+    return this.database.driver.query<{ id: number; account_id: number; amount_minor: number }>(
+      'SELECT id, account_id, amount_minor FROM transactions WHERE transfer_id = ? ORDER BY id', [transferId]);
   }
 
   // ---------------------------------------------------------------------------
@@ -3106,6 +3303,12 @@ export class EntryComponent implements OnInit, OnDestroy {
     return `${this.i18n.t(into ? 'entry.product.into' : 'entry.product.from')} · ${account}`;
   });
 
+  /** Deleting a movement takes its 4x1000 along (61k). */
+  private gmfToo(): string {
+    const had = this.gmfHad();
+    return had ? ` ${this.i18n.t('gmf.delete.also', { amount: this.gmfMoney(had.amountMinor) })}` : '';
+  }
+
   readonly deleteBody = computed(() => {
     const payment = this.loanPayment();
     if (payment) {
@@ -3120,13 +3323,13 @@ export class EntryComponent implements OnInit, OnDestroy {
       const covered = this.coveredWith();
       return `${this.i18n.t('entry.deleteTransfer.hint', {
         from: this.account()?.name ?? '', to: this.toAccount()?.name ?? '' })} ${this.i18n.t('entry.delete.body')}${covered
-        ? ` ${this.i18n.t('ui.cover.deleteToo', { amount: formatMoney(covered.amountMinor, this.currency()), name: covered.productName ?? '' })}` : ''}`;
+        ? ` ${this.i18n.t('ui.cover.deleteToo', { amount: formatMoney(covered.amountMinor, this.currency()), name: covered.productName ?? '' })}` : ''}${this.gmfToo()}`;
     }
     const covered = this.coveredWith();
     const coverToo = covered
       ? ` ${this.i18n.t('ui.cover.deleteToo', { amount: formatMoney(covered.amountMinor, this.currency()), name: covered.productName ?? '' })}`
       : '';
-    return `${this.i18n.t('entry.delete.body')}${coverToo}`;
+    return `${this.i18n.t('entry.delete.body')}${coverToo}${this.gmfToo()}`;
   });
 
   /**

@@ -246,6 +246,12 @@ name as tester feedback; goes in the next closed-testing release).
 Calendars and fields answer at once: formatters kept, not made on every
 tap (2026-11-13, #325, "How to work").
 
+**The 4x1000 on savings accounts (2026-12-02, mockups `61a`-`61k`)**: each
+bank account in pesos says how its bank charges it, only one can be marked
+exempt, and a spending or a payment to another bank writes its 4x1000 as a
+movement of its own, tied to it - see "The 4x1000" under "How to work".
+Not seen on the phone.
+
 **iOS, steps 1 and 2 (2026-11-25)**: the iOS project and a workflow that
 builds it for the iPhone simulator and photographs every screen (Actions →
 "iOS simulator"); and every "can this phone do X?" is answered by
@@ -799,7 +805,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1322 on 2026-12-01, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1331 on 2026-12-02, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -859,6 +865,51 @@ could not prove.
   changes. Yields tour step `since: 4`. Checked in a browser on the sample
   data (both steps, a product saved with an end: "del 2 dic al 31 mar"); not
   on the phone.
+- **The 4x1000 (GMF) on savings accounts** (Jose, 2026-12-02, mockups
+  `61a`-`61k`, approved with two changes: amounts with their cents, and
+  nothing shown while an exempt account is inside its free range). The law,
+  looked up that day (E.T. arts. 871, 872, 879; DIAN concepts 5976 of 2024 and
+  15292 of 2026): 0.4 % of every withdrawal or debit; a savings account
+  MARKED exempt pays nothing up to 350 UVT a month ($ 18.330.900 in 2026),
+  a "depósito de bajo monto" up to 65 UVT ($ 3.404.310); money between two
+  accounts of one person in the same bank pays nothing; money in never pays.
+  Ley 2277 de 2022 (art. 881-1) makes the 350 UVT per person across every
+  account from 13 Dec 2024, but only once the banks' system runs, and in
+  practice banks still mark one account - Jose chose one marked account.
+  - Migration 067: `accounts.gmf_kind` (NULL "Sin configurar" - nothing is
+    charged until the person chooses -, `taxed`, `low`, `exempt`, `none`) and
+    `transactions.gmf_for_transaction_id` (the 4x1000 movement points at the
+    spending, or the transfer's leaving leg, it was charged for; no foreign
+    key, as a cover).
+  - `core/gmf/gmf.ts` (pure: `chargeOf`, `freeRangeOf`, `gmfOf` - to the
+    cent, prefs `gmf.prefs` in settings `{auto, categoryId}`, travels in the
+    backup), `gmf-data.ts` (`usedInMonth`: the month's spending and money sent
+    out of the account, never the 4x1000 itself, a move between its own
+    products or to another currency of the same account - an account group is
+    one bank; `gmfCategory`: the one chosen, else one of the person's named
+    4x1000/GMF/cuatro por mil/gravamen, else "4x1000" made by the app, not
+    counted among the five free; `setGmfKind`: marking one exempt sets any
+    other back to `taxed`), `gmf-links.ts` (`dropGmf`, used by both
+    repositories' delete and by the undo's snapshot). UVT from
+    `tax_parameters` (`uvt_value_minor`, the last on record).
+  - Account form: a "4x1000" row for a bank account in pesos that is not a
+    loan, a sheet with the four ways, and asking before marking a second one
+    exempt. Movement form: ONE line under the account, "Impuesto 4x1000 / Se
+    cobran $ X / Queda como un movimiento aparte" (or "Pasas tu tope exento
+    del mes por $ Y"), its switch and (i), only when something is charged; a
+    tap opens how it was worked out, its category and "Registrar el 4x1000
+    siempre". For a new spending, a transfer to another bank or to cash, a
+    card's payment; never income, a product-only or net-worth-only answer,
+    several at once, a loan's installment, or a proposal from a statement (it
+    carries its own 4x1000 row); a bank message's proposal does show it.
+    Correcting recalculates it (an old movement without one starts with the
+    switch off); deleting or "Deshacer" takes it along, and the delete dialog
+    says so. Tours: entry `since: 7`, accounts `since: 8`.
+  - Tests in `gmf.test.mjs` (invented accounts). Checked in a browser on the
+    sample data: the row, the sheet, marking a second account, a taxed
+    spending saved (45.900,00 -> 183,60 tied to it), an exempt account inside
+    its range (nothing) and past it, a transfer to cash, the delete dialog
+    and both rows gone. Not on the phone.
 - **A cloud session reads Jose's newest backup from his Drive** (Jose,
   2026-12-01: he works from the phone and cannot keep a PC on). The Google
   Drive connector is connected to his claude.ai account, so every session
@@ -8796,6 +8847,9 @@ budget family (2/16, 1, 7), then the rest.
 - [ ] Monthly yields (2026-12-01): compare each 1 Dec payment with the bank
       and correct the ones that differ; each correction teaches that bank's
       way for the months after. Bold should already match.
+- [ ] The 4x1000 (2026-12-02): set each bank account in pesos (pencil on
+      the account → 4x1000) as his banks charge it, mark the one exempt, and
+      say whether the charge on a spending matches the bank's.
 - [ ] One phone shows every screen ~6 % larger than another (2026-10-14):
       say whether its "Tamaño de pantalla" is set large; scaling the app
       down on narrow phones was proposed and not built.
@@ -8811,4 +8865,4 @@ budget family (2/16, 1, 7), then the rest.
 - `store/` — the Play Store listing, its icon, feature graphic and screenshots (taken from the invented sample backup)
 - `docs/09-iphone-testflight.md` — what is ready for a real iPhone and the steps Jose takes for TestFlight
 - `docs/08-redesign-checklist.md` — everything each screen does today, to check before a redesigned screen is called done
-- `docs/mockups/` — the redesign drawn, every screen (index in its README), plus proposals: `10*` (reading bank messages) and `11*` (debts and plans), `34*` (paying: Finance Pro, locks, the monthly allowance of messages), `37*` (currencies from a list with flags; the main currency), `38*` (the "+" with a new account, a product step by step), `39*` (the assistant: chat, goals' estimate, the button on every screen), `40*` (the assistant on the period, debts and payments), `48*` (Salir de tus deudas), `50*` (covering a product from a pocket), `55*` (follow-up questions in the assistant, built 2026-11-06), `57*` (banks found by themselves, built 2026-11-11). `58*` (the phone held sideways: a rail instead of the floating bar, every screen in columns, what is tapped opening beside its list; drawn 2026-11-18 after a video of Lukas, waiting for Jose's word). `59*` (a widget on the phone's home screen: "Hoy puedes gastar" with Gasto, Ingreso and the assistant, in three sizes; drawn 2026-11-25 after Lukas's post on going native; option A built the same day). The stock market module (2026-11-12) was built without mockups, at Jose's word
+- `docs/mockups/` — the redesign drawn, every screen (index in its README), plus proposals: `10*` (reading bank messages) and `11*` (debts and plans), `34*` (paying: Finance Pro, locks, the monthly allowance of messages), `37*` (currencies from a list with flags; the main currency), `38*` (the "+" with a new account, a product step by step), `39*` (the assistant: chat, goals' estimate, the button on every screen), `40*` (the assistant on the period, debts and payments), `48*` (Salir de tus deudas), `50*` (covering a product from a pocket), `55*` (follow-up questions in the assistant, built 2026-11-06), `57*` (banks found by themselves, built 2026-11-11). `58*` (the phone held sideways: a rail instead of the floating bar, every screen in columns, what is tapped opening beside its list; drawn 2026-11-18 after a video of Lukas, waiting for Jose's word). `61*` (the 4x1000 on savings accounts, built 2026-12-02). `59*` (a widget on the phone's home screen: "Hoy puedes gastar" with Gasto, Ingreso and the assistant, in three sizes; drawn 2026-11-25 after Lukas's post on going native; option A built the same day). The stock market module (2026-11-12) was built without mockups, at Jose's word

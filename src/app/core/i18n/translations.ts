@@ -22,6 +22,7 @@
 import { UI_ES, UI_EN } from './translations-ui';
 import { PRO_ES, PRO_EN } from './translations-pro';
 import { STOCKS_ES, STOCKS_EN } from './translations-stocks';
+import { GMF_ES, GMF_EN } from './translations-gmf';
 
 export type Language = 'es' | 'en';
 
@@ -36,6 +37,7 @@ export const SPANISH = {
   ...UI_ES,
   ...PRO_ES,
   ...STOCKS_ES,
+  ...GMF_ES,
   // --- navigation -------------------------------------------------------
   'nav.summary': 'Inicio',
   'nav.summary.hint': 'Gastos, ingresos y saldo',
@@ -1161,6 +1163,7 @@ export const ENGLISH: Record<TranslationKey, string> = {
   ...UI_EN,
   ...PRO_EN,
   ...STOCKS_EN,
+  ...GMF_EN,
   'nav.summary': 'Home',
   'nav.summary.hint': 'Spending, income and balance',
   'nav.accounts': 'Accounts',

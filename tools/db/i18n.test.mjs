@@ -58,6 +58,8 @@ test('no phrase is left empty or accidentally identical', () => {
     'loans.pay.capital', 'loans.form.variable', 'loans.uvr.pesos',
     // The plan's name and its tag are a brand, the same in both.
     'pro.name', 'pro.tag', 'tour.more.7.title',
+    // The 4x1000 is its name in both: the tax is Colombian.
+    'gmf.label', 'gmf.noteBare',
   ]);
   const identical = Object.keys(SPANISH)
     .filter(key => SPANISH[key] === ENGLISH[key] && !sameOnPurpose.has(key));

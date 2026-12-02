@@ -63,6 +63,12 @@ export async function snapshotMovement(db: SqlDriver, target: MovementTarget): P
     }
   }
 
+  // The 4x1000 written beside any of them (migration 067).
+  if (txIds.length) {
+    const gmf = await idsOf(db, `SELECT id FROM transactions WHERE gmf_for_transaction_id IN (${marks(txIds)})`, txIds);
+    txIds = [...txIds, ...gmf];
+  }
+
   const rows: MovementSnapshot['rows'] = [];
   const add = async (table: string, where: string, params: unknown[]) => {
     for (const row of await db.query<Row>(`SELECT * FROM ${table} WHERE ${where}`, params)) rows.push({ table, row });
