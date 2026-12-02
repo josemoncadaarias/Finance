@@ -91,7 +91,8 @@ const TOUR_LIST = {
       { target: 'yields-tabs', title: 'tour.yields.tabs.title', text: 'tour.yields.tabs.text', since: 3 },
       { target: 'yields-products', title: 'tour.yields.products.title', text: 'tour.yields.products.text' },
       // 2026-10-19: adding a product, first on the list and asked step by step (38b-38h).
-      { target: 'yields-add-product', title: 'tour.yields.add.title', text: 'tour.yields.add.text', since: 2 },
+      // 2026-12-02: the rate's and the bonus's dates, asked when creating too.
+      { target: 'yields-add-product', title: 'tour.yields.add.title', text: 'tour.yields.add.text', since: 4 },
     ],
   },
   // Every other screen, the first time it is opened (Jose, 2026-10-12:
