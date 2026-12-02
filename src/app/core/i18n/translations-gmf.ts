@@ -31,6 +31,9 @@ export const GMF_ES = {
 
   'gmf.charge': 'Se cobran {amount}',
   'gmf.charge.apart': 'Queda como un movimiento aparte',
+  'gmf.charge.receipt': 'Lo cobró el banco, según el recibo',
+  'gmf.info.receiptCharge': '4x1000 que dice el recibo',
+  'gmf.info.receipt': 'El recibo trae el 4x1000 aparte. Se guarda con el valor exacto que cobró el banco, y el gasto queda sin él.',
   'gmf.charge.over': 'Pasas tu tope exento del mes por {amount}',
   'gmf.charge.off': 'No se registra en este movimiento',
   'gmf.info': 'Cómo se calcula el 4x1000',
@@ -75,6 +78,9 @@ export const GMF_EN: Record<keyof typeof GMF_ES, string> = {
 
   'gmf.charge': '{amount} charged',
   'gmf.charge.apart': 'Recorded as a movement of its own',
+  'gmf.charge.receipt': 'Charged by the bank, as the receipt says',
+  'gmf.info.receiptCharge': '4x1000 on the receipt',
+  'gmf.info.receipt': 'The receipt shows the 4x1000 apart. It is saved with the exact figure the bank charged, and the spending is left without it.',
   'gmf.charge.over': 'You go over this month\'s exempt limit by {amount}',
   'gmf.charge.off': 'Not recorded with this movement',
   'gmf.info': 'How the 4x1000 is worked out',

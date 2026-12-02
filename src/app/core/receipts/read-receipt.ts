@@ -34,10 +34,19 @@ import type { IsoDate } from '../database/types';
 import { itemsOfPage, middleHeight, type OcrPage } from '../statements/ocr-items';
 import { linesOf } from '../statements/statement';
 import { dateIn, moneyIn, type TextItem } from '../statements/tokens';
+import { gmfOf } from '../gmf/gmf';
 
 export interface Receipt {
-  /** The total paid, in minor units; null when no amount was read. */
+  /**
+   * What was spent, in minor units; null when no amount was read. When the
+   * receipt shows a 4x1000 charged on top (`gmfMinor`), it is left out here.
+   */
   totalMinor: number | null;
+  /**
+   * The 4x1000 the bank charged on top, as the receipt says it ("4x1.000
+   * $204", or two figures one 0.4 % over the other); null when it says none.
+   */
+  gmfMinor?: number | null;
   /** False when no line said "total" and the amount was chosen another way. */
   totalSure: boolean;
   /**
@@ -368,7 +377,49 @@ export function readReceipt(items: readonly TextItem[], today: IsoDate): Receipt
     if (onDate) break;
   }
 
-  return { totalMinor, totalSure, totalFrom, onDate, shop: shopOf(lines) };
+  return withGmf({ totalMinor, totalSure, totalFrom, onDate, shop: shopOf(lines) }, lines);
+}
+
+/** A line naming the 4x1000: "4x1000", "4×1.000", "GMF", "gravamen", "cuatro por mil". */
+const GMF_WORD = /\b4\s*[x×*]\s*(?:1[.,]?000|mil)\b|\bgmf\b|gravamen|cuatro\s+por\s+mil/i;
+
+/** Small enough to be the 4x1000 of `total`: 0.4 % of it, give or take a peso. */
+function couldBeGmf(gmf: number, total: number): boolean {
+  return gmf > 0 && gmf < total && gmf <= Math.ceil(total * 0.004) + 100;
+}
+
+/**
+ * The 4x1000 a receipt shows charged on top of a spending (Jose, 2026-12-02:
+ * a bank's app said "Monto del movimiento $51.000 · 4×1.000 $204" under its
+ * -$51.204). Read from a line that names it, with its figure on that line or
+ * the next; or, with no such line, from two figures one of which is the
+ * other plus 0.4 % (a peso either way, for rounding). The total then becomes
+ * what was spent without it - unless the receipt also prints the total plus
+ * that figure, in which case the total was the spending already.
+ */
+export function receiptGmf(lines: readonly string[], totalMinor: number | null): { spentMinor: number; gmfMinor: number } | null {
+  if (totalMinor === null) return null;
+  const all = new Set(lines.flatMap(line => moneyAmountsIn(line.replace(GMF_WORD, ' '))));
+  for (let i = 0; i < lines.length; i++) {
+    if (!GMF_WORD.test(lines[i])) continue;
+    let figures = moneyAmountsIn(lines[i].replace(GMF_WORD, ' '));
+    if (figures.length === 0 && i + 1 < lines.length && !GMF_WORD.test(lines[i + 1])) figures = moneyAmountsIn(lines[i + 1]);
+    const gmf = figures.find(minor => couldBeGmf(minor, totalMinor));
+    if (gmf === undefined) continue;
+    return all.has(totalMinor + gmf)
+      ? { spentMinor: totalMinor, gmfMinor: gmf }
+      : { spentMinor: totalMinor - gmf, gmfMinor: gmf };
+  }
+  for (const spent of [...all].sort((a, b) => b - a)) {
+    const gmf = totalMinor - spent;
+    if (spent < totalMinor && gmf >= 100 && Math.abs(gmf - gmfOf(spent)) <= 100) return { spentMinor: spent, gmfMinor: gmf };
+  }
+  return null;
+}
+
+function withGmf(receipt: Receipt, lines: readonly string[]): Receipt {
+  const split = receiptGmf(lines, receipt.totalMinor);
+  return split ? { ...receipt, totalMinor: split.spentMinor, gmfMinor: split.gmfMinor } : receipt;
 }
 
 
@@ -407,7 +458,9 @@ export function readReceiptPhoto(pages: readonly OcrPage[], today: IsoDate): Rec
   // No line says "total": the amount printed clearly larger than every other
   // is the one the picture is about - a bank app's movement, a ticket's sum.
   const prominent = prominentAmount(pages);
-  return prominent === null ? receipt : { ...receipt, totalMinor: prominent, totalFrom: 'prominent' };
+  if (prominent === null) return receipt;
+  const lines = linesOf(best?.items ?? []).map(l => mendReceiptWords(l.text));
+  return withGmf({ ...receipt, totalMinor: prominent, gmfMinor: null, totalFrom: 'prominent' }, lines);
 }
 
 /** The amount on a line at least 1.4 times as tall as any other line with an amount. */

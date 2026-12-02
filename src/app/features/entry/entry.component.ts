@@ -100,6 +100,8 @@ export interface EntryRequest {
     categoryId?: number | null; productId?: number | null;
     /** A habit's last different amounts and its other notes, offered as chips (mockups 42c, 42d). */
     amounts?: number[]; notes?: string[];
+    /** The 4x1000 a receipt shows the bank charged on top: written as it is, whatever the account's setting. */
+    gmfMinor?: number | null;
   };
   /**
    * Both ends of a transfer, already chosen: the products screen's move
@@ -1134,6 +1136,8 @@ export class EntryComponent implements OnInit, OnDestroy {
   readonly pickingGmfCategory = signal(false);
   readonly gmfCategoryChoices = signal<{ id: number; name: string; builtin_icon: string | null; custom_icon_id: number | null; color: string }[]>([]);
   private gmfAsked = 0;
+  /** The bank's own 4x1000, read off a receipt's photo (2026-12-02); null otherwise and after "Registrar otro". */
+  readonly receiptGmf = signal<number | null>(null);
 
   /** The far end stays in the same bank: the same account, or another currency of it (rule 9). */
   private readonly gmfSameBank = computed(() => {
@@ -1149,8 +1153,10 @@ export class EntryComponent implements OnInit, OnDestroy {
     if (proposal && !proposal.notification) return false;
     const account = this.account();
     if (!account || account.type !== 'debit' || account.currency_code !== 'COP') return false;
-    if (account.gmf_kind == null || account.gmf_kind === 'none') return false;
     if (this.amount().minor <= 0) return false;
+    // The bank said it charged it: written whatever the account's setting.
+    if (this.receiptGmf() !== null) return this.kind() === 'expense' && (!this.asksScope() || this.scope() === 'both');
+    if (account.gmf_kind == null || account.gmf_kind === 'none') return false;
     if (this.isTransfer()) return this.toAccountId() !== null && !this.gmfSameBank() && this.fromScope() === 'both';
     return this.kind() === 'expense' && (!this.asksScope() || this.scope() === 'both');
   });
@@ -1162,7 +1168,8 @@ export class EntryComponent implements OnInit, OnDestroy {
     const editing = this.request().editing;
     const asked = ++this.gmfAsked;
     this.gmfUsed.set(null);
-    if (account === null || kind === null || kind === 'none' || this.database.status() !== 'ready') return;
+    const fromReceipt = this.receiptGmf() !== null;
+    if (account === null || ((kind === null || kind === 'none') && !fromReceipt) || this.database.status() !== 'ready') return;
     void untracked(async () => {
       const db = this.database.driver;
       const legs = editing ? (editing.transfer_id == null ? [editing.id] : (await this.legsOf(editing.transfer_id)).map(leg => leg.id)) : [];
@@ -1183,12 +1190,16 @@ export class EntryComponent implements OnInit, OnDestroy {
   });
 
   readonly gmfCharge = computed(() => {
-    if (!this.gmfApplies() || this.gmfUsed() === null) return null;
+    if (!this.gmfApplies()) return null;
+    const bank = this.receiptGmf();
+    if (bank !== null) return { chargeMinor: bank, taxableMinor: this.amount().minor, rangeMinor: 0, usedMinor: 0, freeLeftMinor: 0 };
+    if (this.gmfUsed() === null) return null;
     return chargeOf({ kind: this.account()!.gmf_kind ?? null, uvtMinor: this.gmfUvt(), usedMinor: this.gmfUsed()!, amountMinor: this.amount().minor });
   });
 
   /** A new movement starts on "Registrar el 4x1000 siempre"; a correction on whether it had one. */
-  readonly gmfOn = computed(() => this.gmfSwitch() ?? (this.isEditing() ? this.gmfHad() !== null : this.gmfPrefs().auto));
+  readonly gmfOn = computed(() => this.gmfSwitch()
+    ?? (this.isEditing() ? this.gmfHad() !== null : this.receiptGmf() !== null || this.gmfPrefs().auto));
 
   private gmfMoney(minor: number): string {
     return formatMoney(minor, 'COP').replace(/ /g, ' ');
@@ -1204,6 +1215,7 @@ export class EntryComponent implements OnInit, OnDestroy {
       on,
       amount: this.gmfMoney(charge.chargeMinor),
       sub: !on ? this.i18n.t('gmf.charge.off')
+        : this.receiptGmf() !== null ? this.i18n.t('gmf.charge.receipt')
         : over ? this.i18n.t('gmf.charge.over', { amount: this.gmfMoney(charge.taxableMinor) })
         : this.i18n.t('gmf.charge.apart'),
     };
@@ -1219,6 +1231,7 @@ export class EntryComponent implements OnInit, OnDestroy {
       amount: this.gmfMoney(this.amount().minor),
       taxable: this.gmfMoney(charge.taxableMinor),
       charge: this.gmfMoney(charge.chargeMinor),
+      receipt: this.receiptGmf() !== null,
     };
   });
 
@@ -1946,6 +1959,7 @@ export class EntryComponent implements OnInit, OnDestroy {
       this.note.set(start.note);
       if (start.again) this.again.set(true);
       if (start.categoryId != null && !this.isTransfer()) this.categoryId.set(start.categoryId);
+      this.receiptGmf.set(start.gmfMinor ?? null);
     }
     const loan = this.request().loan;
     if (loan) {
@@ -2609,6 +2623,7 @@ export class EntryComponent implements OnInit, OnDestroy {
     this.coverChosen.set(null);
     this.coverHolds.set(new Map());
     this.gmfSwitch.set(null);
+    this.receiptGmf.set(null);
     this.gmfUsed.set(null);
     this.gmfAsked++;
     void this.rereadGmf();

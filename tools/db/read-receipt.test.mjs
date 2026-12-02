@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { amountsIn, readReceipt, readReceiptPhoto } from '../../src/app/core/receipts/read-receipt.ts';
+import { amountsIn, readReceipt, readReceiptPhoto, receiptGmf } from '../../src/app/core/receipts/read-receipt.ts';
 import { itemsOfPage, itemsOfPages } from '../../src/app/core/statements/ocr-items.ts';
 
 const TODAY = '2026-10-22';
@@ -262,12 +262,15 @@ function screenshot() {
 
 test('a screenshot of a bank app: the charged figure, never the balance (Jose, 2026-10-24)', () => {
   const r = readReceiptPhoto([screenshot()], TODAY);
-  assert.equal(r.totalMinor, 2341550);
+  // The 23.415,50 charged holds the 4x1000 the screen shows apart (2026-12-02).
+  assert.equal(r.totalMinor, 2332200);
+  assert.equal(r.gmfMinor, 9350);
   assert.equal(r.totalSure, false);
   assert.equal(r.totalFrom, 'prominent');
   // Without the heights, the minus still says it was the money that went out.
   const flat = readReceipt(itemsOfPage(screenshot(), 1), TODAY);
-  assert.equal(flat.totalMinor, 2341550);
+  assert.equal(flat.totalMinor, 2332200);
+  assert.equal(flat.gmfMinor, 9350);
   assert.equal(flat.totalFrom, 'charged');
 });
 
@@ -404,4 +407,18 @@ test('with the words unreadable, the figure printed more than once - never a bar
   assert.equal(r.totalMinor, 5000000);
   assert.equal(r.totalSure, false);
   assert.equal(r.totalFrom, 'repeated');
+});
+
+test('the 4x1000 a receipt shows apart is taken out of the spending (Jose, 2026-12-02)', () => {
+  // Named on its line, the figure on the line under it.
+  assert.deepEqual(receiptGmf(['Compra $ 80.320', 'GMF', '$ 320'], 8032000), { spentMinor: 8000000, gmfMinor: 32000 });
+  // "Gravamen" and the total printed without it: the total already was the spending.
+  assert.deepEqual(receiptGmf(['Valor $ 50.000', 'Gravamen movimientos $ 200', 'Total debitado $ 50.200'], 5000000), { spentMinor: 5000000, gmfMinor: 20000 });
+  // No word: two figures, one 0.4 % over the other.
+  assert.deepEqual(receiptGmf(['-$ 100.400', 'Valor $ 100.000'], 10040000), { spentMinor: 10000000, gmfMinor: 40000 });
+  // A figure too big to be the 4x1000 is not taken for it.
+  assert.equal(receiptGmf(['4x1000 $ 5.000', 'TOTAL $ 20.000'], 2000000), null);
+  // A receipt with nothing of it.
+  assert.equal(receiptGmf(['SUBTOTAL $ 7.479', 'IVA $ 921', 'TOTAL $ 8.400'], 840000), null);
+  assert.equal(readReceipt(photo([['Panadería Sol', ''], ['TOTAL', '$ 8.400']]), TODAY).gmfMinor ?? null, null);
 });
