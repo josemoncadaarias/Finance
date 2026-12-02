@@ -72,7 +72,7 @@ const end = (side, acc, name) => `<div style="display:flex;gap:12px;padding:12px
  <div style="flex:1;min-width:0;display:flex;align-items:center;gap:10px">${accIcon(acc, 34)}<b style="font-weight:500">${name}</b></div>${chev()}</div>`;
 // THE line: small, under the account, with its switch and an (i).
 const gmfLine = (on, main, sub = '') => `<div style="display:flex;align-items:center;gap:10px;margin:8px 2px 0;padding:9px 12px;border-radius:14px;background:var(--s1);border:1px solid #17223b">
- ${tax(30)}<div style="flex:1;min-width:0;font-size:13.5px;line-height:1.35">${main}${sub ? `<br><span class="mu" style="font-size:12.5px">${sub}</span>` : ''}</div>
+ ${tax(30)}<div style="flex:1;min-width:0;line-height:1.35"><span class="mu" style="font-size:11.5px;letter-spacing:.3px;display:block">Impuesto 4x1000</span><span style="font-size:14px">${main}</span>${sub ? `<br><span class="mu" style="font-size:12.5px">${sub}</span>` : ''}</div>
  ${ic('information-circle-outline', 'mu', 'width:20px;height:20px;flex:none')}${sw(on)}</div>`;
 const rest = (cat = 'mercado', catName = 'Mercado', noteText = 'Mercado semana') => `<div class="list" style="margin-top:12px">
  <div class="row">${catIcon(cat, 34)}<div class="tx"><small>Categoría</small><b>${catName}</b></div>${chev()}</div>
@@ -84,7 +84,7 @@ const spend = (acc, name, v, line, cat, catName, noteText, after = '') => form('
  <div class="list" style="margin-top:10px">${end('Desde', acc, name)}</div>${line}${rest(cat, catName, noteText)}${after}${save}`);
 
 // 61e - an account that charges: one line, on by default.
-S['61e-gasto-cobra-4x1000'] = spend('azul', 'Banco Azul', '45.900', gmfLine(true, '4x1000 <b>$&nbsp;183,60</b>', 'Se registra aparte, en 4x1000'), 'mercado', 'Mercado', 'Mercado semana');
+S['61e-gasto-cobra-4x1000'] = spend('azul', 'Banco Azul', '45.900', gmfLine(true, 'Se cobran <b>$&nbsp;183,60</b>', 'Queda como un movimiento aparte'), 'mercado', 'Mercado', 'Mercado semana');
 
 // 61f - an exempt account still inside its free range: NOTHING is shown
 // (Jose: "no es necesario"). The form is the ordinary one.
@@ -93,7 +93,7 @@ S['61f-exenta-dentro-del-tope'] = spend('verde', 'Ahorro Verde', '45.900', '', '
 
 // 61g - an exempt account that this spending takes past its range: only
 // then the line shows, with what goes over.
-S['61g-exenta-pasa-el-tope'] = spend('verde', 'Ahorro Verde', '650.000', gmfLine(true, '4x1000 <b>$&nbsp;1.400,00</b>', 'Pasas tu tope exento del mes por $&nbsp;350.000,00'), 'vivienda', 'Vivienda', 'Nevera');
+S['61g-exenta-pasa-el-tope'] = spend('verde', 'Ahorro Verde', '650.000', gmfLine(true, 'Se cobran <b>$&nbsp;1.400,00</b>', 'Pasas tu tope exento del mes por $&nbsp;350.000,00'), 'vivienda', 'Vivienda', 'Nevera');
 
 // 61h - the line tapped: how it is worked out, the category it goes to, and
 // whether it is on by itself. Small; one sheet.
@@ -114,7 +114,7 @@ S['61h-detalle-del-4x1000'] = S['61g-exenta-pasa-el-tope'] + sheet(`<div class="
 // the currencies of one account (same bank) it does not, and says nothing.
 S['61i-transferencia-a-otro-banco'] = form('Nueva transferencia', 'Transferir', `${amount('2.000.000')}
  <div class="list" style="margin-top:10px">${end('Desde', 'azul', 'Banco Azul')}<div style="border-top:1px solid var(--line)"></div>${end('Hacia', 'coral', 'Tarjeta Coral')}</div>
- ${gmfLine(true, '4x1000 <b>$&nbsp;8.000,00</b>', 'Se registra aparte, en 4x1000')}
+ ${gmfLine(true, 'Se cobran <b>$&nbsp;8.000,00</b>', 'Queda como un movimiento aparte')}
  <div class="list" style="margin-top:12px"><div class="row">${ci('document-text-outline', C.cya, 34)}<div class="tx"><small>Nota</small><b>Pago tarjeta</b></div></div></div>${save}
  ${note('Pagar una tarjeta o pasar a otra cuenta tuya en otro banco paga 4x1000. Entre cuentas tuyas del mismo banco no paga, y entonces no aparece nada.')}`);
 
@@ -129,7 +129,7 @@ S['61j-guardado-en-la-lista'] = `${top('Banco Azul', { sub: 'Movimientos de hoy'
  <div style="height:110px"></div></main>${tabs('Inicio')}`;
 
 // 61k - deleting the spending says the 4x1000 goes too.
-S['61k-borrar-gasto-con-4x1000'] = spend('azul', 'Banco Azul', '45.900', gmfLine(true, '4x1000 <b>$&nbsp;183,60</b>', 'Se registra aparte, en 4x1000'), 'mercado', 'Mercado', 'Mercado semana')
+S['61k-borrar-gasto-con-4x1000'] = spend('azul', 'Banco Azul', '45.900', gmfLine(true, 'Se cobran <b>$&nbsp;183,60</b>', 'Queda como un movimiento aparte'), 'mercado', 'Mercado', 'Mercado semana')
   .replace('Nuevo gasto', 'Editar gasto') + `<div class="scrim"></div><div class="dialog" style="text-align:center">
  ${centred(ci('trash-outline', C.red, 56), 12)}<b style="font-size:18px;display:block">¿Borrar este gasto?</b>
  <div class="sub" style="margin-top:8px;font-size:14px">También se borra su 4x1000 de $&nbsp;183,60.</div>
