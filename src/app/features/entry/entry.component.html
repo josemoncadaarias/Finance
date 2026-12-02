@@ -730,9 +730,14 @@
           }
           <div class="kv"><span>{{ 'gmf.info.amount' | t }}</span><b>{{ d.amount }}</b></div>
           <div class="rule"></div>
-          <div class="kv"><span>{{ 'gmf.info.taxable' | t }}</span><b>{{ d.taxable }}</b></div>
-          <div class="kv"><span>{{ 'gmf.info.charge' | t }}</span><b class="ui-r">{{ d.charge }}</b></div>
+          @if (d.receipt) {
+            <div class="kv"><span>{{ 'gmf.info.receiptCharge' | t }}</span><b class="ui-r">{{ d.charge }}</b></div>
+          } @else {
+            <div class="kv"><span>{{ 'gmf.info.taxable' | t }}</span><b>{{ d.taxable }}</b></div>
+            <div class="kv"><span>{{ 'gmf.info.charge' | t }}</span><b class="ui-r">{{ d.charge }}</b></div>
+          }
         </div>
+        @if (d.receipt) { <p class="note">{{ 'gmf.info.receipt' | t }}</p> }
       }
       <div class="ui-list">
         <button type="button" class="ui-row" (click)="openGmfCategories()">

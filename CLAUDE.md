@@ -250,7 +250,8 @@ tap (2026-11-13, #325, "How to work").
 bank account in pesos says how its bank charges it, only one can be marked
 exempt, and a spending or a payment to another bank writes its 4x1000 as a
 movement of its own, tied to it - see "The 4x1000" under "How to work".
-Not seen on the phone.
+Not seen on the phone. A receipt's photo that shows the 4x1000 apart
+splits it out (2026-12-02, same bullet).
 
 **iOS, steps 1 and 2 (2026-11-25)**: the iOS project and a workflow that
 builds it for the iPhone simulator and photographs every screen (Actions →
@@ -805,7 +806,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1331 on 2026-12-02, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1332 on 2026-12-02, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -905,6 +906,22 @@ could not prove.
     Correcting recalculates it (an old movement without one starts with the
     switch off); deleting or "Deshacer" takes it along, and the delete dialog
     says so. Tours: entry `since: 7`, accounts `since: 8`.
+  - **A receipt that shows the 4x1000 apart** (Jose, 2026-12-02, a bank
+    app's screenshot: -$51.204 with "Monto del movimiento $51.000 · 4×1.000
+    $204"): `receiptGmf` in `read-receipt.ts` finds a line naming it
+    (4x1000, 4×1.000, GMF, gravamen, cuatro por mil) with its figure there or
+    on the next line, at most 0.4 % of the total plus a peso; else two figures
+    one 0.4 % over the other (a peso either way). The spending is the total
+    less it (unless the total plus it is also printed: then the total was the
+    spending) and `Receipt.gmfMinor` is handed to the form
+    (`EntryRequest.start.gmfMinor`, `receiptGmf` signal in the entry form): the
+    4x1000 line shows with the bank's exact figure, "Lo cobró el banco, según
+    el recibo", switched on, whatever the account's setting (exempt or not set
+    included), and is cleared by "Registrar otro"; the toast says it. Before
+    this the same screenshot read 51.204 and the form added 204,82 more. Tests
+    in `read-receipt.test.mjs`; checked in a browser by opening the form as
+    the receipt does. Bank messages saying "incluye 4x1000" are not split yet.
+    Entry tour step 9 reworded, `since: 8`.
   - Tests in `gmf.test.mjs` (invented accounts). Checked in a browser on the
     sample data: the row, the sheet, marking a second account, a taxed
     spending saved (45.900,00 -> 183,60 tied to it), an exempt account inside

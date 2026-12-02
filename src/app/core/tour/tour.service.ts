@@ -362,7 +362,7 @@ const TOUR_LIST = {
       { title: 'tour.entry.6.title', text: 'tour.entry.6.text', since: 6 },
       { title: 'tour.entry.7.title', text: 'tour.entry.7.text', since: 5 },
       { sel: 'app-entry .ui-list.ends', title: 'tour.entry.8.title', text: 'tour.entry.8.text', since: 6 },
-      { title: 'tour.entry.9.title', text: 'tour.entry.9.text', since: 7 },
+      { title: 'tour.entry.9.title', text: 'tour.entry.9.text', since: 8 },
     ],
   },
 } satisfies Record<string, Tour>;

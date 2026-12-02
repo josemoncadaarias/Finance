@@ -21,6 +21,7 @@ import { ToastService } from '../../shared/ui/toast.service';
 import { FeedbackService } from '../feedback/feedback.service';
 import { isoDay } from '../filters/period';
 import { ReaderNotReady, lastPages, textOfImages } from '../statements/image-text';
+import { formatMoney } from '../database/money';
 import { readReceiptPhoto } from './read-receipt';
 import { leadingWord, shopMatch, type KnownShop, type NamedCategory, type PastNote } from './shop-category';
 
@@ -73,6 +74,7 @@ export class ReceiptService {
         onDate: receipt.onDate ?? today,
         note: match?.note?.trim() || receipt.shop || '',
         categoryId,
+        gmfMinor: receipt.gmfMinor ?? null,
       },
     });
 
@@ -84,7 +86,10 @@ export class ReceiptService {
       : 'receipt.read';
     // Long enough to check the form under it; a misread is reported in one
     // tap, with what the phone read kept in.
-    this.toast.say(this.i18n.t(said), 12_000, {
+    const gmf = receipt.gmfMinor
+      ? ' ' + this.i18n.t('receipt.gmf', { amount: formatMoney(receipt.gmfMinor, 'COP').replace(/ /g, '\u00a0') })
+      : '';
+    this.toast.say(this.i18n.t(said) + gmf, 12_000, {
       icon: said === 'receipt.read' ? 'checkmark-circle' : 'alert-circle',
       action: { label: this.i18n.t('receipt.report'), run: () => this.feedback.open('bug', true) },
     });
