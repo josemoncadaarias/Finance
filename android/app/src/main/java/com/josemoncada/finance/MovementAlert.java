@@ -107,7 +107,8 @@ final class MovementAlert {
             "pide ya", "pidelo", "compra ya", "compralo", "aprovecha", "solo hoy", "solo por hoy", "no te lo pierdas",
             "por tiempo limitado", "llevate", "descuento", "descuentazo", "dcto", "% off", "envio gratis", "domicilio gratis",
             "cupon", "black friday", "cyber", "hot sale", "oferta", "promo", "pre-aprobad", "preaprobad", "sorteo", "participa",
-            "descubre", "encuentra", "shop now", "order now", "buy now", "limited time", "discount", "free shipping", "coupon",
+            "descubre", "encuentralo", "encuentrala", "encuentralos", "encuentralas", "encuentra aqui", "encuentra lo que", "encuentra tu ", "encuentra tus",
+            "shop now", "order now", "buy now", "limited time", "discount", "free shipping", "coupon",
             "aplican t&c", "aplica t&c", "aplican tyc", "aplica tyc", "aplican terminos", "aplican condiciones",
             "aplican restricciones", "terminos y condiciones", "sin cuota de manejo", "solicitala", "solicitalo", "pidela ya",
             "terms apply" };
@@ -126,7 +127,10 @@ final class MovementAlert {
             "te transfirieron", "te enviaron", "te pagaron", "te consignaron", "te devolvimos", "te abonamos", "te llegaron",
             "se debito", "debitamos", "abonamos", "you paid", "you spent", "you received", "you sent", "was charged",
             "fue exitos", "fue aprobad", "compra exitosa", "pago exitoso", "transaccion exitosa", "compra aprobada", "pago aprobado",
-            "transaccion aprobada", "realizada con exito", "realizado con exito", "was successful", "was approved" };
+            "transaccion aprobada", "realizada con exito", "realizado con exito", "was successful", "was approved",
+            "la transferencia por", "tu transferencia por", "el pago por", "tu pago por", "en tramite", "esta en proceso",
+            "se encuentra en proceso", "fue enviad", "fue realizad", "fue procesad", "fue depositad", "fue abonad",
+            "sera depositad", "sera abonad", "se realizo" };
 
     /** Whether it says money did move, and not that it failed. */
     static boolean happened(String folded) {
