@@ -638,6 +638,28 @@ could not prove.
   `read-notice.ts` and `MovementAlert.java`, kept in step). Test in
   `read-notice.test.mjs` (invented bank); the Java checked with the JDK on
   the same texts. Only messages read after the update change.
+- **A transfer told by its state is a movement** (Jose, 2026-12-03, a
+  screenshot: a bank's SMS "La transferencia por un valor de $X desde tu
+  cuenta ... se encuentra en tramite y el dinero sera depositado..." was
+  ignored as "no era un movimiento"). "encuentra" was an advert word (from
+  the fast-food advert of 2026-11-24), so "se encuentra" hid it. Now only
+  the advert's forms ("encuéntralo", "encuentra aquí", "encuentra tu"...)
+  count, and a transfer or payment told by its state - "la transferencia
+  por", "tu pago por", "en trámite", "fue procesado", "será depositado"... -
+  is among the words of money that did move (`ADVERT`, `HAPPENED` in
+  `read-notice.ts` and `MovementAlert.java`, kept in step). Test in
+  `read-notice.test.mjs` (invented bank). Only messages read after the
+  update change.
+- **A product-only movement can be covered too** (Jose, 2026-12-03, a
+  screenshot: a transfer of interest "Solo el producto" from Bold to Pibank
+  offered no cover). "Cubrir con {bolsillo}" now shows for a spending or a
+  transfer's leaving end with "Producto y patrimonio" OR "Solo el producto"
+  (never "Solo el patrimonio": the product does not move). The cover is
+  still a move between products of one account, so neither the balance nor
+  net worth changes. A product-only movement has no ledger row, so its
+  cover is written unlinked (`writeCover` with no id): deleting or undoing
+  that movement leaves the cover in place. Not checked in a browser nor on
+  the phone.
 - **A fixed payment saved another way still counts as paid** (Jose,
   2026-11-11, two screenshots: "Mercado OR", usually paid from Ualá, saved
   from another account with the note "Mercado OR mas impuesto 4x1000", still
@@ -806,7 +828,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1332 on 2026-12-02, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1333 on 2026-12-03, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say

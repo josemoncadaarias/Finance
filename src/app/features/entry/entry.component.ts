@@ -949,8 +949,11 @@ export class EntryComponent implements OnInit, OnDestroy {
   private readonly coverApplies = computed(() => {
     if (this.isEditing() || this.many() || this.loanEntry() || this.request().loan || !this.splitAccount()) return false;
     if (this.productId() === null || this.amount().minor <= 0) return false;
-    if (this.isTransfer()) return this.toAccountId() !== null && this.toAccountId() !== this.accountId() && this.fromScope() === 'both';
-    return this.kind() === 'expense' && (!this.asksScope() || this.scope() === 'both');
+    // "Solo el producto" too (Jose, 2026-12-03): moving interest not yet
+    // counted. The cover is a move between products of one account either
+    // way, so neither the balance nor net worth moves.
+    if (this.isTransfer()) return this.toAccountId() !== null && this.toAccountId() !== this.accountId() && this.fromScope() !== 'netWorth';
+    return this.kind() === 'expense' && (!this.asksScope() || this.scope() !== 'netWorth');
   });
 
   private readonly readCover = effect(() => {
@@ -1092,7 +1095,7 @@ export class EntryComponent implements OnInit, OnDestroy {
   }
 
   /** The move between products, tied to the movement it covers. */
-  private async writeCover(cover: { fromProductId: number; toProductId: number; amountMinor: number }, coveredId: number): Promise<void> {
+  private async writeCover(cover: { fromProductId: number; toProductId: number; amountMinor: number }, coveredId: number | null): Promise<void> {
     const db = this.database.driver;
     const accountId = this.accountId()!;
     const usual = defaultProduct(this.products()) ?? cover.toProductId;
@@ -1108,7 +1111,8 @@ export class EntryComponent implements OnInit, OnDestroy {
       to: { account_id: accountId, product_id: cover.toProductId, amount_minor: cover.amountMinor },
       source: 'manual',
     });
-    await linkCover(db, id, coveredId);
+    // A "Solo el producto" movement has no ledger row to tie it to.
+    if (coveredId !== null) await linkCover(db, id, coveredId);
   }
 
   // ---------------------------------------------------------------------------
@@ -2530,11 +2534,15 @@ export class EntryComponent implements OnInit, OnDestroy {
             createdTransfer = created;
             covered = created === null ? null
               : (await this.legsOf(created)).find(leg => leg.account_id === this.accountId())?.id ?? null;
+          } else if (this.asksScope() && this.scope() !== 'both') {
+            written = await this.saveScoped();
+            if (written === null) createdEntry = await this.lastEntryOf(this.accountId()!);
+            covered = written;
           } else {
             written = await this.saveMovement();
             covered = written;
           }
-          if (covered !== null) await this.writeCover(cover, covered);
+          await this.writeCover(cover, covered);
         });
       }
       else if (this.isTransfer()) createdTransfer = await this.saveTransfer();
