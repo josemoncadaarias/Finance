@@ -138,6 +138,29 @@
   </ng-template>
 </ion-modal>
 
+<!-- The order of an account's movements: by date or by amount (Jose, 2026-12-03). -->
+<ion-modal [initialBreakpoint]="1" [breakpoints]="[0, 1]" [handle]="false" class="ui-sheet" [isOpen]="showMovementsOrder()" (didDismiss)="showMovementsOrder.set(false)">
+  <ng-template>
+    <div class="ui-sheet-body ion-content-scroll-host">
+      <button type="button" class="sheet-cancel" (click)="showMovementsOrder.set(false)">{{ 'entry.cancel' | t }}</button>
+      <div class="grab"></div>
+      <h2 class="center">{{ 'ui.prodOrder.title' | t }}</h2>
+      <div class="ui-list">
+        @for (option of movementOrders; track option.id) {
+          <button type="button" class="ui-row" (click)="chooseMovementsOrder(option.id)">
+            <app-badge shape="ci" [size]="38" [builtin]="option.icon" fixed="#6378ff"></app-badge>
+            <span class="ui-tx">
+              <b>{{ $any(option.label) | t }}</b>
+              <small class="wrap">{{ $any(option.hint) | t }}</small>
+            </span>
+            @if (movementsOrder() === option.id) { <span class="ui-tick on"><ion-icon name="checkmark"></ion-icon></span> }
+          </button>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
+
 <!-- The period of the products' movements: the summary's own sheet (5h). -->
 <ion-modal [initialBreakpoint]="1" [breakpoints]="[0, 1]" [handle]="false" class="ui-sheet" [isOpen]="showMovementsPeriodSheet()" (didDismiss)="showMovementsPeriodSheet.set(false)">
   <ng-template>
@@ -349,14 +372,20 @@
                   </div>
 
                   }
-                  @if (line.products.length > 1) {
-                    <div class="views">
+                  <!-- Which products (with several) on the left, the order on the right (Jose, 2026-12-03). -->
+                  <div class="views">
+                    @if (line.products.length > 1) {
                       <button type="button" class="ui-chip which" (click)="pickingProducts.set(true)">
                         <ion-icon name="funnel-outline"></ion-icon>{{ chosenProductsLabel() }}
                         <ion-icon name="chevron-down-outline"></ion-icon>
                       </button>
-                    </div>
-                  }
+                    }
+                    <span class="grow"></span>
+                    <button type="button" class="ui-chip order" data-tour="products-order" (click)="showMovementsOrder.set(true)">
+                      <ion-icon name="swap-vertical-outline"></ion-icon>{{ $any(movementsOrderLabel()) | t }}
+                      <ion-icon name="chevron-down-outline"></ion-icon>
+                    </button>
+                  </div>
 
                   @if (shownMovements().length === 0) {
                     @if (movementsSearch().trim() !== '') {

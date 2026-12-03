@@ -806,7 +806,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1332 on 2026-12-02, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1333 on 2026-12-03, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -866,6 +866,19 @@ could not prove.
   changes. Yields tour step `since: 4`. Checked in a browser on the sample
   data (both steps, a product saved with an end: "del 2 dic al 31 mar"); not
   on the phone.
+- **An account's movements on Productos y rendimientos are ordered, and the
+  order is chosen** (Jose, 2026-12-03: "horriblemente ordenado"). Inside a day
+  they were sorted by their key AS TEXT ("t:99" after "t:100") with each kind
+  - movement, transfer between products, product entry - in a block of its
+  own. Now `orderMovements` (`core/yields/product-movements.ts`, tested in
+  `product-movements.test.mjs`): by date, the day, then when it was recorded
+  (`created_at`), then its id as a number; by amount, its size either way,
+  ties newest first. A chip on the right of the Movimientos tab ("Más
+  recientes primero") opens "Ordenar los movimientos": newest or oldest first
+  (grouped by day), largest or smallest first (one list); kept on the device
+  (`finance.products.movementsOrder`). Yields tour step `since: 5`. Checked
+  in a browser on the sample data (Banco Índigo, 2026, each order); not on
+  the phone.
 - **The 4x1000 (GMF) on savings accounts** (Jose, 2026-12-02, mockups
   `61a`-`61k`, approved with two changes: amounts with their cents, and
   nothing shown while an exempt account is inside its free range). The law,

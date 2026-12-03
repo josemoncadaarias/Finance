@@ -72,7 +72,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { FilterService } from '../../core/filters/filter.service';
 import { ConfirmComponent } from '../../shared/confirm/confirm.component';
-import { movementTouches, productMovements, type ProductMovement } from '../../core/yields/product-movements';
+import { movementTouches, orderMovements, productMovements, type MovementOrder, type ProductMovement } from '../../core/yields/product-movements';
 import {
   PERIOD_KINDS, currentPeriod, includesToday, periodLabel, rangePeriod, shiftPeriod, type Period, type PeriodKind,
 } from '../../core/filters/period';
@@ -1034,7 +1034,29 @@ export class ProductsPage {
   /** The account's movements: collapsed until asked for, and read then. */
   readonly showMovements = signal(false);
   readonly movements = signal<ProductMovement[]>([]);
-  readonly movementsView = signal<'date' | 'category' | 'largest'>('date');
+  /**
+   * The order of the account's movements, kept on the device (Jose,
+   * 2026-12-03): by date, newest or oldest first, grouped by day; or by
+   * amount, largest or smallest first, as one list.
+   */
+  readonly movementsOrder = signal<MovementOrder>(readMovementsOrder());
+  readonly showMovementsOrder = signal(false);
+  readonly movementOrders: readonly { id: MovementOrder; label: string; hint: string; icon: string }[] = [
+    { id: 'newest', label: 'ui.prodOrder.newest', hint: 'ui.prodOrder.newestHint', icon: 'calendar-outline' },
+    { id: 'oldest', label: 'ui.prodOrder.oldest', hint: 'ui.prodOrder.oldestHint', icon: 'time-outline' },
+    { id: 'largest', label: 'ui.prodOrder.largest', hint: 'ui.prodOrder.largestHint', icon: 'trending-down-outline' },
+    { id: 'smallest', label: 'ui.prodOrder.smallest', hint: 'ui.prodOrder.smallestHint', icon: 'trending-up-outline' },
+  ];
+  readonly movementsOrderLabel = computed(() =>
+    this.movementOrders.find(option => option.id === this.movementsOrder())?.label ?? 'ui.prodOrder.newest');
+  chooseMovementsOrder(order: MovementOrder): void {
+    this.movementsOrder.set(order);
+    try { localStorage.setItem(MOVEMENTS_ORDER_KEY, order); } catch { /* private mode: kept for this visit */ }
+    this.showMovementsOrder.set(false);
+  }
+  /** By date the list is grouped by day; by amount it is one list. */
+  readonly movementsView = computed<'date' | 'category' | 'largest'>(() =>
+    this.movementsOrder() === 'newest' || this.movementsOrder() === 'oldest' ? 'date' : 'largest');
 
   /** What is typed in the movements' search; blank shows every movement. */
   readonly movementsSearch = signal('');
@@ -1102,12 +1124,6 @@ export class ProductsPage {
   /** The two lists under the movements, closed until asked for. */
   readonly showPayments = signal(false);
   readonly showDays = signal(false);
-  /** The summary's three views, with its icons and words. */
-  readonly movementViews = [
-    { id: 'date', label: 'summary.view.date', icon: 'calendar-outline' },
-    { id: 'category', label: 'summary.view.category', icon: 'pie-chart-outline' },
-    { id: 'largest', label: 'summary.view.largest', icon: 'trending-down-outline' },
-  ] as const;
   /** A withdrawal left without its movement, being asked about. */
   readonly orphanWithdrawal = signal<{ id: number; on_date: IsoDate; amount_minor: number } | null>(null);
 
@@ -1164,11 +1180,11 @@ export class ProductsPage {
   /** Grouped as asked: by day, by category, or one list from the largest down. */
   readonly movementGroups = computed(() => {
     const view = this.movementsView();
-    const items = this.shownMovements();
+    const items = orderMovements(this.shownMovements(), this.movementsOrder());
     if (view === 'largest') {
       return [{
         key: 'all', title: '', totalMinor: 0, flow: 'moved' as const, icon: null, customIconId: null,
-        items: [...items].sort((a, b) => Math.abs(b.amountMinor) - Math.abs(a.amountMinor)),
+        items,
       }];
     }
     const groups = new Map<string, { key: string; title: string; totalMinor: number; items: ProductMovement[] }>();
@@ -3674,4 +3690,14 @@ function today(): IsoDate {
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+const MOVEMENTS_ORDER_KEY = 'finance.products.movementsOrder';
+
+function readMovementsOrder(): MovementOrder {
+  try {
+    const kept = localStorage.getItem(MOVEMENTS_ORDER_KEY);
+    if (kept === 'newest' || kept === 'oldest' || kept === 'largest' || kept === 'smallest') return kept;
+  } catch { /* no storage: the default */ }
+  return 'newest';
 }

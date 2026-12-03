@@ -93,6 +93,8 @@ const TOUR_LIST = {
       // 2026-10-19: adding a product, first on the list and asked step by step (38b-38h).
       // 2026-12-02: the rate's and the bonus's dates, asked when creating too.
       { target: 'yields-add-product', title: 'tour.yields.add.title', text: 'tour.yields.add.text', since: 4 },
+      // 2026-12-03: an account's movements can be ordered by date or by amount.
+      { title: 'tour.yields.order.title', text: 'tour.yields.order.text', since: 5 },
     ],
   },
   // Every other screen, the first time it is opened (Jose, 2026-10-12:
