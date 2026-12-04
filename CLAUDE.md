@@ -806,7 +806,7 @@ could not prove.
   `ion-datetime` of the app gains (the movement form's too) and every
   formatting of the app's own. `intl-cache.test.mjs` holds every answer to
   the engine's own, refusals included. Not yet felt on the phone.
-- **"Hoy" and "Ayer" follow the clock with the app left open** (Jose,
+- **"Hoy" and "Ayer" follow the clock with the app left open** (#369; Jose,
   2026-12-04, a screenshot on Friday 4: Inicio said "Hoy · jueves 3" and
   "Ayer · miércoles 2"). Inicio, an account's detail and the period sheet
   read `todayIso()` ONCE when made, and the app stayed in memory overnight.
