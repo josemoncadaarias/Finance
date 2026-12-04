@@ -2294,17 +2294,46 @@ export class EntryComponent implements OnInit, OnDestroy {
    */
   clearNote(pressed?: Event): void {
     pressed?.preventDefault();
-    this.noteIsTheirs = true;
-    this.note.set('');
-    this.usualNoteShown.set(false);
-    this.noteSuggestions.set([]);
-    this.noteQuery++;
-    this.emptyTheField();
+    if (pressed) this.holdClearButton();
+    if (this.note() !== '' || this.noteField()?.nativeElement.value) {
+      this.noteIsTheirs = true;
+      this.note.set('');
+      this.usualNoteShown.set(false);
+      this.noteSuggestions.set([]);
+      this.noteQuery++;
+      this.emptyTheField();
+    }
     // Clearing the note is to write another one (Jose, 2026-11-22): the
     // cursor goes into the note. With the press's default prevented, the
     // focus stayed wherever it was - the amount, on a new movement - so the
     // number keyboard came up and the note had to be scrolled to again.
-    this.noteField()?.nativeElement.focus();
+    // Asked on the press AND again on the click: Android brings its keyboard
+    // up for sure only inside the tap itself, and a quick tap ended on
+    // nothing once the X was gone (Jose, 2026-12-04: "a veces no se activa").
+    this.focusNote();
+  }
+
+  /** The X stays where the finger is until its tap ends, so the click lands on it. */
+  readonly noteClearing = signal(false);
+  private clearingTimer: ReturnType<typeof setTimeout> | null = null;
+  private holdClearButton(): void {
+    this.noteClearing.set(true);
+    if (this.clearingTimer !== null) clearTimeout(this.clearingTimer);
+    this.clearingTimer = setTimeout(() => {
+      this.noteClearing.set(false);
+      this.clearingTimer = null;
+    }, 700);
+  }
+
+  private focusNote(): void {
+    const field = this.noteField()?.nativeElement;
+    if (!field) return;
+    field.focus();
+    // A blur from the X's own press may still land after this: once more on
+    // the next frame, so the keyboard stays.
+    requestAnimationFrame(() => {
+      if (document.activeElement !== field) field.focus();
+    });
   }
 
   /**

@@ -19,7 +19,7 @@ import { SAVED_BANNER_MS, SavedBannerService } from '../../core/ui/saved-banner.
   template: `
     @if (banner.notice(); as n) {
       @for (k of [n.key]; track k) {
-        <div class="saved-banner" role="status" [class.pressed]="pressed()"
+        <div class="saved-banner" role="status" [class.pressed]="pressed()" [class.dragging]="dragging()"
              [style.transform]="drag()" [style.opacity]="fade()"
              (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="up($event)" (pointercancel)="cancel()">
           <img class="logo" src="assets/icon/saved-logo.png" alt="" draggable="false">
@@ -30,7 +30,7 @@ import { SAVED_BANNER_MS, SavedBannerService } from '../../core/ui/saved-banner.
             <div class="line low">
               <span class="what"><b class="title">{{ n.title }}</b><small>{{ n.sub }}</small></span>
               @if (n.mode === 'new') {
-                <button type="button" class="act" data-act (click)="banner.undo()"><ion-icon name="arrow-undo-outline"></ion-icon>{{ 'saved.undo' | t }}</button>
+                <button type="button" class="act" data-act (click)="undo()"><ion-icon name="arrow-undo-outline"></ion-icon>{{ 'saved.undo' | t }}</button>
               }
             </div>
           <div class="track"><div class="fill" [style.animation-duration.ms]="ms" [style.animation-play-state]="pressed() ? 'paused' : 'running'" (animationend)="banner.close(n.key)"></div></div>
@@ -61,6 +61,8 @@ import { SAVED_BANNER_MS, SavedBannerService } from '../../core/ui/saved-banner.
       color: var(--app-tx);
     }
     .saved-banner.pressed { transform: scale(0.985); }
+    /* Following the finger: no easing, or it trails behind on a phone. */
+    .saved-banner.dragging { transition: none; animation: none; }
     @keyframes saved-in { from { transform: translateY(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
     .logo {
       position: absolute;
@@ -130,9 +132,16 @@ export class SavedBannerComponent {
   /** How far the finger dragged it: up, or to either side. */
   readonly lift = signal(0);
   readonly slide = signal(0);
+  readonly dragging = signal(false);
   private startY: number | null = null;
   private startX = 0;
+  private startAt = 0;
+  private lastX = 0;
+  private lastY = 0;
+  private pointerId = 0;
   private moved = false;
+  private onAct = false;
+  private swiped = false;
 
   kindKey(side: string, mode: string): TranslationKey {
     if (mode === 'payment') return 'saved.payment' as TranslationKey;
@@ -153,20 +162,38 @@ export class SavedBannerComponent {
     return x ? Math.max(0.3, 1 - x / 260) : null;
   }
 
+  /**
+   * A swipe may start anywhere, "Deshacer" included (Jose, 2026-12-04: a
+   * swipe to the left starts on the right half, where that button sits, and
+   * the banner did not move until the finger started elsewhere). The press
+   * is only taken from the button once it has moved, so a plain tap on it
+   * still undoes.
+   */
   down(event: PointerEvent): void {
-    if ((event.target as HTMLElement).closest('[data-act]')) return;
     this.startY = event.clientY;
     this.startX = event.clientX;
+    this.startAt = event.timeStamp;
     this.moved = false;
+    this.swiped = false;
+    this.pointerId = event.pointerId;
+    this.onAct = !!(event.target as HTMLElement).closest('[data-act]');
     this.pressed.set(true);
-    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    if (!this.onAct) (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
   }
 
   move(event: PointerEvent): void {
     if (this.startY === null) return;
     const dy = event.clientY - this.startY;
     const dx = event.clientX - this.startX;
-    if (Math.abs(dy) > 8 || Math.abs(dx) > 8) this.moved = true;
+    if (!this.moved && (Math.abs(dy) > 8 || Math.abs(dx) > 8)) {
+      this.moved = true;
+      this.dragging.set(true);
+      // From here on the banner follows the finger even past its edge.
+      if (this.onAct) (event.currentTarget as HTMLElement).setPointerCapture?.(this.pointerId);
+    }
+    if (!this.moved) return;
+    this.lastX = dx;
+    this.lastY = dy;
     // One direction at a time: whichever the finger went more.
     if (Math.abs(dx) > Math.abs(dy)) {
       this.slide.set(dx);
@@ -181,18 +208,54 @@ export class SavedBannerComponent {
     if (this.startY === null) return;
     const dy = event.clientY - this.startY;
     const dx = event.clientX - this.startX;
-    this.startY = null;
-    this.pressed.set(false);
-    this.lift.set(0);
-    this.slide.set(0);
-    if (dy < -30 || Math.abs(dx) > 70) this.banner.close();
-    else if (!this.moved) void this.banner.edit();
+    const ms = Math.max(1, event.timeStamp - this.startAt);
+    this.reset();
+    if (thrown(dx, dy, ms)) {
+      this.swiped = true;
+      this.banner.close();
+    } else if (!this.moved && !this.onAct) void this.banner.edit();
+    else if (this.moved) this.swiped = true;
   }
 
+  /**
+   * Android may take the touch away mid-swipe (its own back gesture starts at
+   * the screen's edges, which is where a swipe to the left begins). A swipe
+   * already far enough still throws the banner away.
+   */
   cancel(): void {
+    const dx = this.lastX, dy = this.lastY;
+    const going = this.moved;
+    this.reset();
+    if (going && (dy < -30 || Math.abs(dx) > 50)) this.banner.close();
+  }
+
+  /** "Deshacer" - unless the finger was swiping the banner away from it. */
+  undo(): void {
+    if (this.swiped) {
+      this.swiped = false;
+      return;
+    }
+    void this.banner.undo();
+  }
+
+  private reset(): void {
     this.startY = null;
+    this.lastX = 0;
+    this.lastY = 0;
     this.pressed.set(false);
+    this.dragging.set(false);
     this.lift.set(0);
     this.slide.set(0);
   }
+}
+
+/**
+ * Let go far enough - 70px aside or 30 up - or flicked: a quick short swipe
+ * (over 0.4 px a millisecond, at least 25px) counts too, as on a phone's own
+ * notices.
+ */
+export function thrown(dx: number, dy: number, ms: number): boolean {
+  if (dy < -30 || Math.abs(dx) > 70) return true;
+  const fast = (d: number) => Math.abs(d) >= 25 && Math.abs(d) / ms > 0.4;
+  return Math.abs(dx) > Math.abs(dy) ? fast(dx) : dy < 0 && fast(dy);
 }

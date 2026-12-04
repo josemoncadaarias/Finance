@@ -815,6 +815,22 @@ could not prove.
   amount's own X still keeps the amount's keyboard. Checked in a browser on
   the sample data (amount focused, X of the note: the note has the cursor);
   not on the phone.
+- **The "Guardado" banner swipes from anywhere, and the note's X keeps the
+  keyboard** (Jose, 2026-12-04, from the phone: a swipe to the left sometimes
+  did nothing; the note's X, tapped fast, cleared the note but left no
+  cursor). Banner (`saved-banner.component.ts`): a swipe may start on
+  "Deshacer" (it sits on the right, where a left swipe begins; the press was
+  ignored there) - the button gives the press up only once the finger moves,
+  so a plain tap still undoes and a swipe never does; no easing while it
+  follows the finger; a quick flick counts (`thrown`: 70px aside, 30 up, or
+  at least 25px faster than 0.4 px/ms); and when Android takes the touch away
+  mid-swipe (its back gesture starts at the screen's edge, assumed to be the
+  rest of the cause) a swipe already past 50px still throws it away. Note
+  (`clearNote` in `entry.component.ts`): the X stays (invisible) under the
+  finger 700 ms after the press (`noteClearing`), so the tap's click lands on
+  it and focuses the note again inside the tap, where Android surely raises
+  its keyboard; and once more on the next frame. Checked in a browser with
+  touch events; not on the phone.
 - **An async call inside an `effect` is tracked up to its first `await`**
   (2026-11-05, the Reporte's flicker when changing month, seen in Jose's
   screen recording). `effect(() => { ...; void this.build(); })` made every

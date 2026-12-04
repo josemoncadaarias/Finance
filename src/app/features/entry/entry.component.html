@@ -451,8 +451,8 @@
       @if (!writingNote() && usualNoteShown()) { <small>{{ 'ui.note.usual' | t }}</small> }
       @if (!writingNote() && many() && note() === '') { <small>{{ 'ui.many.ownNote' | t }}</small> }
     </span>
-    @if (note() !== '') {
-      <button type="button" class="clear-note" (pointerdown)="clearNote($event)" (click)="clearNote()"
+    @if (note() !== '' || noteClearing()) {
+      <button type="button" class="clear-note" [class.gone]="note() === ''" (pointerdown)="clearNote($event)" (click)="clearNote()"
               [attr.aria-label]="'entry.clearNote' | t">
         <ion-icon name="close-circle"></ion-icon>
       </button>

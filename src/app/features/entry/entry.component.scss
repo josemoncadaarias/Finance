@@ -457,6 +457,7 @@
     cursor: pointer;
     flex: none;
     ion-icon { font-size: 22px; }
+    &.gone { opacity: 0; }
   }
 
   &.writing {
