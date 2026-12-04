@@ -47,7 +47,7 @@ import { CustomIconsService } from '../../core/icons/custom-icons.service';
 import { cardStatement } from '../../core/cards/statement';
 import { bankFigures, cardMovements } from '../../core/cards/card-data';
 import { cardLine } from '../debts/card-words';
-import { todayIso } from '../../core/yields/days';
+import { TodayService } from '../../core/time/today.service';
 import { LoansRepository } from '../../core/loans/loans.repository';
 import { YieldsRepository } from '../../core/database/repositories/yields.repository';
 import { ComposeService } from '../../core/ui/compose.service';
@@ -259,7 +259,9 @@ export class MovementsPage {
   readonly outlined = outlined;
 
   /** Today, so a picker opens somewhere useful rather than in 1970. */
-  readonly today = todayIso();
+  /** Today, moving at midnight and on coming back to the app: "Hoy" and "Ayer" follow it. */
+  private readonly day = inject(TodayService);
+  get today(): string { return this.day.today(); }
 
   readonly label = computed(() => {
     const text = periodLabel(this.filter.period(), this.i18n.dateLocale(), this.i18n.t('period.all'));

@@ -806,6 +806,19 @@ could not prove.
   `ion-datetime` of the app gains (the movement form's too) and every
   formatting of the app's own. `intl-cache.test.mjs` holds every answer to
   the engine's own, refusals included. Not yet felt on the phone.
+- **"Hoy" and "Ayer" follow the clock with the app left open** (Jose,
+  2026-12-04, a screenshot on Friday 4: Inicio said "Hoy · jueves 3" and
+  "Ayer · miércoles 2"). Inicio, an account's detail and the period sheet
+  read `todayIso()` ONCE when made, and the app stayed in memory overnight.
+  Now `TodayService` (`core/time/today.service.ts`) is a signal read again at
+  midnight, on coming back to the app and every minute, and those screens
+  read it; and `FilterService` moves a period that was the current one (this
+  month, week, day...) to the new current one when the day changes, so Inicio
+  open on 30 November shows December on the 1st (a period chosen in the past
+  stays). **Rule: a screen never keeps "today" in a plain field; it reads
+  `TodayService.today()`.** Checked in a browser with Playwright's clock on
+  the sample data (3 Dec 23:58 -> past midnight: the headings moved; 30 Nov
+  -> 1 Dec: the period moved); not on the phone.
 - **The note's X puts the cursor in the note** (Jose, 2026-11-22: clearing
   the note to write another one left the cursor in the amount, the number
   keyboard came up and the note had to be scrolled to again). The X answers
