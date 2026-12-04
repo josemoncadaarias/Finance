@@ -31,7 +31,7 @@ import { AccountPickerComponent } from '../account-picker/account-picker.compone
 import { formatMoney } from '../../core/database/money';
 import { MainCurrencyService } from '../../core/currencies/main-currency.service';
 import { worthInMain } from '../../core/currencies/in-main';
-import { todayIso } from '../../core/yields/days';
+import { TodayService } from '../../core/time/today.service';
 import type { AccountRow } from '../../core/database/types';
 
 @Component({
@@ -48,7 +48,8 @@ export class ScopeSheetsComponent {
   private readonly main = inject(MainCurrencyService);
 
   readonly periodKinds = PERIOD_KINDS;
-  readonly today = todayIso();
+  private readonly day = inject(TodayService);
+  get today(): string { return this.day.today(); }
 
   readonly showPeriodSheet = signal(false);
   readonly showAccountSheet = signal(false);

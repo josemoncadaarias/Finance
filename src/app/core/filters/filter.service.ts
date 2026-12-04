@@ -6,7 +6,8 @@
  * disagree about what is being asked.
  */
 
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { TodayService } from '../time/today.service';
 import { ViewPrefsService } from '../ui/view-prefs.service';
 
 import { currentPeriod, shiftPeriod, type Period, type PeriodKind } from './period';
@@ -19,6 +20,27 @@ export class FilterService {
   readonly accountId = signal<number | null>(null);
 
   readonly period = signal<Period>(currentPeriod('month'));
+
+  /**
+   * When the day changes with the app open, a period that was "the current
+   * one" (this month, this week, today...) moves on to the new current one,
+   * so Inicio opened on 30 November does not stay on November on 1 December.
+   * A period chosen in the past stays where the person left it.
+   */
+  private readonly days = inject(TodayService);
+  private lastDay = this.days.today();
+  private readonly followDay = effect(() => {
+    const today = this.days.today();
+    untracked(() => {
+      const before = this.lastDay;
+      this.lastDay = today;
+      if (before === today) return;
+      const shown = this.period();
+      if (shown.kind === 'all' || shown.kind === 'range') return;
+      const was = currentPeriod(shown.kind, localDate(before));
+      if (was.from === shown.from && was.to === shown.to) this.period.set(currentPeriod(shown.kind, localDate(today)));
+    });
+  });
 
   /** Which of the three readings of the list is on screen. */
   readonly grouping = signal<Grouping>('date');
@@ -132,4 +154,10 @@ export class FilterService {
     this.showList.update(shown => !shown);
     if (!this.showList()) this.categoryFilter.set(null);
   }
+}
+
+/** An ISO day as a local date, at noon so no clock change moves it. */
+function localDate(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day, 12);
 }
