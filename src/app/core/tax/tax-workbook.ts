@@ -29,7 +29,7 @@ import {
   CONTRIBUTION_CEILING_WAGES, DEPENDENT_DEDUCTION_SHARE_SCALED, E_INVOICE_SHARE_SCALED,
   NON_SALARY_FREE_SHARE_SCALED,
   EMPLOYMENT_DEFAULTS, MAX_DEPENDENTS, RATE_BANDS, RATE_SCALE, SOLIDARITY_STEPS,
-  SOLIDARITY_TOP_RATE_SCALED, simulate,
+  SOLIDARITY_TOP_RATE_SCALED, monthsOfPay, simulate,
 } from './cedula-general';
 import type { Language } from '../i18n/translations';
 import { parametersFor, type Sourced } from './defaults';
@@ -66,6 +66,10 @@ export const TAX_SHEET_STYLES: Record<string, CellStyle> = {
   inputPercent: { font: { size: 10, color: '0000FF' }, fill: 'FFFFCC', border: true, numberFormat: PERCENT, unlocked: true },
   inputUvt: { font: { size: 10, color: '0000FF' }, fill: 'FFFFCC', border: true, numberFormat: '#,##0', unlocked: true },
   inputCount: { font: { size: 10, color: '0000FF' }, fill: 'FFFFCC', border: true, numberFormat: '0', unlocked: true },
+  // A month's salary while it is the usual one: a formula following the
+  // monthly salary, yellow and open so a figure typed over it makes the
+  // month different. In grey, to tell it from a month typed apart.
+  inputMoneyFollows: { font: { size: 10, color: '808080' }, fill: 'FFFFCC', border: true, numberFormat: MONEY, unlocked: true },
 
   // What works itself out: plain, in black.
   legendComputed: { font: { size: 10 }, border: true },
@@ -113,7 +117,13 @@ export function effectiveInput(inputs: TaxInputs, key: InputKey): number {
 // ---------------------------------------------------------------------------
 
 type Ref<K> = (key: K) => string;
-interface Ranges { months: string; extra: string }
+interface Ranges {
+  months: string;
+  extra: string;
+  /** Each month's salary, January first, and the IBC worked out beside it. */
+  pay: string[];
+  ibc: string[];
+}
 
 /** `ROUND(x, 2)`: the engine rounds every rate applied to the nearest cent. */
 const cents = (expression: string) => `ROUND(${expression},2)`;
@@ -140,6 +150,36 @@ function solidarityFormula(ratio: string): string {
 /** The non-salary payments as the engine clamps them: never below 0 nor above the pay. */
 const nonSalaryOf = (i: Ref<InputKey>) =>
   `MIN(MAX(${i('nonSalaryMonthlyMinor')},0),MAX(${i('monthlySalaryMinor')},0))`;
+/**
+ * The IBC of a month paid what `pay` holds, as `contributionBase` works it out:
+ * an employee's non-salary payments out, what of them passes 40% back in,
+ * then the floor and the ceiling.
+ */
+function baseFormula(i: Ref<InputKey>, pay: string, inputs: TaxInputs): string {
+  const independent = inputs.employment === 'independent';
+  // Someone independent has no non-salary row on the sheet, so it is never asked for.
+  const nonSalary = independent ? '' : `MIN(MAX(${i('nonSalaryMonthlyMinor')},0),MAX(${pay},0))`;
+  const part = independent ? pay : `(${pay}-${nonSalary})`;
+  const added = independent ? ''
+    : `+MAX(${nonSalary}-${cents(`${pay}*${rate(NON_SALARY_FREE_SHARE_SCALED)}`)},0)`;
+  const share = `${cents(`${part}*${i('baseShareScaled')}`)}${added}`;
+  const wage = i('minimumWageMinor');
+  return `IF(${part}${added}<=0,0,IF(${wage}<=0,${share},`
+    + `MIN(MAX(${share},${wage}),${wage}*${CONTRIBUTION_CEILING_WAGES})))`;
+}
+
+/** A month's solidarity rate, from its own IBC. */
+const solidarityOf = (i: Ref<InputKey>, base: string) =>
+  `IF(${i('minimumWageMinor')}<=0,${i('solidarityScaled')},`
+  + `${solidarityFormula(`${base}/${i('minimumWageMinor')}`)})`;
+
+/** Months past twelve, if anyone types more, count at the usual month. */
+const pastTwelve = (i: Ref<InputKey>) => `MAX(${i('monthsWorked')}-12,0)`;
+
+/** A contribution added month by month, each month rounded as the engine does. */
+const byMonth = (ranges: Ranges, each: (base: string) => string, usual: string, i: Ref<InputKey>) =>
+  ranges.ibc.map(base => cents(each(base))).join('+') + `+${pastTwelve(i)}*${cents(each(usual))}`;
+
 /** The 10% of art. 387, only with at least one dependent. */
 const tenAvailable = (i: Ref<InputKey>, o: Ref<ResultKey>) =>
   `IF(${i('dependents')}>0,MIN(${cents(`${o('grossLabourMinor')}*${rate(DEPENDENT_DEDUCTION_SHARE_SCALED)}`)},`
@@ -154,26 +194,20 @@ const perDependent = (i: Ref<InputKey>) =>
  * engine without a formula here does not compile.
  */
 const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: Ranges, inputs: TaxInputs) => string> = {
-  grossLabourMinor: i => `${i('monthlySalaryMinor')}*${i('monthsWorked')}+${i('otherLabourIncomeMinor')}`,
+  grossLabourMinor: (i, _o, ranges) =>
+    `SUM(${ranges.pay[0]}:${ranges.pay[ranges.pay.length - 1]})`
+    + `+${pastTwelve(i)}*${i('monthlySalaryMinor')}+${i('otherLabourIncomeMinor')}`,
   // An employee's non-salary payments leave the salary part, and what of them
   // passes 40% of the pay comes back on top; someone independent has neither.
+  // These three describe the usual month; the year adds each month's own.
   nonSalaryExcessMinor: (i, _o, _ranges, inputs) => inputs.employment === 'independent' ? '0'
     : `MAX(${nonSalaryOf(i)}-${cents(`${i('monthlySalaryMinor')}*${rate(NON_SALARY_FREE_SHARE_SCALED)}`)},0)`,
-  monthlyBaseMinor: (i, o, _ranges, inputs) => {
-    const independent = inputs.employment === 'independent';
-    const part = independent ? i('monthlySalaryMinor') : `(${i('monthlySalaryMinor')}-${nonSalaryOf(i)})`;
-    const added = independent ? '' : `+${o('nonSalaryExcessMinor')}`;
-    const share = `${cents(`${part}*${i('baseShareScaled')}`)}${added}`;
-    const wage = i('minimumWageMinor');
-    return `IF(${part}${added}<=0,0,IF(${wage}<=0,${share},`
-      + `MIN(MAX(${share},${wage}),${wage}*${CONTRIBUTION_CEILING_WAGES})))`;
-  },
-  solidarityRateScaled: (i, o) =>
-    `IF(${i('minimumWageMinor')}<=0,${i('solidarityScaled')},`
-    + `${solidarityFormula(`${o('monthlyBaseMinor')}/${i('minimumWageMinor')}`)})`,
-  healthMinor: (i, o) => `${cents(`${o('monthlyBaseMinor')}*${i('healthScaled')}`)}*${i('monthsWorked')}`,
-  pensionMinor: (i, o) => `${cents(`${o('monthlyBaseMinor')}*${i('pensionScaled')}`)}*${i('monthsWorked')}`,
-  solidarityMinor: (i, o) => `${cents(`${o('monthlyBaseMinor')}*${o('solidarityRateScaled')}`)}*${i('monthsWorked')}`,
+  monthlyBaseMinor: (i, _o, _ranges, inputs) => baseFormula(i, i('monthlySalaryMinor'), inputs),
+  solidarityRateScaled: (i, o) => solidarityOf(i, o('monthlyBaseMinor')),
+  healthMinor: (i, o, ranges) => byMonth(ranges, base => `${base}*${i('healthScaled')}`, o('monthlyBaseMinor'), i),
+  pensionMinor: (i, o, ranges) => byMonth(ranges, base => `${base}*${i('pensionScaled')}`, o('monthlyBaseMinor'), i),
+  solidarityMinor: (i, o, ranges) =>
+    byMonth(ranges, base => `${base}*${solidarityOf(i, base)}`, o('monthlyBaseMinor'), i),
   contributionsMinor: (_, o) => `${o('healthMinor')}+${o('pensionMinor')}+${o('solidarityMinor')}`,
   labourNetMinor: (_, o) => `${o('grossLabourMinor')}-${o('contributionsMinor')}`,
 
@@ -263,6 +297,12 @@ export interface TaxSheet {
   resultCells: Partial<Record<ResultKey, { ref: string; format: FieldFormat }>>;
   monthCells: string[];
   extraCells: string[];
+  /**
+   * Each month's salary, January first. Yellow and unlocked: while the month
+   * is the usual one it holds a formula following the monthly salary, and
+   * typing a figure over it is what makes that month different.
+   */
+  salaryMonthCells: string[];
 }
 
 export function taxWorkbook(
@@ -284,6 +324,8 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
   const resultCells: TaxSheet['resultCells'] = {};
   const monthCells: string[] = [];
   const extraCells: string[] = [];
+  const salaryMonthCells: string[] = [];
+  const ibcMonthCells: string[] = [];
   const formulas: { cell: SheetCell; build: () => string; cached: number | string }[] = [];
 
   let row = 0;
@@ -465,6 +507,36 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
               break;
             }
 
+            case 'monthlySalary': {
+              const head = next();
+              put(head, LABEL, 'labelBold', { text: text.sheetPayHead });
+              put(head, VALUE, 'labelBold', { text: text.sheetPayColumn });
+              put(head, BOX, 'labelBold', { text: text.sheetIbcColumn });
+              put(head, HINT, 'hint', { text: text.sheetPayHint });
+              monthsOfPay(inputs).forEach((month, at) => {
+                const line = next();
+                put(line, LABEL, 'label', { text: fill(text.sheetPayMonth, { month: words.months[at] }) });
+                const pay = put(line, VALUE, month.overridden ? 'inputMoney' : 'inputMoneyFollows',
+                  month.overridden ? { number: sheetValue(month.payMinor, 'money') } : undefined);
+                if (!month.overridden) {
+                  formulas.push({
+                    cell: pay,
+                    build: () => `IF(${at + 1}<=${i('monthsWorked')},${i('monthlySalaryMinor')},0)`,
+                    cached: sheetValue(month.payMinor, 'money'),
+                  });
+                }
+                const payRef = cellRef(line, VALUE);
+                salaryMonthCells.push(payRef);
+                const ibc = put(line, BOX, 'computedMoney');
+                ibcMonthCells.push(cellRef(line, BOX));
+                formulas.push({
+                  cell: ibc, build: () => baseFormula(i, payRef, inputs),
+                  cached: sheetValue(month.baseMinor, 'money'),
+                });
+              });
+              break;
+            }
+
             case 'monthlyWithholding':
               words.months.forEach((month, at) => {
                 monthCells.push(input(
@@ -516,6 +588,8 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
   const ranges: Ranges = {
     months: `${monthCells[0]}:${monthCells[monthCells.length - 1]}`,
     extra: `${extraCells[0]}:${extraCells[extraCells.length - 1]}`,
+    pay: salaryMonthCells,
+    ibc: ibcMonthCells,
   };
 
   for (const pending of formulas) {
@@ -525,7 +599,8 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
   return {
     spec: {
       name: fill(text.sheetName, { year: inputs.year }),
-      columnWidths: [62, 20, 12, 2, 100],
+      // C carries the casilla, and beside each month its IBC.
+      columnWidths: [62, 20, 18, 2, 100],
       cells,
       merges,
       rowHeights,
@@ -536,6 +611,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
     resultCells,
     monthCells,
     extraCells,
+    salaryMonthCells,
   };
 }
 
