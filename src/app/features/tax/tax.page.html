@@ -349,11 +349,45 @@
                                        (input)="onPay(i, typed($event.target, 'money'))"
                                        (blur)="endDraft('pay' + i)">
                                 <small>{{ month.overridden ? text.payChanged : text.payUsual }}</small>
-                                <small>{{ fill(text.payContributions, { amount: money(month.contributionsMinor) }) }}</small>
+                                <small>{{ fill(text.payIbc, { amount: money(month.baseMinor) }) }}</small>
                               </label>
                             }
                           </div>
                         }
+                        <!-- What each month pays to health, pension and the
+                             solidarity fund: always in view, it is what moves. -->
+                        <div class="contrib">
+                          <p class="contrib-title">{{ text.payTable }}
+                            <span class="ui-info" role="button" (click)="info.set(text.payTableHint)"
+                                  [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span>
+                          </p>
+                          <div class="contrib-grid">
+                            <span class="h">{{ text.payMonth }}</span>
+                            <span class="h n">{{ text.payHealth }}</span>
+                            <span class="h n">{{ text.payPension }}</span>
+                            <span class="h n">{{ text.paySolidarity }}</span>
+                            <span class="h n">{{ text.payTotal }}</span>
+                            @for (name of months; track name; let i = $index) {
+                              @let month = payMonths()[i];
+                              <span class="m" [class.changed]="month.overridden">{{ name.slice(0, 3) }}</span>
+                              @if (month.contributionsMinor > 0) {
+                                <span class="n">{{ plain(month.healthMinor) }}</span>
+                                <span class="n">{{ plain(month.pensionMinor) }}</span>
+                                <span class="n">{{ month.solidarityMinor > 0 ? plain(month.solidarityMinor) : '—' }}
+                                  @if (month.solidarityMinor > 0) { <small>{{ percent(month.solidarityRateScaled) }}</small> }
+                                </span>
+                                <span class="n b">{{ plain(month.contributionsMinor) }}</span>
+                              } @else {
+                                <span class="n mu">—</span><span class="n mu">—</span><span class="n mu">—</span><span class="n mu">—</span>
+                              }
+                            }
+                            <span class="m b year">{{ text.payYear }}</span>
+                            <span class="n b year">{{ plain(result().healthMinor) }}</span>
+                            <span class="n b year">{{ plain(result().pensionMinor) }}</span>
+                            <span class="n b year">{{ plain(result().solidarityMinor) }}</span>
+                            <span class="n b year">{{ plain(result().contributionsMinor) }}</span>
+                          </div>
+                        </div>
                       </div>
                     }
 

@@ -254,7 +254,9 @@ Not seen on the phone. A receipt's photo that shows the 4x1000 apart
 splits it out (2026-12-02, same bullet).
 
 **The tax simulator takes a different salary per month (2026-12-08)**,
-with each month's contributions worked out on its own pay (#371) - see rule 19,
+with each month's contributions worked out on its own pay (#371) and
+shown month by month - salud, pensión, solidaridad - on screen and in the
+spreadsheet - see rule 19,
 "The salary of each month". Asked for directly by Jose.
 
 **iOS, steps 1 and 2 (2026-11-25)**: the iOS project and a workflow that
@@ -845,7 +847,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1340 on 2026-12-08, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1341 on 2026-12-08, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -2735,6 +2737,16 @@ Pro's App Store products in RevenueCat.
      formula ~2,000 characters). Tests in `tax.test.mjs` and
      `tax-workbook.test.mjs` (two live-formula cases with months typed
      apart). Tax tour step `since: 2`. Checked in a browser; not on the phone.
+     **Each month's health, pension and solidarity are shown** (Jose, the
+     same day: "ese es realmente el que más importa"): under the twelve
+     boxes, always in view, "Aportes de cada mes" - Salud, Pensión,
+     Solidaridad (with its step) and Total per month, "—" for a month not
+     worked, a month typed apart in gold, and the year's total, which is
+     casillas' own figures (`monthsOfPay`, never a second arithmetic); each
+     box says its IBC. The spreadsheet carries them in F to I beside each
+     month (live formulas on its IBC), and the year's health, pension and
+     solidarity are the SUM of those columns. Test in `tax-workbook.test.mjs`
+     (each month's cells against `monthsOfPay`). Tour step `since: 3`.
    - **Dependents, two deductions** (Jose, 2026-09-25): the 10% of art. 387
      (inside the 40% cap) and 72 UVT each up to four of art. 336 (outside
      it). **The 10% needs at least one dependent** - the engine took it with
