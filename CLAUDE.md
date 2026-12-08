@@ -253,6 +253,10 @@ movement of its own, tied to it - see "The 4x1000" under "How to work".
 Not seen on the phone. A receipt's photo that shows the 4x1000 apart
 splits it out (2026-12-02, same bullet).
 
+**The tax simulator takes a different salary per month (2026-12-08)**,
+with each month's contributions worked out on its own pay - see rule 19,
+"The salary of each month". Asked for directly by Jose.
+
 **iOS, steps 1 and 2 (2026-11-25)**: the iOS project and a workflow that
 builds it for the iPhone simulator and photographs every screen (Actions →
 "iOS simulator"); and every "can this phone do X?" is answered by
@@ -841,7 +845,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1333 on 2026-12-03, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1340 on 2026-12-08, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -2707,6 +2711,30 @@ Pro's App Store products in RevenueCat.
      them bonuses, base 12 million (9 for an integral salary: 70% of 10 plus
      2). The 40% rule is sourced but, like the rest, not confirmed with an
      accountant.
+   - **The salary of each month** (Jose, 2026-12-08: a month can be paid
+     differently - office equipment handed over in his name and taxed as
+     pay, with more withholding that month - and the contributions follow
+     it). In Rentas de trabajo, under "Meses trabajados", "Salario de cada
+     mes" folds open to twelve boxes: a month left alone is the usual one
+     (`monthlySalaryMinor` while it is within `monthsWorked`, counted from
+     January, else 0); a figure typed makes it different
+     (`monthlySalaryOverridesMinor`, twelve entries, null = usual; emptying
+     the box or its X makes it usual again; 0 is a month not worked). Each
+     month contributes on its OWN IBC - share, non-salary split, floor,
+     ceiling and solidarity step per month (`monthOfPay`, `monthsOfPay` in
+     `cedula-general.ts`); the year's health, pension and solidarity are the
+     twelve months added (months past twelve, if typed, at the usual month).
+     `monthlyBaseMinor`, `solidarityRateScaled` and `nonSalaryExcessMinor`
+     still describe the usual month. With nothing typed apart every figure is
+     what it was (tested). The month's extra withholding was already typed
+     per month in Retenciones. The spreadsheet carries "Salario de cada mes":
+     each month's salary in B (yellow and unlocked; a usual month holds a
+     grey formula following the monthly salary, so typing over it is how a
+     month becomes different in Excel) and its IBC in C (column C widened to
+     18); health, pension and solidarity add the twelve months' IBCs (longest
+     formula ~2,000 characters). Tests in `tax.test.mjs` and
+     `tax-workbook.test.mjs` (two live-formula cases with months typed
+     apart). Tax tour step `since: 2`. Checked in a browser; not on the phone.
    - **Dependents, two deductions** (Jose, 2026-09-25): the 10% of art. 387
      (inside the 40% cap) and 72 UVT each up to four of art. 336 (outside
      it). **The 10% needs at least one dependent** - the engine took it with

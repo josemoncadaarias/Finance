@@ -156,11 +156,28 @@ export const TAX_TEXT_EN: TaxText = {
   sheetRateFormula: 'Formula',
   sheetRateRow: '(Base − {from}) × {rate}% + {plus} UVT',
   sheetMonth: 'Retención en la fuente (withholding tax) — {month}',
+  sheetPayHead: 'Salary of each month',
+  sheetPayColumn: 'Salary of the month',
+  sheetIbcColumn: 'IBC of the month',
+  sheetPayHint: 'Grey figures follow the monthly salary. Type over one with the figure of a different month and its contributions are worked out again.',
+  sheetPayMonth: 'Salary of {month}',
   sheetExtra: 'Additional withholding {n}',
   sheetBox: 'Csl. {box}',
   yieldsWithholdingLabel: 'Withholding on yields (approx.)',
 
   extraConcept: 'Description',
+
+  payTitle: 'Salary of each month',
+  paySame: 'Every month with the monthly salary',
+  payOneChanged: '1 month with a different salary',
+  payManyChanged: '{count} months with a different salary',
+  payHint: 'Type the gross salary of a month that was different. The app works out that month\'s contributions again.',
+  payWhy: 'For example, office equipment handed over in your name that counts as salary, a raise or a month without work (type 0). That month\'s withholding goes in Retenciones y anticipos (withholding and advance payments).',
+  payUsual: 'Same as the monthly salary',
+  payNotWorked: 'Not worked',
+  payChanged: 'Different',
+  payContributions: 'Contributions {amount}',
+  payReset: 'Back to the monthly salary in {month}',
   rateTableTitle: 'Rate table (art. 241 E.T.)',
   rateBand: 'From {from} UVT',
   rateApplies: 'Your income falls here',
@@ -220,13 +237,16 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
     rows: {
       'input.monthlySalaryMinor': {
         label: 'Gross monthly salary',
-        hint: 'The one in your contract, before deductions. If it changes from month to month, the average.',
+        hint: 'The one in your contract, before deductions. If one month was different, change it in "Salary of each month".',
       },
       'input.nonSalaryMonthlyMinor': {
         label: 'Of that salary, payments that are not salary',
         hint: 'Optional, almost always 0: bonuses or allowances agreed as non-salary. They are still income, but they do not count for the IBC except what passes 40% of your pay (Ley 1393 de 2010, art. 30).',
       },
-      'input.monthsWorked': { label: 'Months worked in the year' },
+      'input.monthsWorked': {
+        label: 'Months worked in the year',
+        hint: 'Counted from January. If you started later, put 0 in "Salary of each month" for the months you did not work.',
+      },
       'input.otherLabourIncomeMinor': {
         label: 'Other employment income in the year',
         hint: 'Bonuses, commissions, non-statutory bonuses (primas extralegales).',

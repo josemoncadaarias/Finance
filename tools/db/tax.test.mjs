@@ -704,3 +704,49 @@ test('a figure standing in for a year it cannot describe says so', () => {
   const thisYear = parametersFor(2025);
   assert.equal(borrowedFromLater(thisYear.inflationary, 2025), false);
 });
+
+// ---------------------------------------------------------------------------
+// The salary of each month (Jose, 2026-12-08): a month paid differently -
+// equipment handed over as pay, a raise, a month not worked - contributes on
+// its own pay, since the IBC is a monthly figure.
+
+test('with no month typed apart, nothing moves', () => {
+  const base = sheetInputs();
+  const same = simulate({ ...base, monthlySalaryOverridesMinor: Array(12).fill(null) });
+  assert.deepEqual(same, simulate(base));
+});
+
+test('a month paid more adds its own pay and its own contributions', () => {
+  const minimumWageMinor = pesos(1_750_905);
+  const base = sheetInputs({ employment: 'ordinary', minimumWageMinor, monthlySalaryMinor: pesos(10_000_000) });
+  const usual = simulate(base);
+  const june = simulate({ ...base, monthlySalaryOverridesMinor: [null, null, null, null, null, pesos(14_000_000)] });
+
+  assert.equal(june.grossLabourMinor - usual.grossLabourMinor, pesos(4_000_000));
+  // 4% health and 4% pension on 4 million more that month; the month stays
+  // in the 1% solidarity step, so 1% more of it too.
+  assert.equal(june.healthMinor - usual.healthMinor, pesos(160_000));
+  assert.equal(june.pensionMinor - usual.pensionMinor, pesos(160_000));
+  assert.equal(june.solidarityMinor - usual.solidarityMinor, pesos(40_000));
+  // The usual month the form describes stays the usual month.
+  assert.equal(june.monthlyBaseMinor, usual.monthlyBaseMinor);
+});
+
+test('a month typed apart takes its own solidarity step and ceiling', () => {
+  const minimumWageMinor = pesos(1_000_000);
+  const base = sheetInputs({ employment: 'ordinary', minimumWageMinor, monthlySalaryMinor: pesos(3_000_000) });
+  const big = simulate({ ...base, monthlySalaryOverridesMinor: [pesos(40_000_000)] });
+  const usual = simulate(base);
+  // January above the ceiling: its IBC is 25 minimum wages, at the top 2%.
+  const january = 25 * minimumWageMinor;
+  assert.equal(big.solidarityMinor - usual.solidarityMinor, applyRate(january, 20_000));
+  assert.equal(big.healthMinor - usual.healthMinor, applyRate(january, 40_000) - applyRate(pesos(3_000_000), 40_000));
+});
+
+test('a month at 0 is a month not worked, whatever the months worked say', () => {
+  const base = sheetInputs({ employment: 'ordinary', monthlySalaryMinor: pesos(5_000_000), monthsWorked: 12 });
+  const started = simulate({ ...base, monthlySalaryOverridesMinor: [0, 0] });
+  const ten = simulate({ ...base, monthsWorked: 10 });
+  assert.equal(started.grossLabourMinor, ten.grossLabourMinor);
+  assert.equal(started.contributionsMinor, ten.contributionsMinor);
+});

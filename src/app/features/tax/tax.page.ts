@@ -33,7 +33,7 @@ import { TransactionsRepository } from '../../core/database/repositories/transac
 import { YieldsRepository } from '../../core/database/repositories/yields.repository';
 import { YieldsReportService } from '../../core/report/yields-report.service';
 import { TaxSimulationsRepository } from '../../core/database/repositories/tax-simulations.repository';
-import { EMPLOYMENT_DEFAULTS, RATE_BANDS, simulate } from '../../core/tax/cedula-general';
+import { EMPLOYMENT_DEFAULTS, RATE_BANDS, monthsOfPay, simulate } from '../../core/tax/cedula-general';
 import {
   borrowedFromLater, defaultInputs, fillGaps, parametersFor, useThisYearsParameters, type Sourced,
 } from '../../core/tax/defaults';
@@ -522,6 +522,59 @@ export class TaxPage {
       pensionScaled: undefined,
     }));
     for (const key of ['baseShareScaled', 'healthScaled', 'pensionScaled']) this.endDraft(key);
+    this.schedule();
+  }
+
+  // ---------------------------------------------------------------------------
+  // The salary of each month
+  // ---------------------------------------------------------------------------
+
+  /** "Salario de cada mes", folded until tapped. */
+  readonly payOpen = signal(false);
+
+  /** Each month's pay and contributions, as the engine counts them. */
+  readonly payMonths = computed(() => monthsOfPay(this.inputs()));
+
+  /** The folded line: every month the usual one, or how many differ. */
+  readonly payLine = computed(() => {
+    const changed = this.payMonths().filter(month => month.overridden).length;
+    if (changed === 0) return this.text.paySame;
+    return changed === 1 ? this.text.payOneChanged : fill(this.text.payManyChanged, { count: changed });
+  });
+
+  /** A month typed apart shows its figure; the usual one shows nothing typed, only its hint. */
+  payText(index: number): string {
+    const draft = this.drafts().get(`pay${index}`);
+    if (draft !== undefined) return draft;
+    const month = this.payMonths()[index];
+    return month?.overridden ? this.format(month.payMinor, 'money') : '';
+  }
+
+  /** What the usual month is paid, written where nothing is typed. */
+  payPlaceholder(index: number): string {
+    const month = this.payMonths()[index];
+    return month && month.payMinor > 0 ? this.format(month.payMinor, 'money') : this.text.payNotWorked;
+  }
+
+  /** Typing a figure makes the month different; emptying the box makes it usual again. */
+  onPay(index: number, raw: string): void {
+    this.draft(`pay${index}`, raw);
+    const parsed = raw.trim() === '' ? null : this.parse(raw, 'money');
+    if (parsed === null && raw.trim() !== '') return;
+    this.setPay(index, parsed);
+  }
+
+  resetPay(index: number): void {
+    this.endDraft(`pay${index}`);
+    this.setPay(index, null);
+  }
+
+  private setPay(index: number, value: number | null): void {
+    this.inputs.update(inputs => {
+      const months = Array.from({ length: 12 }, (_, at) => inputs.monthlySalaryOverridesMinor?.[at] ?? null);
+      months[index] = value;
+      return { ...inputs, monthlySalaryOverridesMinor: months };
+    });
     this.schedule();
   }
 

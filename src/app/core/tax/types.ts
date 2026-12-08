@@ -60,6 +60,17 @@ export interface TaxInputs {
 
   monthlySalaryMinor: number;
   monthsWorked: number;
+  /**
+   * The salary of a month that was not the usual one, by month (January
+   * first). Null, or absent, is "the usual": `monthlySalaryMinor` while the
+   * month is within `monthsWorked`, counted from January, else nothing.
+   *
+   * A month's pay can differ - office equipment handed over in the person's
+   * name and taxed as pay, a raise, a month not worked - and the contributions
+   * of that month follow it, since the IBC is a monthly figure. Jose,
+   * 2026-12-08.
+   */
+  monthlySalaryOverridesMinor?: readonly (number | null)[];
   otherLabourIncomeMinor: number;
   /**
    * Of the monthly salary, what is paid but agreed as NOT salary - bonuses,

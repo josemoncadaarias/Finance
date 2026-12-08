@@ -313,6 +313,50 @@
                       </div>
                     }
 
+                    @case ('monthlySalary') {
+                      <!-- The salary of each month: the usual one unless typed
+                           apart, and what that month contributes. -->
+                      <div class="by-month">
+                        <button type="button" class="by-month-head" (click)="payOpen.set(!payOpen())"
+                                [attr.aria-expanded]="payOpen()">
+                          <span class="ui-tx">
+                            <small>{{ text.payTitle }}</small>
+                            <b class="wrap">{{ payLine() }}</b>
+                          </span>
+                          <ion-icon class="ui-chev" [name]="payOpen() ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+                        </button>
+                        @if (payOpen()) {
+                          <p class="note">{{ text.payHint }}
+                            <span class="ui-info" role="button" (click)="info.set(text.payWhy)"
+                                  [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span>
+                          </p>
+                          <div class="months">
+                            @for (name of months; track name; let i = $index) {
+                              @let month = payMonths()[i];
+                              <label class="month pay" [class.usual]="!month.overridden">
+                                <span class="top">
+                                  <span>{{ name }}</span>
+                                  @if (month.overridden) {
+                                    <button type="button" class="reset" (click)="$event.preventDefault(); resetPay(i)"
+                                            [attr.aria-label]="fill(text.payReset, { month: name })">
+                                      <ion-icon name="close-outline"></ion-icon>
+                                    </button>
+                                  }
+                                </span>
+                                <input type="text" inputmode="decimal"
+                                       [value]="payText(i)"
+                                       [placeholder]="payPlaceholder(i)"
+                                       (input)="onPay(i, typed($event.target, 'money'))"
+                                       (blur)="endDraft('pay' + i)">
+                                <small>{{ month.overridden ? text.payChanged : text.payUsual }}</small>
+                                <small>{{ fill(text.payContributions, { amount: money(month.contributionsMinor) }) }}</small>
+                              </label>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+
                     @case ('monthlyWithholding') {
                       <div class="months">
                         @for (name of months; track name; let i = $index) {

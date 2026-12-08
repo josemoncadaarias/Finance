@@ -38,6 +38,7 @@ export type SpecialRow =
   | 'salaryPrefill'
   | 'yieldsPrefill'
   | 'rateTable'
+  | 'monthlySalary'
   | 'monthlyWithholding'
   | 'extraWithholding'
   | 'sources';
@@ -206,11 +207,28 @@ export const TAX_TEXT = {
   sheetRateFormula: 'Fórmula',
   sheetRateRow: '(Base − {from}) × {rate}% + {plus} UVT',
   sheetMonth: 'Retención en la fuente — {month}',
+  sheetPayHead: 'Salario de cada mes',
+  sheetPayColumn: 'Salario del mes',
+  sheetIbcColumn: 'IBC del mes',
+  sheetPayHint: 'Lo gris sigue al salario mensual. Escribe encima la cifra de un mes distinto y sus aportes se recalculan.',
+  sheetPayMonth: 'Salario de {month}',
   sheetExtra: 'Retención adicional {n}',
   sheetBox: 'Csl. {box}',
   yieldsWithholdingLabel: 'Retención por rendimientos (aprox.)',
 
   extraConcept: 'Concepto',
+
+  payTitle: 'Salario de cada mes',
+  paySame: 'Todos los meses con el salario mensual',
+  payOneChanged: '1 mes con un salario distinto',
+  payManyChanged: '{count} meses con un salario distinto',
+  payHint: 'Escribe el salario bruto de un mes que fue distinto. La app vuelve a calcular los aportes de ese mes.',
+  payWhy: 'Por ejemplo, un equipo de la oficina entregado a tu nombre que cuenta como salario, un aumento o un mes sin trabajar (escribe 0). La retención en la fuente de ese mes va en Retenciones y anticipos.',
+  payUsual: 'Igual al salario mensual',
+  payNotWorked: 'Sin trabajar',
+  payChanged: 'Distinto',
+  payContributions: 'Aportes {amount}',
+  payReset: 'Volver al salario mensual en {month}',
   rateTableTitle: 'Tabla de tarifas (art. 241 E.T.)',
   rateBand: 'Desde {from} UVT',
   rateApplies: 'Tu renta cae aquí',
@@ -285,7 +303,7 @@ export const TAX_FORM: readonly FormSection[] = [
       {
         kind: 'input', key: 'monthlySalaryMinor', format: 'money',
         label: 'Salario mensual bruto',
-        hint: 'El de tu contrato, antes de descuentos. Si cambia mes a mes, el promedio.',
+        hint: 'El de tu contrato, antes de descuentos. Si un mes fue distinto, cámbialo en "Salario de cada mes".',
       },
       { kind: 'special', which: 'salaryPrefill' },
       {
@@ -293,7 +311,11 @@ export const TAX_FORM: readonly FormSection[] = [
         label: 'De ese salario, pagos que no son salario',
         hint: 'Opcional, casi siempre 0: bonos o auxilios pactados como no salariales. Siguen siendo ingreso, pero no cuentan para el IBC salvo lo que pase del 40% de tu pago (Ley 1393 de 2010, art. 30).',
       },
-      { kind: 'input', key: 'monthsWorked', format: 'count', label: 'Meses trabajados en el año' },
+      {
+        kind: 'input', key: 'monthsWorked', format: 'count', label: 'Meses trabajados en el año',
+        hint: 'Se cuentan desde enero. Si empezaste después, pon 0 en "Salario de cada mes" en los meses que no trabajaste.',
+      },
+      { kind: 'special', which: 'monthlySalary' },
       {
         kind: 'input', key: 'otherLabourIncomeMinor', format: 'money',
         label: 'Otros ingresos laborales del año',

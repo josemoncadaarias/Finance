@@ -179,6 +179,73 @@ export function taxInUvt(baseUvt: number): number {
   return owed;
 }
 
+/** One month of pay and what it contributes. */
+export interface MonthOfPay {
+  payMinor: number;
+  /** True when this month's pay was typed apart from the usual salary. */
+  overridden: boolean;
+  /** Of the non-salary payments, the part over 40% of this month's pay. */
+  nonSalaryExcessMinor: number;
+  baseMinor: number;
+  solidarityRateScaled: number;
+  healthMinor: number;
+  pensionMinor: number;
+  solidarityMinor: number;
+  contributionsMinor: number;
+}
+
+/** What a month paid `payMinor` contributes, by the rules of the kind of work. */
+export function monthOfPay(input: TaxInputs, payMinor: number, overridden = false): MonthOfPay {
+  const rules = EMPLOYMENT_DEFAULTS[input.employment];
+
+  // An employee may be paid part of the salary as agreed non-salary payments.
+  // They are income all the same (casilla 32 counts the whole pay), but only
+  // what passes 40% of the pay is contributed on. Someone working by contract
+  // has no such split: the 40% of what they bill is their base already.
+  const employee = input.employment !== 'independent';
+  const nonSalaryMinor = employee
+    ? Math.min(Math.max(input.nonSalaryMonthlyMinor ?? 0, 0), Math.max(payMinor, 0))
+    : 0;
+  const nonSalaryExcessMinor = Math.max(
+    nonSalaryMinor - applyRate(payMinor, NON_SALARY_FREE_SHARE_SCALED), 0);
+
+  const baseMinor = contributionBase(
+    payMinor - nonSalaryMinor,
+    input.baseShareScaled ?? rules.baseShareScaled,
+    input.minimumWageMinor,
+    nonSalaryExcessMinor,
+  );
+  const solidarityScaled = solidarityRateScaled(baseMinor, input.minimumWageMinor, input.solidarityScaled);
+  const healthMinor = applyRate(baseMinor, input.healthScaled ?? rules.healthScaled);
+  const pensionMinor = applyRate(baseMinor, input.pensionScaled ?? rules.pensionScaled);
+  const solidarityMinor = applyRate(baseMinor, solidarityScaled);
+
+  return {
+    payMinor, overridden, nonSalaryExcessMinor, baseMinor,
+    solidarityRateScaled: solidarityScaled, healthMinor, pensionMinor, solidarityMinor,
+    contributionsMinor: healthMinor + pensionMinor + solidarityMinor,
+  };
+}
+
+/**
+ * The pay of a month as the form reads it: the one typed for that month,
+ * else the usual salary while the month is within the months worked (counted
+ * from January), else nothing.
+ */
+export function payOfMonth(input: TaxInputs, month: number): { payMinor: number; overridden: boolean } {
+  const typed = input.monthlySalaryOverridesMinor?.[month];
+  if (typed !== null && typed !== undefined) return { payMinor: typed, overridden: true };
+  return { payMinor: month < input.monthsWorked ? input.monthlySalaryMinor : 0, overridden: false };
+}
+
+/** The twelve months of the year, January first. */
+export function monthsOfPay(input: TaxInputs): MonthOfPay[] {
+  return Array.from({ length: 12 }, (_, month) => {
+    const { payMinor, overridden } = payOfMonth(input, month);
+    return monthOfPay(input, payMinor, overridden);
+  });
+}
+
 /**
  * The whole simulation, in the order the form asks for it.
  *
@@ -188,40 +255,28 @@ export function taxInUvt(baseUvt: number): number {
  */
 export function simulate(input: TaxInputs): TaxResult {
   const uvt = input.uvtMinor;
-  const rules = EMPLOYMENT_DEFAULTS[input.employment];
 
   // ---- 1. Rentas de trabajo ------------------------------------------------
 
-  const grossLabourMinor =
-    input.monthlySalaryMinor * input.monthsWorked + input.otherLabourIncomeMinor;
+  // Month by month: the IBC is a monthly figure, so a month paid differently
+  // contributes differently (Jose, 2026-12-08). The usual month is what the
+  // single figures on the form describe; months past twelve - if anyone
+  // types more - count at the usual pay, as they always did.
+  const usual = monthOfPay(input, input.monthlySalaryMinor);
+  const months = monthsOfPay(input);
+  const extraMonths = Math.max(input.monthsWorked - 12, 0);
+  const sum = (pick: (month: MonthOfPay) => number) =>
+    months.reduce((total, month) => total + pick(month), 0) + pick(usual) * extraMonths;
 
-  // An employee may be paid part of the salary as agreed non-salary payments.
-  // They are income all the same (casilla 32 counts the whole pay), but only
-  // what passes 40% of the pay is contributed on. Someone working by contract
-  // has no such split: the 40% of what they bill is their base already.
+  const grossLabourMinor = sum(month => month.payMinor) + input.otherLabourIncomeMinor;
   const employee = input.employment !== 'independent';
-  const nonSalaryMinor = employee
-    ? Math.min(Math.max(input.nonSalaryMonthlyMinor ?? 0, 0), Math.max(input.monthlySalaryMinor, 0))
-    : 0;
-  const nonSalaryExcessMinor = Math.max(
-    nonSalaryMinor - applyRate(input.monthlySalaryMinor, NON_SALARY_FREE_SHARE_SCALED), 0);
+  const monthlyBaseMinor = usual.baseMinor;
+  const nonSalaryExcessMinor = usual.nonSalaryExcessMinor;
+  const fspScaled = usual.solidarityRateScaled;
 
-  const monthlyBaseMinor = contributionBase(
-    input.monthlySalaryMinor - nonSalaryMinor,
-    input.baseShareScaled ?? rules.baseShareScaled,
-    input.minimumWageMinor,
-    nonSalaryExcessMinor,
-  );
-
-  const healthScaled = input.healthScaled ?? rules.healthScaled;
-  const pensionScaled = input.pensionScaled ?? rules.pensionScaled;
-  const fspScaled = solidarityRateScaled(
-    monthlyBaseMinor, input.minimumWageMinor, input.solidarityScaled);
-
-  const months = input.monthsWorked;
-  const healthMinor = applyRate(monthlyBaseMinor, healthScaled) * months;
-  const pensionMinor = applyRate(monthlyBaseMinor, pensionScaled) * months;
-  const solidarityMinor = applyRate(monthlyBaseMinor, fspScaled) * months;
+  const healthMinor = sum(month => month.healthMinor);
+  const pensionMinor = sum(month => month.pensionMinor);
+  const solidarityMinor = sum(month => month.solidarityMinor);
 
   const contributionsMinor = healthMinor + pensionMinor + solidarityMinor;
   const labourNetMinor = grossLabourMinor - contributionsMinor;

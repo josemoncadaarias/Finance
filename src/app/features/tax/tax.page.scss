@@ -455,6 +455,56 @@ ion-content { --background: var(--app-bg); }
   }
 }
 
+.by-month {
+  .by-month-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0 10px;
+    border: 0;
+    background: none;
+    color: var(--app-tx);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    .ui-tx b { font-size: 15px; font-weight: 600; margin-top: 1px; }
+  }
+
+  .months { grid-template-columns: repeat(2, 1fr); }
+
+  .month.pay {
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 20px;
+    }
+    .reset {
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(212, 178, 76, 0.18);
+      color: var(--app-tx);
+      padding: 0;
+      ion-icon { font-size: 15px; }
+    }
+    input::placeholder { color: var(--app-mu); font-weight: 600; opacity: 1; }
+    small { font-size: 11px; color: var(--app-mu); line-height: 1.35; }
+
+    // The usual month follows the monthly salary: quieter than a month typed apart.
+    &.usual {
+      border-style: dashed;
+      border-color: var(--app-line, rgba(140, 150, 175, 0.45));
+      background: none;
+    }
+  }
+}
+
 .extras {
   display: flex;
   flex-direction: column;

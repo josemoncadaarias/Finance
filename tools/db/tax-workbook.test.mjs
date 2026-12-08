@@ -51,6 +51,16 @@ const OTHER_CASES = {
     ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
     monthlySalaryMinor: pesos(20_000_000), nonSalaryMonthlyMinor: pesos(10_000_000), dependents: 0,
   }),
+  'one month paid more (equipment handed over as pay) and two not worked': () => ({
+    ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(15_000_000), nonSalaryMonthlyMinor: pesos(2_000_000), monthsWorked: 12,
+    monthlySalaryOverridesMinor: [0, 0, null, null, null, pesos(19_500_000), null, null, null, null, pesos(120_000_000), null],
+  }),
+  'an independent who started in March, with a smaller month': () => ({
+    ...jose(), employment: 'independent', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(9_000_000), monthsWorked: 10,
+    monthlySalaryOverridesMinor: [0, 0, null, pesos(1_000_000), null, null, null, null, null, null, pesos(9_000_000), pesos(9_000_000)],
+  }),
   'working independently with the 40% cap already full, so the UVT per dependent win': () => ({
     ...jose(),
     employment: 'independent', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
@@ -246,10 +256,30 @@ for (const [story, make] of Object.entries(OTHER_CASES)) {
     }
     other.monthlyWithholdingMinor.forEach((minor, at) => overrides.set(sheet.monthCells[at], minor / 100));
     other.extraWithholdingMinor.forEach((minor, at) => overrides.set(sheet.extraCells[at], minor / 100));
+    // A month typed apart is a figure typed over that month's grey formula.
+    (other.monthlySalaryOverridesMinor ?? []).forEach((minor, at) => {
+      if (minor !== null && minor !== undefined) overrides.set(sheet.salaryMonthCells[at], minor / 100);
+    });
 
     assertFormulasMatch(sheet, simulate(other), overrides, story);
   });
 }
+
+test('a month typed apart in the app exports as its figure, the rest follow the salary', () => {
+  const inputs = { ...jose(), monthlySalaryOverridesMinor: [null, null, null, null, null, pesos(30_000_000)] };
+  const sheet = taxSheet(inputs, TODAY);
+  const cells = new Map(sheet.spec.cells.map(cell => [`${columnName(cell.col)}${cell.row}`, cell]));
+
+  assert.equal(sheet.salaryMonthCells.length, 12);
+  assert.equal(cells.get(sheet.salaryMonthCells[5]).content.number, 30_000_000);
+  assert.match(cells.get(sheet.salaryMonthCells[0]).content.formula, /^IF\(1<=/);
+  assertFormulasMatch(sheet, simulate(inputs), new Map(), 'June typed apart');
+
+  // Changing the monthly salary in Excel moves every month but June.
+  const salary = sheet.inputCells.monthlySalaryMinor.ref;
+  const raised = { ...inputs, monthlySalaryMinor: pesos(25_000_000) };
+  assertFormulasMatch(sheet, simulate(raised), new Map([[salary, 25_000_000]]), 'salary raised in Excel');
+});
 
 test('only the boxes a person types into are left unlocked', () => {
   const sheet = taxSheet(jose(), TODAY);
@@ -257,14 +287,20 @@ test('only the boxes a person types into are left unlocked', () => {
 
   const inputRefs = new Set([
     ...Object.values(sheet.inputCells).map(cell => cell.ref), ...sheet.monthCells, ...sheet.extraCells,
+    ...sheet.salaryMonthCells,
   ]);
+  // A month's salary is open to typing while it holds a formula following the
+  // monthly salary: typing over it is how a month becomes different.
+  const following = new Set(sheet.salaryMonthCells);
 
   for (const cell of sheet.spec.cells) {
     const ref = `${columnName(cell.col)}${cell.row}`;
     const unlocked = TAX_SHEET_STYLES[cell.style]?.unlocked === true;
     assert.ok(TAX_SHEET_STYLES[cell.style], `${ref} uses a style that exists`);
     assert.equal(unlocked, inputRefs.has(ref), `${ref} is ${unlocked ? 'unlocked' : 'locked'}`);
-    if (cell.content && 'formula' in cell.content) assert.equal(unlocked, false, `${ref} holds a formula`);
+    if (cell.content && 'formula' in cell.content && !following.has(ref)) {
+      assert.equal(unlocked, false, `${ref} holds a formula`);
+    }
   }
 });
 
