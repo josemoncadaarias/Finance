@@ -254,7 +254,7 @@ Not seen on the phone. A receipt's photo that shows the 4x1000 apart
 splits it out (2026-12-02, same bullet).
 
 **The tax simulator takes a different salary per month (2026-12-08)**,
-with each month's contributions worked out on its own pay - see rule 19,
+with each month's contributions worked out on its own pay (#371) - see rule 19,
 "The salary of each month". Asked for directly by Jose.
 
 **iOS, steps 1 and 2 (2026-11-25)**: the iOS project and a workflow that
