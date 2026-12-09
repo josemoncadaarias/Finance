@@ -21,7 +21,7 @@
  * with a citation beside it is the most deterministic source there is.
  */
 
-import type { InflationMonth } from '../inflation/inflation';
+import type { DepositWeek, InflationMonth } from '../inflation/inflation';
 import type { TaxInputs } from './types';
 
 export type Standing = 'official' | 'reference' | 'estimate';
@@ -98,8 +98,10 @@ const INFLATIONARY_OFFICIAL: Readonly<Record<number, { scaled: number; source: s
  * newest month of the year the app holds (`inflation_months`, the DANE's
  * index): it moves by itself every time a month comes in, so the simulator
  * never stays on an old month (Jose, 2026-12-09: it still said August in
- * December). The bottom is the DTF, which the app does not fetch: the latest
- * week is written here, and the source says which. The certified figures come
+ * December). The bottom is the DTF of the week in force, fetched from the
+ * Banco de la Republica with the IPC (`market.dtf` in settings); the week
+ * written here is only what the app shipped with, for a phone that has not
+ * fetched one yet. The certified figures come
  * after the year closes, so this is a projection of where they will land, not
  * a reading of them.
  *
@@ -114,6 +116,38 @@ const DEPOSIT_RATE: Readonly<Record<number, { ratePct: number; source: string; s
     sourceEn: 'DTF 10.70% (BanRep, 30 Nov to 6 Dec 2026)',
   },
 };
+
+/**
+ * The DTF of the week in force on `today`, or the last of `year` once the
+ * year is over. The Banco de la Republica dates a week by its Friday, and the
+ * week runs from the Monday before it to the Sunday after (checked: the point
+ * of 4 December 2026, 10,70%, is the week of 30 November to 6 December).
+ * Falls back on what the app shipped with.
+ */
+export function depositRateFor(
+  year: number, today: Date, weeks: readonly DepositWeek[] = [],
+): { ratePct: number; source: string; sourceEn: string } | null {
+  const todayIsoDay = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const shift = (date: string, days: number) =>
+    new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  const started = weeks
+    .filter(w => w.date.startsWith(`${year}-`) && shift(w.date, -4) <= todayIsoDay)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const week = started.at(-1);
+  if (!week) return DEPOSIT_RATE[year] ?? null;
+
+  const monday = shift(week.date, -4);
+  const sunday = shift(week.date, 2);
+  const day = (date: string, names: readonly string[]) =>
+    `${Number(date.slice(8, 10))} ${names[Number(date.slice(5, 7)) - 1]}`;
+  const es = MONTHS_ES.map(m => m.slice(0, 3));
+  const en = MONTHS_EN.map(m => m.slice(0, 3));
+  return {
+    ratePct: week.ratePct,
+    source: `DTF ${percentEs(week.ratePct)}% (BanRep, ${day(monday, es)} al ${day(sunday, es)} ${sunday.slice(0, 4)})`,
+    sourceEn: `DTF ${week.ratePct.toFixed(2)}% (BanRep, ${day(monday, en)} to ${day(sunday, en)} ${sunday.slice(0, 4)})`,
+  };
+}
 
 /** What the estimate fell back on before the app read its own months: August 2026. */
 const INFLATION_AS_SHIPPED: Readonly<Record<number, { inflationPct: number; month: string }>> = {
@@ -220,6 +254,7 @@ export function minimumWageFor(year: number): Sourced {
  */
 export function inflationaryFor(
   year: number, today: Date = new Date(), months: readonly InflationMonth[] = [],
+  weeks: readonly DepositWeek[] = [],
 ): Sourced {
   const official = INFLATIONARY_OFFICIAL[year];
   if (official) {
@@ -231,7 +266,7 @@ export function inflationaryFor(
 
   const pastHalf = today.getFullYear() > year
     || (today.getFullYear() === year && today.getMonth() >= 6);
-  const rate = DEPOSIT_RATE[year];
+  const rate = depositRateFor(year, today, weeks);
   const inflation = yearInflationSoFar(months, year) ?? INFLATION_AS_SHIPPED[year] ?? null;
   if (pastHalf && rate && inflation) {
     const at = Number(inflation.month.slice(5)) - 1;
@@ -258,13 +293,14 @@ export function inflationaryFor(
 /** The three parameters that change by year, with their standing, for the screen to explain. */
 export function parametersFor(
   year: number, today: Date = new Date(), months: readonly InflationMonth[] = [],
+  weeks: readonly DepositWeek[] = [],
 ): {
   uvt: Sourced; minimumWage: Sourced; inflationary: Sourced;
 } {
   return {
     uvt: uvtFor(year),
     minimumWage: minimumWageFor(year),
-    inflationary: inflationaryFor(year, today, months),
+    inflationary: inflationaryFor(year, today, months, weeks),
   };
 }
 
@@ -287,9 +323,10 @@ export function parametersFor(
  */
 export function useThisYearsParameters(
   inputs: TaxInputs, today: Date = new Date(), months: readonly InflationMonth[] = [],
+  weeks: readonly DepositWeek[] = [],
 ): TaxInputs {
   const year = inputs.year;
-  const mine = parametersFor(year, today, months);
+  const mine = parametersFor(year, today, months, weeks);
 
   const anotherYears = (table: Readonly<Record<number, number>>, value: number): boolean =>
     Object.entries(table).some(([from, known]) => Number(from) !== year && known === value);

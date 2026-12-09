@@ -27,6 +27,14 @@ export interface InflationMonth {
   index_scaled: number;
 }
 
+/** One week of the DTF, as the Banco de la Republica dates it (the week's Friday). */
+export interface DepositWeek {
+  /** `YYYY-MM-DD`. */
+  date: string;
+  /** Effective annual rate in percent, as published: 10.76 is 10,76%. */
+  ratePct: number;
+}
+
 export interface InflationReference {
   /** The annual inflation to compare with, as a fraction: 0.0577 is 5.77%. */
   annual: number;

@@ -46,7 +46,7 @@ import type { EmploymentKind, TaxInputs } from '../../core/tax/types';
 import { taxWorkbook, XLSX_MIME } from '../../core/tax/tax-workbook';
 import { saveFile } from '../../core/files/save-file';
 import { InflationService } from '../../core/inflation/inflation.service';
-import type { InflationMonth } from '../../core/inflation/inflation';
+import type { DepositWeek, InflationMonth } from '../../core/inflation/inflation';
 import { BusyOverlayComponent } from '../../shared/busy-overlay.component';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { JumpComponent } from '../../shared/ui/jump.component';
@@ -106,6 +106,7 @@ export class TaxPage {
   private readonly inflation = inject(InflationService);
   /** The DANE's months the app holds: the inflationary estimate reads its newest one. */
   private readonly ipcMonths = signal<readonly InflationMonth[]>([]);
+  private readonly dtfWeeks = signal<readonly DepositWeek[]>([]);
 
   /**
    * The words of the screen, in the language it is being read in.
@@ -128,7 +129,7 @@ export class TaxPage {
   readonly inputs = signal<TaxInputs>(defaultInputs(new Date().getFullYear()));
 
   /** The year's UVT, minimum wage and inflationary component, with their standing. */
-  readonly parameters = computed(() => parametersFor(this.year(), new Date(), this.ipcMonths()));
+  readonly parameters = computed(() => parametersFor(this.year(), new Date(), this.ipcMonths(), this.dtfWeeks()));
 
   /** The same three, ready to print: what each is, its figure, and where it came from. */
   readonly references = computed(() => {
@@ -224,11 +225,11 @@ export class TaxPage {
    */
   private async load(year: number): Promise<void> {
     const repo = this.simulations();
-    const months = await this.readIpcMonths();
+    const { months, weeks } = await this.readMarket();
     let inputs = (await repo.get(year)) ?? defaultInputs(year);
 
     if (!(await repo.gapsFilled(year))) {
-      const p = parametersFor(year, new Date(), months);
+      const p = parametersFor(year, new Date(), months, weeks);
       const references: Partial<TaxInputs> = {
         uvtMinor: p.uvt.value,
         minimumWageMinor: p.minimumWage.value,
@@ -244,7 +245,7 @@ export class TaxPage {
     // A year opened before the module knew one year from another was filled
     // with the current year's UVT and minimum wage. Its own go back in.
     // And the inflationary component the app gave follows the newest month.
-    const corrected = useThisYearsParameters(inputs, new Date(), months);
+    const corrected = useThisYearsParameters(inputs, new Date(), months, weeks);
     if (corrected !== inputs
         && (corrected.uvtMinor !== inputs.uvtMinor
             || corrected.minimumWageMinor !== inputs.minimumWageMinor
@@ -264,21 +265,40 @@ export class TaxPage {
   }
 
   /**
-   * The DANE's months on record. Newer ones are asked for on the side (on the
-   * phone, at most once a day) without waiting; a month that arrives reaches
-   * the parameters at once and the box the next time the year is opened.
+   * The DANE's months and the DTF's weeks on record. Newer ones are asked for
+   * on the side (on the phone, at most once a day) without waiting; when one
+   * arrives, the parameters follow at once, and so does the box while it
+   * holds the app's own figure.
    */
-  private async readIpcMonths(): Promise<readonly InflationMonth[]> {
+  private async readMarket(): Promise<{ months: readonly InflationMonth[]; weeks: readonly DepositWeek[] }> {
     try {
-      const known = await this.inflation.months();
-      this.ipcMonths.set(known);
-      void this.inflation.refreshIfDue(known)
-        .then(() => this.inflation.months())
-        .then(months => { if (months.length !== known.length) this.ipcMonths.set(months); })
+      const months = await this.inflation.months();
+      const weeks = await this.inflation.dtfWeeks();
+      this.ipcMonths.set(months);
+      this.dtfWeeks.set(weeks);
+      void this.inflation.refreshIfDue(months)
+        .then(() => this.marketArrived(months, weeks))
         .catch(() => undefined);
-      return known;
+      return { months, weeks };
     } catch {
-      return this.ipcMonths();
+      return { months: this.ipcMonths(), weeks: this.dtfWeeks() };
+    }
+  }
+
+  private async marketArrived(
+    before: readonly InflationMonth[], beforeWeeks: readonly DepositWeek[],
+  ): Promise<void> {
+    const months = await this.inflation.months();
+    const weeks = await this.inflation.dtfWeeks();
+    if (months.at(-1)?.month === before.at(-1)?.month && weeks.at(-1)?.date === beforeWeeks.at(-1)?.date) return;
+    this.ipcMonths.set(months);
+    this.dtfWeeks.set(weeks);
+    const inputs = this.inputs();
+    const corrected = useThisYearsParameters(inputs, new Date(), months, weeks);
+    if (corrected.inflationaryScaled !== inputs.inflationaryScaled
+        || corrected.inflationaryGiven !== inputs.inflationaryGiven) {
+      this.inputs.set(corrected);
+      await this.simulations().save(corrected.year, corrected);
     }
   }
 
