@@ -556,10 +556,20 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
                   list.push(cellRef(line, col));
                   formulas.push({ cell, build, cached: sheetValue(value, 'money') });
                 };
-                each(HEALTH_COL, healthMonthCells, () => cents(`${ibcRef}*${i('healthScaled')}`), month.healthMinor);
-                each(PENSION_COL, pensionMonthCells, () => cents(`${ibcRef}*${i('pensionScaled')}`), month.pensionMinor);
+                // A rate typed for this month alone is written as it is; the
+                // usual one follows the sheet's own rate boxes.
+                const rate = (typed: boolean, scaled: number, usual: () => string) =>
+                  typed ? String(sheetValue(scaled, 'percent')) : usual();
+                each(HEALTH_COL, healthMonthCells,
+                  () => cents(`${ibcRef}*${rate(month.healthTyped, month.healthRateScaled, () => i('healthScaled'))}`),
+                  month.healthMinor);
+                each(PENSION_COL, pensionMonthCells,
+                  () => cents(`${ibcRef}*${rate(month.pensionTyped, month.pensionRateScaled, () => i('pensionScaled'))}`),
+                  month.pensionMinor);
                 each(SOLIDARITY_COL, solidarityMonthCells,
-                  () => cents(`${ibcRef}*${solidarityOf(i, ibcRef)}`), month.solidarityMinor);
+                  () => cents(`${ibcRef}*${rate(month.solidarityTyped, month.solidarityRateScaled,
+                    () => solidarityOf(i, ibcRef))}`),
+                  month.solidarityMinor);
                 const parts = [healthMonthCells[at], pensionMonthCells[at], solidarityMonthCells[at]];
                 each(CONTRIB_COL, [], () => parts.join('+'), month.contributionsMinor);
               });

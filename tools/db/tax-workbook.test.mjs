@@ -298,6 +298,26 @@ test('beside each month, its health, pension and solidarity, as the app works th
   assertFormulasMatch(sheet, simulate(inputs), new Map(), 'months apart, each with its contributions');
 });
 
+test('a month with its own health, pension or solidarity rate carries it into the sheet', () => {
+  const inputs = {
+    ...jose(),
+    monthlyHealthOverridesScaled: [null, 50_000],
+    monthlyPensionOverridesScaled: [null, null, 0],
+    monthlySolidarityOverridesScaled: [null, null, null, 15_000],
+  };
+  const sheet = taxSheet(inputs, TODAY);
+  const { value } = evaluatorFor(sheet.spec);
+  const months = monthsOfPay(inputs);
+  const { health, pension, solidarity } = sheet.contributionMonthCells;
+  months.forEach((month, at) => {
+    assert.ok(Math.abs(value(health[at]) - month.healthMinor / 100) < 0.005, `health of month ${at + 1}`);
+    assert.ok(Math.abs(value(pension[at]) - month.pensionMinor / 100) < 0.005, `pension of month ${at + 1}`);
+    assert.ok(Math.abs(value(solidarity[at]) - month.solidarityMinor / 100) < 0.005, `solidarity of month ${at + 1}`);
+  });
+  assert.equal(months[2].pensionMinor, 0);
+  assertFormulasMatch(sheet, simulate(inputs), new Map(), 'months with rates of their own');
+});
+
 test('only the boxes a person types into are left unlocked', () => {
   const sheet = taxSheet(jose(), TODAY);
   assert.equal(sheet.spec.protect, true);
