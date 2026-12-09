@@ -21,6 +21,7 @@
  * with a citation beside it is the most deterministic source there is.
  */
 
+import type { InflationMonth } from '../inflation/inflation';
 import type { TaxInputs } from './types';
 
 export type Standing = 'official' | 'reference' | 'estimate';
@@ -91,27 +92,71 @@ const INFLATIONARY_OFFICIAL: Readonly<Record<number, { scaled: number; source: s
 };
 
 /**
- * The same division, done now with what has been published so far this year.
+ * The same division, done with what has been published so far this year.
  *
- * 2026, as of 11 September: inflation over the last twelve months 6,24%
- * (DANE, August 2026), over the DTF of the week of 7 to 13 September 10,05%
- * (Banco de la República). The certified figures come after the year closes,
- * so this is a projection of where they will land, not a reading of them.
+ * The top of the division is the inflation of the last twelve months at the
+ * newest month of the year the app holds (`inflation_months`, the DANE's
+ * index): it moves by itself every time a month comes in, so the simulator
+ * never stays on an old month (Jose, 2026-12-09: it still said August in
+ * December). The bottom is the DTF, which the app does not fetch: the latest
+ * week is written here, and the source says which. The certified figures come
+ * after the year closes, so this is a projection of where they will land, not
+ * a reading of them.
  *
- * The DTF is replaced by the IBR in January 2027, so the estimate for 2027
- * will need a different rate on the bottom of the division.
+ * The DTF is replaced by the IBR in January 2027 (Ley 2294 de 2023, art.
+ * 314), so the estimate for 2027 will need a different rate on the bottom of
+ * the division.
  */
-const INFLATIONARY_ESTIMATE: Readonly<Record<number, {
-  inflationPct: number; ratePct: number; asOf: string; source: string; sourceEn: string;
-}>> = {
+const DEPOSIT_RATE: Readonly<Record<number, { ratePct: number; source: string; sourceEn: string }>> = {
   2026: {
-    inflationPct: 6.24,
-    ratePct: 10.05,
-    asOf: '2026-09-11',
-    source: 'IPC 12 meses 6,24% (DANE, agosto 2026) ÷ DTF 10,05% (BanRep, 7 al 13 sep 2026)',
-    sourceEn: '12-month CPI (IPC) 6,24% (DANE, August 2026) ÷ DTF 10,05% (BanRep, 7 to 13 Sep 2026)',
+    ratePct: 10.70,
+    source: 'DTF 10,70% (BanRep, 30 nov al 6 dic 2026)',
+    sourceEn: 'DTF 10.70% (BanRep, 30 Nov to 6 Dec 2026)',
   },
 };
+
+/** What the estimate fell back on before the app read its own months: August 2026. */
+const INFLATION_AS_SHIPPED: Readonly<Record<number, { inflationPct: number; month: string }>> = {
+  2026: { inflationPct: 6.24, month: '2026-08' },
+};
+
+/**
+ * Figures the app itself once put in the inflationary box, by year: the
+ * estimate of 11 September 2026 (6,24% ÷ 10,05%) and the official figure of
+ * the year before, borrowed. A saved simulation holding one of them was
+ * filled by the app, not typed, and takes today's figure.
+ */
+const INFLATIONARY_GIVEN_BEFORE: Readonly<Record<number, readonly number[]>> = {
+  2026: [620_896, 554_300],
+};
+
+const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+  'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+  'September', 'October', 'November', 'December'];
+
+/**
+ * The inflation of the last twelve months at the newest month of `year` the
+ * app holds, as the DANE rounds it (two decimals of a percent). Null when no
+ * month of that year has its month of the year before on record.
+ */
+export function yearInflationSoFar(
+  months: readonly InflationMonth[], year: number,
+): { inflationPct: number; month: string } | null {
+  const byMonth = new Map(months.map(one => [one.month, one.index_scaled]));
+  const ofYear = months.map(one => one.month).filter(month => month.startsWith(`${year}-`)).sort().reverse();
+  for (const month of ofYear) {
+    const before = `${year - 1}-${month.slice(5)}`;
+    const now = byMonth.get(month);
+    const then = byMonth.get(before);
+    if (now && then) return { inflationPct: Math.round((now / then - 1) * 10_000) / 100, month };
+  }
+  return null;
+}
+
+function percentEs(pct: number): string {
+  return pct.toFixed(2).replace('.', ',');
+}
 
 /** The latest year at or before `year` that has an entry, if any. */
 function latestAtOrBefore<T>(table: Readonly<Record<number, T>>, year: number): [number, T] | null {
@@ -173,7 +218,9 @@ export function minimumWageFor(year: number): Sourced {
  *
  * `today` is a parameter so the rule can be tested at any point in a year.
  */
-export function inflationaryFor(year: number, today: Date = new Date()): Sourced {
+export function inflationaryFor(
+  year: number, today: Date = new Date(), months: readonly InflationMonth[] = [],
+): Sourced {
   const official = INFLATIONARY_OFFICIAL[year];
   if (official) {
     return {
@@ -184,14 +231,17 @@ export function inflationaryFor(year: number, today: Date = new Date()): Sourced
 
   const pastHalf = today.getFullYear() > year
     || (today.getFullYear() === year && today.getMonth() >= 6);
-  const estimate = INFLATIONARY_ESTIMATE[year];
-  if (pastHalf && estimate) {
+  const rate = DEPOSIT_RATE[year];
+  const inflation = yearInflationSoFar(months, year) ?? INFLATION_AS_SHIPPED[year] ?? null;
+  if (pastHalf && rate && inflation) {
+    const at = Number(inflation.month.slice(5)) - 1;
+    const pct = percentEs(inflation.inflationPct);
     return {
-      value: Math.round((estimate.inflationPct / estimate.ratePct) * 1_000_000),
+      value: Math.round((inflation.inflationPct / rate.ratePct) * 1_000_000),
       standing: 'estimate',
       fromYear: year,
-      source: estimate.source,
-      sourceEn: estimate.sourceEn,
+      source: `IPC 12 meses ${pct}% (DANE, ${MONTHS_ES[at]} ${year}) ÷ ${rate.source}`,
+      sourceEn: `12-month CPI (IPC) ${inflation.inflationPct.toFixed(2)}% (DANE, ${MONTHS_EN[at]} ${year}) ÷ ${rate.sourceEn}`,
     };
   }
 
@@ -206,13 +256,15 @@ export function inflationaryFor(year: number, today: Date = new Date()): Sourced
 }
 
 /** The three parameters that change by year, with their standing, for the screen to explain. */
-export function parametersFor(year: number, today: Date = new Date()): {
+export function parametersFor(
+  year: number, today: Date = new Date(), months: readonly InflationMonth[] = [],
+): {
   uvt: Sourced; minimumWage: Sourced; inflationary: Sourced;
 } {
   return {
     uvt: uvtFor(year),
     minimumWage: minimumWageFor(year),
-    inflationary: inflationaryFor(year, today),
+    inflationary: inflationaryFor(year, today, months),
   };
 }
 
@@ -233,9 +285,11 @@ export function parametersFor(year: number, today: Date = new Date()): {
  * been taught - is left exactly as it is, because it can only have been
  * chosen.
  */
-export function useThisYearsParameters(inputs: TaxInputs, today: Date = new Date()): TaxInputs {
+export function useThisYearsParameters(
+  inputs: TaxInputs, today: Date = new Date(), months: readonly InflationMonth[] = [],
+): TaxInputs {
   const year = inputs.year;
-  const mine = parametersFor(year, today);
+  const mine = parametersFor(year, today, months);
 
   const anotherYears = (table: Readonly<Record<number, number>>, value: number): boolean =>
     Object.entries(table).some(([from, known]) => Number(from) !== year && known === value);
@@ -249,6 +303,18 @@ export function useThisYearsParameters(inputs: TaxInputs, today: Date = new Date
   }
   if (next.minimumWageMinor !== mine.minimumWage.value && anotherYears(wages, next.minimumWageMinor)) {
     next.minimumWageMinor = mine.minimumWage.value;
+  }
+  // The inflationary component follows the app's figure while the box holds
+  // what the app last put there: the same figure it remembers giving
+  // (`inflationaryGiven`), or one it gave before it remembered. A figure
+  // typed by the person differs from both and stays.
+  const given = next.inflationaryGiven ?? null;
+  const fromApp = given !== null
+    ? next.inflationaryScaled === given
+    : (INFLATIONARY_GIVEN_BEFORE[year] ?? []).includes(next.inflationaryScaled);
+  if (fromApp) {
+    next.inflationaryScaled = mine.inflationary.value;
+    next.inflationaryGiven = mine.inflationary.value;
   }
   return next;
 }
@@ -289,6 +355,7 @@ export function defaultInputs(year: number, today: Date = new Date()): TaxInputs
     financialYieldMinor: 0,
     capitalNonTaxableTypedMinor: 0,
     inflationaryScaled: parameters.inflationary.value,
+    inflationaryGiven: parameters.inflationary.value,
 
     voluntaryPayrollMinor: 0,
     voluntaryOwnMinor: 0,

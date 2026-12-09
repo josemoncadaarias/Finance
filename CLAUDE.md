@@ -322,7 +322,7 @@ next run's) and keep this table up to date:
 | 1.0.1219 | `ee04049` (2026-12-04) | #369, #370 ("Hoy" follows the clock) |
 | 1.0.1220 | `ffe8929` (2026-12-08) | #371, #372 (a salary per month in the tax simulator) |
 | 1.0.1221 | `083250c` (2026-12-09) | #373, #374 (each month's contributions as a TABLE) |
-| next (1.0.1222 or later) | `main` from `4582a8d` | #375 (one card per month, salary editable in it), #377 (each month's % shown and editable, folded by default) |
+| next (1.0.1222 or later) | `main` from `4582a8d` | #375 (one card per month, salary editable in it), #377 (each month's % shown and editable, folded by default), #378 (the inflationary estimate follows the IPC to November) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -865,7 +865,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1343 on 2026-12-09, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1344 on 2026-12-09, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -2700,6 +2700,18 @@ Pro's App Store products in RevenueCat.
    - **Floor, ceiling and solidarity steps need the year's minimum wage**
      (1 to 25 SMMLV; FSP 1% from 4, up to 2% - Ley 797 de 2003). With none on
      record, none is applied rather than invented.
+   **The inflationary component's estimate follows the IPC on record**
+   (Jose, 2026-12-09: in December the simulator still said August's
+   inflation). For the year in progress, past June, it is the DANE's
+   12-month IPC of the newest month on record (`yearInflationSoFar` over
+   `inflation_months`) over the DTF (`DEPOSIT_RATE` in `defaults.ts`,
+   typed by hand: 10.70 % for 30 Nov - 6 Dec 2026; the DTF ends on 31
+   December 2026 and the IBR replaces it - to decide what to use for 2027).
+   The box follows it while it holds the app's own figure
+   (`inputs.inflationaryGiven`, or one of the figures given before,
+   `INFLATIONARY_GIVEN_BEFORE`); a figure typed by hand stays. The
+   parameters' line names the month ("IPC 12 meses 6,62% (DANE, noviembre
+   2026)"). Tests in `tax.test.mjs`. Checked in a browser: 61,87 %.
    **Casilla 59 is asked two ways** (Jose, 2026-09-15): worked out from the
    part of casilla 58 that is financial yields times the year percentage, or
    typed as the bank certificate states it - that percentage is published
@@ -3170,7 +3182,14 @@ Pro's App Store products in RevenueCat.
    without the intermediate, which Android's native HTTP may refuse - if it
    does, the shipped months stay and later ones are estimated, labelled. To
    check on the phone: open the yields summary in October and see whether
-   "IPC del DANE hasta septiembre" appears instead of an estimate. A figure counts as
+   "IPC del DANE hasta septiembre" appears instead of an estimate.
+   **Verified 2026-12-09: it never worked on Jose's phone** - his backup of
+   7 December held months only up to August 2026 (the cause is not proved;
+   assumed the certificate chain). So months are also shipped by migration:
+   068 brings September to November 2026 (161,01, 161,32, 161,92; 6.29 %,
+   6.30 %, 6.62 % in twelve months, checked against the DANE's releases).
+   **Each month the DANE publishes (around the 7th), a session adds it in a
+   new migration** until the phone's fetch is proved. A figure counts as
    what the bank paid where a day was checked (`actual_net_minor`), and as
    what the app worked out otherwise (`paidOf`). A product alone in its
    account is named by the account. Test data: `tools/db/sample-yields.mjs`
@@ -8980,6 +8999,9 @@ budget family (2/16, 1, 7), then the rest.
 - [ ] The 4x1000 (2026-12-02): set each bank account in pesos (pencil on
       the account → 4x1000) as his banks charge it, mark the one exempt, and
       say whether the charge on a spending matches the bank's.
+- [ ] Monthly, when the DANE publishes the IPC (around the 7th), ask a
+      session to add it (migration), and the DTF in `defaults.ts`, until
+      the phone's own fetch of the IPC is proved.
 - [ ] One phone shows every screen ~6 % larger than another (2026-10-14):
       say whether its "Tamaño de pantalla" is set large; scaling the app
       down on narrow phones was proposed and not built.

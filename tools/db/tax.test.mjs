@@ -455,15 +455,51 @@ test('each parameter says whether it is official, borrowed or estimated', async 
   assert.equal(march.value, 554_300);
   assert.equal(march.fromYear, 2025);
 
-  // Past the first half: this year's own data. 6,24% / 10,05%.
+  // Past the first half: this year's own data. With no month on record, the
+  // inflation the app shipped with (August, 6,24%) over the latest DTF.
   const september = inflationaryFor(2026, new Date(2026, 8, 11));
   assert.equal(september.standing, 'estimate');
-  assert.equal(september.value, Math.round((6.24 / 10.05) * 1_000_000));
-  assert.ok(Math.abs(september.value / 10_000 - 62.09) < 0.01, 'about 62,09%');
+  assert.equal(september.value, Math.round((6.24 / 10.70) * 1_000_000));
+
+  // With the DANE's months on record, the newest one of the year: November,
+  // 6,62% in twelve months (index 161,92 against 151,87).
+  const months = [
+    { month: '2025-11', index_scaled: 15187 },
+    { month: '2026-08', index_scaled: 16042 },
+    { month: '2026-11', index_scaled: 16192 },
+  ];
+  const december = inflationaryFor(2026, new Date(2026, 11, 9), months);
+  assert.equal(december.standing, 'estimate');
+  assert.equal(december.value, Math.round((6.62 / 10.70) * 1_000_000));
+  assert.match(december.source ?? '', /noviembre 2026/);
 
   // July is the turn - six months have passed.
   assert.equal(inflationaryFor(2026, new Date(2026, 5, 30)).standing, 'reference', 'June is still the first half');
   assert.equal(inflationaryFor(2026, new Date(2026, 6, 1)).standing, 'estimate');
+});
+
+test('the inflationary figure follows the DANE months and never a typed one', async () => {
+  const { yearInflationSoFar, defaultInputs, useThisYearsParameters, inflationaryFor } = await import('../../src/app/core/tax/defaults.ts');
+  const months = [
+    { month: '2025-09', index_scaled: 15148 },
+    { month: '2025-11', index_scaled: 15187 },
+    { month: '2026-09', index_scaled: 16101 },
+    { month: '2026-11', index_scaled: 16192 },
+  ];
+  assert.deepEqual(yearInflationSoFar(months, 2026), { inflationPct: 6.62, month: '2026-11' });
+  assert.deepEqual(yearInflationSoFar(months.slice(0, 3), 2026), { inflationPct: 6.29, month: '2026-09' });
+  assert.equal(yearInflationSoFar(months, 2027), null);
+
+  const today = new Date(2026, 11, 9);
+  const now = inflationaryFor(2026, today, months).value;
+
+  // A box still holding the figure the app gave before (6,24% / 10,05%) moves.
+  const old = { ...defaultInputs(2026, new Date(2026, 8, 11)), inflationaryScaled: 620_896, inflationaryGiven: undefined };
+  assert.equal(useThisYearsParameters(old, today, months).inflationaryScaled, now);
+
+  // One the person typed stays.
+  const typed = { ...defaultInputs(2026, new Date(2026, 8, 11)), inflationaryScaled: 600_000 };
+  assert.equal(useThisYearsParameters(typed, today, months).inflationaryScaled, 600_000);
 });
 
 test('filling the gaps never replaces a figure someone typed', async () => {

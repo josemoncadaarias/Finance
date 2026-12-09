@@ -45,6 +45,8 @@ import { sourceIn, taxWords } from '../../core/tax/tax-words';
 import type { EmploymentKind, TaxInputs } from '../../core/tax/types';
 import { taxWorkbook, XLSX_MIME } from '../../core/tax/tax-workbook';
 import { saveFile } from '../../core/files/save-file';
+import { InflationService } from '../../core/inflation/inflation.service';
+import type { InflationMonth } from '../../core/inflation/inflation';
 import { BusyOverlayComponent } from '../../shared/busy-overlay.component';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { JumpComponent } from '../../shared/ui/jump.component';
@@ -101,6 +103,9 @@ export class TaxPage {
   private readonly i18n = inject(I18nService);
   private readonly location = inject(Location);
   private readonly yieldsReport = inject(YieldsReportService);
+  private readonly inflation = inject(InflationService);
+  /** The DANE's months the app holds: the inflationary estimate reads its newest one. */
+  private readonly ipcMonths = signal<readonly InflationMonth[]>([]);
 
   /**
    * The words of the screen, in the language it is being read in.
@@ -123,7 +128,7 @@ export class TaxPage {
   readonly inputs = signal<TaxInputs>(defaultInputs(new Date().getFullYear()));
 
   /** The year's UVT, minimum wage and inflationary component, with their standing. */
-  readonly parameters = computed(() => parametersFor(this.year()));
+  readonly parameters = computed(() => parametersFor(this.year(), new Date(), this.ipcMonths()));
 
   /** The same three, ready to print: what each is, its figure, and where it came from. */
   readonly references = computed(() => {
@@ -219,10 +224,11 @@ export class TaxPage {
    */
   private async load(year: number): Promise<void> {
     const repo = this.simulations();
+    const months = await this.readIpcMonths();
     let inputs = (await repo.get(year)) ?? defaultInputs(year);
 
     if (!(await repo.gapsFilled(year))) {
-      const p = parametersFor(year);
+      const p = parametersFor(year, new Date(), months);
       const references: Partial<TaxInputs> = {
         uvtMinor: p.uvt.value,
         minimumWageMinor: p.minimumWage.value,
@@ -230,16 +236,20 @@ export class TaxPage {
       };
 
       inputs = fillGaps(inputs, references);
+      if (inputs.inflationaryScaled === p.inflationary.value) inputs = { ...inputs, inflationaryGiven: p.inflationary.value };
       await repo.save(year, inputs);
       await repo.markGapsFilled(year);
     }
 
     // A year opened before the module knew one year from another was filled
     // with the current year's UVT and minimum wage. Its own go back in.
-    const corrected = useThisYearsParameters(inputs);
+    // And the inflationary component the app gave follows the newest month.
+    const corrected = useThisYearsParameters(inputs, new Date(), months);
     if (corrected !== inputs
         && (corrected.uvtMinor !== inputs.uvtMinor
-            || corrected.minimumWageMinor !== inputs.minimumWageMinor)) {
+            || corrected.minimumWageMinor !== inputs.minimumWageMinor
+            || corrected.inflationaryScaled !== inputs.inflationaryScaled
+            || corrected.inflationaryGiven !== inputs.inflationaryGiven)) {
       inputs = corrected;
       await repo.save(year, inputs);
     }
@@ -251,6 +261,25 @@ export class TaxPage {
     this.beforeYields.set(null);
     this.saveState.set('idle');
     this.remeasure();
+  }
+
+  /**
+   * The DANE's months on record. Newer ones are asked for on the side (on the
+   * phone, at most once a day) without waiting; a month that arrives reaches
+   * the parameters at once and the box the next time the year is opened.
+   */
+  private async readIpcMonths(): Promise<readonly InflationMonth[]> {
+    try {
+      const known = await this.inflation.months();
+      this.ipcMonths.set(known);
+      void this.inflation.refreshIfDue(known)
+        .then(() => this.inflation.months())
+        .then(months => { if (months.length !== known.length) this.ipcMonths.set(months); })
+        .catch(() => undefined);
+      return known;
+    } catch {
+      return this.ipcMonths();
+    }
   }
 
   /** Written a moment after the typing stops, for the year it was typed in. */
