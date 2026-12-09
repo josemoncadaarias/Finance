@@ -472,69 +472,106 @@ ion-content { --background: var(--app-bg); }
     .ui-tx b { font-size: 15px; font-weight: 600; margin-top: 1px; }
   }
 
-  .months { grid-template-columns: repeat(2, 1fr); }
+  // One card per month: its salary to type, then what it pays.
+  .pay-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 0 10px;
+  }
 
-  .month.pay {
-    .top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 20px;
+  .pay-card {
+    border: 1px dashed var(--app-line, rgba(140, 150, 175, 0.45));
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    &.changed {
+      border: 1.5px solid #d4b24c;
+      background: rgba(212, 178, 76, 0.06);
     }
-    .reset {
-      display: grid;
-      place-items: center;
-      width: 22px;
-      height: 22px;
+    &.year {
       border: 0;
-      border-radius: 50%;
-      background: rgba(212, 178, 76, 0.18);
-      color: var(--app-tx);
-      padding: 0;
-      ion-icon { font-size: 15px; }
-    }
-    input::placeholder { color: var(--app-mu); font-weight: 600; opacity: 1; }
-    small { font-size: 11px; color: var(--app-mu); line-height: 1.35; }
-
-    // The usual month follows the monthly salary: quieter than a month typed apart.
-    &.usual {
-      border-style: dashed;
-      border-color: var(--app-line, rgba(140, 150, 175, 0.45));
-      background: none;
+      .pay-name { text-transform: none; }
+      background: var(--app-card2, rgba(140, 150, 175, 0.12));
     }
   }
 
-  // Each month's health, pension and solidarity, with the year's total under them.
-  .contrib {
-    margin: 4px 0 10px;
-    .contrib-title {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin: 6px 0 6px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--app-tx);
-    }
+  .pay-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    .pay-name { font-size: 16px; font-weight: 700; text-transform: capitalize; flex: 1; }
   }
-  .contrib-grid {
+  .pay-tag {
+    font-size: 11.5px;
+    color: var(--app-mu);
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--app-card2, rgba(140, 150, 175, 0.12));
+    white-space: nowrap;
+    &.on { color: #d4b24c; background: rgba(212, 178, 76, 0.16); font-weight: 700; }
+  }
+  .reset {
     display: grid;
-    grid-template-columns: 2.4em repeat(4, minmax(0, 1fr));
-    column-gap: 6px;
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(212, 178, 76, 0.18);
     color: var(--app-tx);
-
-    > span { padding: 5px 0; border-bottom: 1px solid var(--app-line, rgba(140, 150, 175, 0.22)); }
-    .h { font-size: 10.5px; color: var(--app-mu); font-weight: 600; }
-    .n { text-align: right; white-space: nowrap; }
-    .m { text-transform: capitalize; color: var(--app-mu); }
-    .m.changed { color: #d4b24c; font-weight: 700; }
-    .mu { color: var(--app-mu); }
-    .b { font-weight: 700; }
-    .year { border-bottom: 0; padding-top: 7px; }
-    small { display: block; font-size: 10px; color: var(--app-mu); }
+    padding: 0;
+    ion-icon { font-size: 18px; }
   }
+
+  .pay-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    small { font-size: 12px; color: var(--app-mu); }
+  }
+  .pay-input {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1.5px solid #d4b24c;
+    background: rgba(212, 178, 76, 0.06);
+    border-radius: 11px;
+    padding: 10px 12px;
+    .cur { color: var(--app-mu); font-weight: 600; }
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: none;
+      color: var(--app-tx);
+      font: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      outline: none;
+      padding: 0;
+      font-variant-numeric: tabular-nums;
+      &::placeholder { color: var(--app-mu); font-weight: 600; opacity: 1; }
+    }
+    ion-icon { color: #d4b24c; font-size: 18px; flex: none; }
+  }
+
+  .pay-parts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+
+    > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    small { font-size: 12px; color: var(--app-mu); }
+    b { font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--app-tx); }
+    b.mu { color: var(--app-mu); font-weight: 500; }
+    .total b { font-weight: 800; }
+  }
+  .pay-ibc { font-size: 12px; color: var(--app-mu); }
 }
 
 .extras {
