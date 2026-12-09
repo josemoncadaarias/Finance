@@ -322,7 +322,7 @@ next run's) and keep this table up to date:
 | 1.0.1219 | `ee04049` (2026-12-04) | #369, #370 ("Hoy" follows the clock) |
 | 1.0.1220 | `ffe8929` (2026-12-08) | #371, #372 (a salary per month in the tax simulator) |
 | 1.0.1221 | `083250c` (2026-12-09) | #373, #374 (each month's contributions as a TABLE) |
-| next (1.0.1222 or later) | `main` from `4582a8d` | #375 (one card per month, salary editable in it), #377 (each month's % shown and editable, folded by default), #378 (the inflationary estimate follows the IPC to November) |
+| next (1.0.1222 or later) | `main` from `4582a8d` | #375 (one card per month, salary editable in it), #377 (each month's % shown and editable, folded by default), #378 (the inflationary estimate follows the IPC to November), #379 (the IPC and the DTF fetched by the phone itself) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -865,7 +865,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1344 on 2026-12-09, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1348 on 2026-12-09, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -2704,9 +2704,13 @@ Pro's App Store products in RevenueCat.
    (Jose, 2026-12-09: in December the simulator still said August's
    inflation). For the year in progress, past June, it is the DANE's
    12-month IPC of the newest month on record (`yearInflationSoFar` over
-   `inflation_months`) over the DTF (`DEPOSIT_RATE` in `defaults.ts`,
-   typed by hand: 10.70 % for 30 Nov - 6 Dec 2026; the DTF ends on 31
-   December 2026 and the IBR replaces it - to decide what to use for 2027).
+   `inflation_months`) over the DTF of the week in force, fetched from the
+   Banco de la República with the IPC (series 65, settings `market.dtf`,
+   travels in the backup; `depositRateFor`: a week is dated by its Friday
+   and runs Monday to Sunday; `DEPOSIT_RATE` is only the shipped fallback).
+   The DTF ends on 31 December 2026 and the IBR replaces it - to decide what
+   to use for 2027. When a newer month or week arrives with the simulator
+   open, the box follows at once (`marketArrived`).
    The box follows it while it holds the app's own figure
    (`inputs.inflationaryGiven`, or one of the figures given before,
    `INFLATIONARY_GIVEN_BEFORE`); a figure typed by hand stays. The
@@ -3183,13 +3187,22 @@ Pro's App Store products in RevenueCat.
    does, the shipped months stay and later ones are estimated, labelled. To
    check on the phone: open the yields summary in October and see whether
    "IPC del DANE hasta septiembre" appears instead of an estimate.
-   **Verified 2026-12-09: it never worked on Jose's phone** - his backup of
-   7 December held months only up to August 2026 (the cause is not proved;
-   assumed the certificate chain). So months are also shipped by migration:
-   068 brings September to November 2026 (161,01, 161,32, 161,92; 6.29 %,
-   6.30 %, 6.62 % in twelve months, checked against the DANE's releases).
-   **Each month the DANE publishes (around the 7th), a session adds it in a
-   new migration** until the phone's fetch is proved. A figure counts as
+   **Verified 2026-12-09: it never worked on Jose's phone** (his backup of
+   7 December ended at August), **and the cause is proved and fixed the
+   same day**: the server sends its own certificate and DigiCert's root but
+   not the intermediate between them, "GeoTrust EV RSA CA G2" (curl from the
+   session: "unable to get local issuer certificate"). The app now trusts
+   that intermediate for that host only
+   (`res/xml/network_security_config.xml`, `res/raw/geotrust_ev_rsa_ca_g2.pem`,
+   valid to 2 July 2030 - **to renew before then**); with it curl reads the
+   IPC up to November 2026 and the weekly DTF. Not yet seen on the phone.
+   The app asks on opening too (8 s after, `refreshOnOpening`), once a day
+   while something newer may exist (`ipcDue`, `dtfDue` in `ipc-client.ts`),
+   and a failure goes to the error log of "Reportar un fallo". Migration
+   068 ships September to November 2026 for phones that cannot reach it yet
+   (third-party figures, 161,01 and 161,92; BanRep's own are 161,00 and
+   161,91 and overwrite them on the first fetch). The same service has the
+   UVR (menu 100005, series 850) and CDT rates (menu 220003), not read yet. A figure counts as
    what the bank paid where a day was checked (`actual_net_minor`), and as
    what the app worked out otherwise (`paidOf`). A product alone in its
    account is named by the account. Test data: `tools/db/sample-yields.mjs`
@@ -8999,9 +9012,10 @@ budget family (2/16, 1, 7), then the rest.
 - [ ] The 4x1000 (2026-12-02): set each bank account in pesos (pencil on
       the account → 4x1000) as his banks charge it, mark the one exempt, and
       say whether the charge on a spending matches the bank's.
-- [ ] Monthly, when the DANE publishes the IPC (around the 7th), ask a
-      session to add it (migration), and the DTF in `defaults.ts`, until
-      the phone's own fetch of the IPC is proved.
+- [ ] After installing the version with #379: open the tax simulator a
+      few seconds after the app, and say whether Parámetros says "DTF
+      10,76%" (fetched by the phone) instead of 10,70 % (shipped). If not,
+      "Reportar un fallo" with the errors switched on says why.
 - [ ] One phone shows every screen ~6 % larger than another (2026-10-14):
       say whether its "Tamaño de pantalla" is set large; scaling the app
       down on narrow phones was proposed and not built.
