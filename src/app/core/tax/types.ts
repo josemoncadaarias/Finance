@@ -136,6 +136,13 @@ export interface TaxInputs {
    * carry none.
    */
   financialYieldMinor: number;
+  /**
+   * The inflationary component the app itself last put in the box. While the
+   * box still holds it, the box follows the app's figure as new months of
+   * inflation come in; a figure typed by the person differs and stays.
+   * Absent on simulations saved before 2026-12-09.
+   */
+  inflationaryGiven?: number;
   inflationaryScaled: number;
 
   /**

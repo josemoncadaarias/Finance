@@ -111,5 +111,5 @@ test('a parameter\'s source follows the language, and a norm keeps its name', ()
   assert.equal(sourceIn(p.uvt, 'es'), 'Resolución DIAN 000238 de 2025');
   assert.equal(sourceIn(p.uvt, 'en'), 'Resolución DIAN 000238 de 2025');
   assert.equal(sourceIn(parametersFor(2025).minimumWage, 'en'), 'Minimum wage 2025 (base of the 2026 increase)');
-  assert.match(sourceIn(p.inflationary, 'en'), /^12-month CPI \(IPC\) 6,24%/);
+  assert.match(sourceIn(p.inflationary, 'en'), /^12-month CPI \(IPC\) 6\.24%/);
 });
