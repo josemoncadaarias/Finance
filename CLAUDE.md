@@ -307,6 +307,23 @@ los datos (on Xiaomi the button is "Borrar datos" at the foot). The version
 Play's "Detalles" shows is the listing's (the closed test's), not the one
 installed; that one is in Ajustes → Apps → Finance.
 
+**Which version carries which change** (Jose, 2026-12-09: the phone showed
+the old table of contributions and he could not tell whether it had the
+latest work). The version on the phone (Más, at its foot: "Finance · versión
+1.0.N") is 1000 + the "Store bundle" run number, and each run builds one
+commit of `main`. To know what a version carries, a session reads the runs:
+`gh api "repos/josemoncadaarias/Finance/actions/workflows/release-aab.yml/runs?per_page=5"`
+(`run_number`, `head_sha`) and compares the commit with `git log origin/main`.
+**After every merge, say to Jose which version number will carry it** (the
+next run's) and keep this table up to date:
+
+| Version | Built from | Carries up to |
+|---|---|---|
+| 1.0.1219 | `ee04049` (2026-12-04) | #369, #370 ("Hoy" follows the clock) |
+| 1.0.1220 | `ffe8929` (2026-12-08) | #371, #372 (a salary per month in the tax simulator) |
+| 1.0.1221 | `083250c` (2026-12-09) | #373, #374 (each month's contributions as a TABLE) |
+| next (1.0.1222 or later) | `main` from `4582a8d` | #375 (one card per month, salary editable in it) |
+
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
 on both phones, and asks for each fix then** - do not ask him to try the
