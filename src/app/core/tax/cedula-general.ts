@@ -187,7 +187,13 @@ export interface MonthOfPay {
   /** Of the non-salary payments, the part over 40% of this month's pay. */
   nonSalaryExcessMinor: number;
   baseMinor: number;
+  healthRateScaled: number;
+  pensionRateScaled: number;
   solidarityRateScaled: number;
+  /** True when that month's rate was typed apart from the usual one. */
+  healthTyped: boolean;
+  pensionTyped: boolean;
+  solidarityTyped: boolean;
   healthMinor: number;
   pensionMinor: number;
   solidarityMinor: number;
@@ -195,7 +201,9 @@ export interface MonthOfPay {
 }
 
 /** What a month paid `payMinor` contributes, by the rules of the kind of work. */
-export function monthOfPay(input: TaxInputs, payMinor: number, overridden = false): MonthOfPay {
+export function monthOfPay(
+  input: TaxInputs, payMinor: number, overridden = false, month: number | null = null,
+): MonthOfPay {
   const rules = EMPLOYMENT_DEFAULTS[input.employment];
 
   // An employee may be paid part of the salary as agreed non-salary payments.
@@ -215,13 +223,25 @@ export function monthOfPay(input: TaxInputs, payMinor: number, overridden = fals
     input.minimumWageMinor,
     nonSalaryExcessMinor,
   );
-  const solidarityScaled = solidarityRateScaled(baseMinor, input.minimumWageMinor, input.solidarityScaled);
-  const healthMinor = applyRate(baseMinor, input.healthScaled ?? rules.healthScaled);
-  const pensionMinor = applyRate(baseMinor, input.pensionScaled ?? rules.pensionScaled);
+  const typed = (list?: readonly (number | null)[]) => {
+    const value = month === null ? null : list?.[month];
+    return value === null || value === undefined ? null : value;
+  };
+  const healthTyped = typed(input.monthlyHealthOverridesScaled);
+  const pensionTyped = typed(input.monthlyPensionOverridesScaled);
+  const solidarityTyped = typed(input.monthlySolidarityOverridesScaled);
+  const solidarityScaled = solidarityTyped
+    ?? solidarityRateScaled(baseMinor, input.minimumWageMinor, input.solidarityScaled);
+  const healthRateScaled = healthTyped ?? input.healthScaled ?? rules.healthScaled;
+  const pensionRateScaled = pensionTyped ?? input.pensionScaled ?? rules.pensionScaled;
+  const healthMinor = applyRate(baseMinor, healthRateScaled);
+  const pensionMinor = applyRate(baseMinor, pensionRateScaled);
   const solidarityMinor = applyRate(baseMinor, solidarityScaled);
 
   return {
-    payMinor, overridden, nonSalaryExcessMinor, baseMinor,
+    payMinor, overridden, nonSalaryExcessMinor, baseMinor, healthRateScaled, pensionRateScaled,
+    healthTyped: healthTyped !== null, pensionTyped: pensionTyped !== null,
+    solidarityTyped: solidarityTyped !== null,
     solidarityRateScaled: solidarityScaled, healthMinor, pensionMinor, solidarityMinor,
     contributionsMinor: healthMinor + pensionMinor + solidarityMinor,
   };
@@ -242,7 +262,7 @@ export function payOfMonth(input: TaxInputs, month: number): { payMinor: number;
 export function monthsOfPay(input: TaxInputs): MonthOfPay[] {
   return Array.from({ length: 12 }, (_, month) => {
     const { payMinor, overridden } = payOfMonth(input, month);
-    return monthOfPay(input, payMinor, overridden);
+    return monthOfPay(input, payMinor, overridden, month);
   });
 }
 

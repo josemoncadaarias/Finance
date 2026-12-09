@@ -71,6 +71,16 @@ export interface TaxInputs {
    * 2026-12-08.
    */
   monthlySalaryOverridesMinor?: readonly (number | null)[];
+  /**
+   * The health, pension and solidarity-fund rates of a month typed apart
+   * from what the law and the kind of work give, by month (January first).
+   * Null, or absent, is the usual rate: `healthScaled` / `pensionScaled` or
+   * the kind of work's, and the solidarity step of that month's IBC. Jose,
+   * 2026-12-09.
+   */
+  monthlyHealthOverridesScaled?: readonly (number | null)[];
+  monthlyPensionOverridesScaled?: readonly (number | null)[];
+  monthlySolidarityOverridesScaled?: readonly (number | null)[];
   otherLabourIncomeMinor: number;
   /**
    * Of the monthly salary, what is paid but agreed as NOT salary - bonuses,

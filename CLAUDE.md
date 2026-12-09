@@ -322,7 +322,7 @@ next run's) and keep this table up to date:
 | 1.0.1219 | `ee04049` (2026-12-04) | #369, #370 ("Hoy" follows the clock) |
 | 1.0.1220 | `ffe8929` (2026-12-08) | #371, #372 (a salary per month in the tax simulator) |
 | 1.0.1221 | `083250c` (2026-12-09) | #373, #374 (each month's contributions as a TABLE) |
-| next (1.0.1222 or later) | `main` from `4582a8d` | #375 (one card per month, salary editable in it) |
+| next (1.0.1222 or later) | `main` from `4582a8d` | #375 (one card per month, salary editable in it), #377 (each month's % shown and editable, folded by default) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -865,7 +865,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1341 on 2026-12-08, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1343 on 2026-12-09, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -2759,7 +2759,7 @@ Pro's App Store products in RevenueCat.
      same day: "ese es realmente el que más importa"), and on 2026-12-09,
      after a first version as a five-column table ("se ve horrible, super
      pegado todo" and it could not be edited), as ONE list of twelve month
-     cards, open by default (`payOpen`): each card is the month, a tag
+     cards, **folded by default** since 2026-12-09 (`payOpen`; Jose): each card is the month, a tag
      "Igual al salario mensual" / "Distinto" (gold, with an X back to the
      usual one), "Salario bruto del mes" as a box to type into right there,
      then Salud, Pensión, Solidaridad (with its step, "No aplica" under 4
@@ -2770,8 +2770,21 @@ Pro's App Store products in RevenueCat.
      spreadsheet carries them in F to I beside each month (live formulas on
      its IBC), and the year's health, pension and solidarity are the SUM of
      those columns. Test in `tax-workbook.test.mjs` (each month's cells
-     against `monthsOfPay`). Tour step `since: 4`. Checked in a browser at
-     393 px; not on the phone.
+     against `monthsOfPay`). Checked in a browser at 393 px; not on the phone.
+     **Each month's rates are shown and editable** (Jose, 2026-12-09: "por
+     defecto viene con los % que son según la ley y el tipo de contrato"):
+     under Salud, Pensión and Solidaridad a small box with the month's
+     percentage - the law's for the kind of work (or the form's own health
+     and pension boxes) and the solidarity step of that month's IBC, shown
+     as its hint; a figure typed makes it that month's own
+     (`monthlyHealthOverridesScaled`, `monthlyPensionOverridesScaled`,
+     `monthlySolidarityOverridesScaled`, twelve entries, null = the law's;
+     `MonthOfPay.healthRateScaled`/`healthTyped` and the same for the other
+     two) and the card "Distinto"; the card's X gives back the salary and the
+     three rates. In the spreadsheet a typed rate is written into that
+     month's formula as a figure; the usual one still follows the rate boxes.
+     Tests in `tax.test.mjs` and `tax-workbook.test.mjs`. Tour step
+     `since: 5`. Checked in a browser; not on the phone.
    - **Dependents, two deductions** (Jose, 2026-09-25): the 10% of art. 387
      (inside the 40% cap) and 72 UVT each up to four of art. 336 (outside
      it). **The 10% needs at least one dependent** - the engine took it with

@@ -333,11 +333,11 @@
                           <div class="pay-list">
                             @for (name of months; track name; let i = $index) {
                               @let month = payMonths()[i];
-                              <div class="pay-card" [class.changed]="month.overridden">
+                              <div class="pay-card" [class.changed]="monthChanged(month)">
                                 <div class="pay-top">
                                   <b class="pay-name">{{ name }}</b>
-                                  <span class="pay-tag" [class.on]="month.overridden">{{ month.overridden ? text.payChanged : text.payUsual }}</span>
-                                  @if (month.overridden) {
+                                  <span class="pay-tag" [class.on]="monthChanged(month)">{{ monthChanged(month) ? text.payChanged : text.payUsual }}</span>
+                                  @if (monthChanged(month)) {
                                     <button type="button" class="reset" (click)="resetPay(i)"
                                             [attr.aria-label]="fill(text.payReset, { month: name })">
                                       <ion-icon name="close-outline"></ion-icon>
@@ -358,10 +358,22 @@
                                 </label>
                                 @if (month.contributionsMinor > 0) {
                                   <div class="pay-parts">
-                                    <span><small>{{ text.payHealth }}</small><b>{{ money(month.healthMinor) }}</b></span>
-                                    <span><small>{{ text.payPension }}</small><b>{{ money(month.pensionMinor) }}</b></span>
-                                    <span><small>{{ text.paySolidarity }}@if (month.solidarityMinor > 0) { · {{ percent(month.solidarityRateScaled) }} }</small>
-                                      <b [class.mu]="month.solidarityMinor === 0">{{ month.solidarityMinor > 0 ? money(month.solidarityMinor) : text.payNone }}</b></span>
+                                    @for (part of rateParts; track part.key) {
+                                      @let typedRate = rateTyped(month, part.key);
+                                      <span>
+                                        <small>{{ text[part.label] }}</small>
+                                        <label class="rate-in" [class.on]="typedRate">
+                                          <input type="text" inputmode="decimal"
+                                                 [value]="rateText(part.key, i)"
+                                                 [placeholder]="ratePlaceholder(part.key, i)"
+                                                 [attr.aria-label]="fill(text.payRateOf, { part: text[part.label], month: name })"
+                                                 (input)="onRate(part.key, i, typed($event.target, 'percent'))"
+                                                 (blur)="endDraft(part.key + i)">
+                                          <span>%</span>
+                                        </label>
+                                        <b [class.mu]="partMinor(month, part.key) === 0">{{ partMinor(month, part.key) > 0 ? money(partMinor(month, part.key)) : text.payNone }}</b>
+                                      </span>
+                                    }
                                     <span class="total"><small>{{ text.payTotal }}</small><b>{{ money(month.contributionsMinor) }}</b></span>
                                   </div>
                                   <small class="pay-ibc">{{ fill(text.payIbc, { amount: money(month.baseMinor) }) }}</small>

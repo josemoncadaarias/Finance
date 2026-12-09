@@ -33,7 +33,7 @@ import { TransactionsRepository } from '../../core/database/repositories/transac
 import { YieldsRepository } from '../../core/database/repositories/yields.repository';
 import { YieldsReportService } from '../../core/report/yields-report.service';
 import { TaxSimulationsRepository } from '../../core/database/repositories/tax-simulations.repository';
-import { EMPLOYMENT_DEFAULTS, RATE_BANDS, monthsOfPay, simulate } from '../../core/tax/cedula-general';
+import { EMPLOYMENT_DEFAULTS, RATE_BANDS, monthsOfPay, simulate, type MonthOfPay } from '../../core/tax/cedula-general';
 import {
   borrowedFromLater, defaultInputs, fillGaps, parametersFor, useThisYearsParameters, type Sourced,
 } from '../../core/tax/defaults';
@@ -530,7 +530,7 @@ export class TaxPage {
   // ---------------------------------------------------------------------------
 
   /** "Salario de cada mes", folded until tapped. */
-  readonly payOpen = signal(true);
+  readonly payOpen = signal(false);
 
   /** Each month's pay and contributions, as the engine counts them. */
   readonly payMonths = computed(() => monthsOfPay(this.inputs()));
@@ -566,7 +566,74 @@ export class TaxPage {
 
   resetPay(index: number): void {
     this.endDraft(`pay${index}`);
-    this.setPay(index, null);
+    for (const part of this.rateParts) this.endDraft(`${part.key}${index}`);
+    this.inputs.update(inputs => {
+      const cleared = (list?: readonly (number | null)[]) => {
+        const months = Array.from({ length: 12 }, (_, at) => list?.[at] ?? null);
+        months[index] = null;
+        return months;
+      };
+      return {
+        ...inputs,
+        monthlySalaryOverridesMinor: cleared(inputs.monthlySalaryOverridesMinor),
+        monthlyHealthOverridesScaled: cleared(inputs.monthlyHealthOverridesScaled),
+        monthlyPensionOverridesScaled: cleared(inputs.monthlyPensionOverridesScaled),
+        monthlySolidarityOverridesScaled: cleared(inputs.monthlySolidarityOverridesScaled),
+      };
+    });
+    this.schedule();
+  }
+
+  /** The three rates of a month's card, each typed apart or left as the law gives it. */
+  readonly rateParts = [
+    { key: 'health', label: 'payHealth', list: 'monthlyHealthOverridesScaled' },
+    { key: 'pension', label: 'payPension', list: 'monthlyPensionOverridesScaled' },
+    { key: 'solidarity', label: 'paySolidarity', list: 'monthlySolidarityOverridesScaled' },
+  ] as const;
+
+  monthChanged(month: MonthOfPay): boolean {
+    return month.overridden || month.healthTyped || month.pensionTyped || month.solidarityTyped;
+  }
+
+  rateTyped(month: MonthOfPay, key: RatePart): boolean {
+    return key === 'health' ? month.healthTyped : key === 'pension' ? month.pensionTyped : month.solidarityTyped;
+  }
+
+  private rateOf(month: MonthOfPay, key: RatePart): number {
+    return key === 'health' ? month.healthRateScaled
+      : key === 'pension' ? month.pensionRateScaled : month.solidarityRateScaled;
+  }
+
+  partMinor(month: MonthOfPay, key: RatePart): number {
+    return key === 'health' ? month.healthMinor : key === 'pension' ? month.pensionMinor : month.solidarityMinor;
+  }
+
+  /** A rate typed for the month shows its figure; the usual one shows only as the hint. */
+  rateText(key: RatePart, index: number): string {
+    const draft = this.drafts().get(`${key}${index}`);
+    if (draft !== undefined) return draft;
+    const month = this.payMonths()[index];
+    return month && this.rateTyped(month, key) ? this.format(this.rateOf(month, key), 'percent') : '';
+  }
+
+  /** The rate the law and the kind of work give that month. */
+  ratePlaceholder(key: RatePart, index: number): string {
+    const month = this.payMonths()[index];
+    return month ? this.format(this.rateOf(month, key), 'percent') : '';
+  }
+
+  /** Typing a rate makes it that month's own; emptying the box gives back the law's. */
+  onRate(key: RatePart, index: number, raw: string): void {
+    this.draft(`${key}${index}`, raw);
+    const parsed = raw.trim() === '' ? null : this.parse(raw, 'percent');
+    if (parsed === null && raw.trim() !== '') return;
+    const list = this.rateParts.find(part => part.key === key)!.list;
+    this.inputs.update(inputs => {
+      const months = Array.from({ length: 12 }, (_, at) => inputs[list]?.[at] ?? null);
+      months[index] = parsed;
+      return { ...inputs, [list]: months };
+    });
+    this.schedule();
   }
 
   private setPay(index: number, value: number | null): void {
@@ -983,6 +1050,8 @@ export class TaxPage {
     return format === 'count' && whole > 99 ? 99 : whole;
   }
 }
+
+type RatePart = 'health' | 'pension' | 'solidarity';
 
 function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (whole, name: string) =>

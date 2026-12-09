@@ -302,7 +302,7 @@ const TOUR_LIST = {
       { sel: 'app-tax section.card', title: 'tour.tax.4.title', text: 'tour.tax.4.text' },
       { sel: 'app-tax .ui-titlebar .ui-round', title: 'tour.tax.5.title', text: 'tour.tax.5.text' },
       // 2026-12-08: the salary of each month, in Rentas de trabajo.
-      { title: 'tour.tax.6.title', text: 'tour.tax.6.text', since: 4 },
+      { title: 'tour.tax.6.title', text: 'tour.tax.6.text', since: 5 },
     ],
   },
   review: {

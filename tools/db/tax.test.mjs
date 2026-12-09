@@ -750,3 +750,30 @@ test('a month at 0 is a month not worked, whatever the months worked say', () =>
   assert.equal(started.grossLabourMinor, ten.grossLabourMinor);
   assert.equal(started.contributionsMinor, ten.contributionsMinor);
 });
+
+// ---------------------------------------------------------------------------
+// The rates of each month (Jose, 2026-12-09): health, pension and the
+// solidarity fund come with the law's percentage for the kind of work, and a
+// month can take another one typed apart.
+
+test('a rate typed for one month changes only that month', () => {
+  const minimumWageMinor = pesos(1_000_000);
+  const base = sheetInputs({ employment: 'ordinary', minimumWageMinor, monthlySalaryMinor: pesos(10_000_000) });
+  const usual = simulate(base);
+  const typed = simulate({
+    ...base,
+    monthlyHealthOverridesScaled: [null, null, 50_000],
+    monthlyPensionOverridesScaled: [null, null, null, 0],
+    monthlySolidarityOverridesScaled: [null, null, null, null, 0],
+  });
+  const ibc = pesos(10_000_000);
+  // March's health at 5% instead of 4%, April with no pension, May with no solidarity.
+  assert.equal(typed.healthMinor - usual.healthMinor, applyRate(ibc, 10_000));
+  assert.equal(usual.pensionMinor - typed.pensionMinor, applyRate(ibc, 40_000));
+  assert.equal(usual.solidarityMinor - typed.solidarityMinor, applyRate(ibc, 10_000));
+  // The usual month the form describes keeps the law's rates.
+  assert.equal(typed.solidarityRateScaled, usual.solidarityRateScaled);
+  // Emptied again, nothing moves.
+  const back = simulate({ ...base, monthlyHealthOverridesScaled: Array(12).fill(null) });
+  assert.deepEqual(back, usual);
+});
