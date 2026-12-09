@@ -256,7 +256,7 @@ splits it out (2026-12-02, same bullet).
 **The tax simulator takes a different salary per month (2026-12-08)**,
 with each month's contributions worked out on its own pay (#371) and
 shown month by month - salud, pensión, solidaridad - on screen and in the
-spreadsheet - see rule 19,
+spreadsheet (#373) - see rule 19,
 "The salary of each month". Asked for directly by Jose.
 
 **iOS, steps 1 and 2 (2026-11-25)**: the iOS project and a workflow that
