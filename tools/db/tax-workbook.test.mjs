@@ -13,7 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import jsdom from 'jsdom';
 
-import { simulate } from '../../src/app/core/tax/cedula-general.ts';
+import { monthsOfPay, simulate } from '../../src/app/core/tax/cedula-general.ts';
 import { defaultInputs, fillGaps } from '../../src/app/core/tax/defaults.ts';
 import { SPREADSHEET_2026 } from './tax-spreadsheet-2026.mjs';
 import {
@@ -279,6 +279,23 @@ test('a month typed apart in the app exports as its figure, the rest follow the 
   const salary = sheet.inputCells.monthlySalaryMinor.ref;
   const raised = { ...inputs, monthlySalaryMinor: pesos(25_000_000) };
   assertFormulasMatch(sheet, simulate(raised), new Map([[salary, 25_000_000]]), 'salary raised in Excel');
+});
+
+test('beside each month, its health, pension and solidarity, as the app works them out', () => {
+  // June far above the rest reaches a higher solidarity step than the usual month.
+  const inputs = { ...jose(), monthlySalaryOverridesMinor: [pesos(0), null, null, null, null, pesos(40_000_000)] };
+  const sheet = taxSheet(inputs, TODAY);
+  const { value } = evaluatorFor(sheet.spec);
+  const months = monthsOfPay(inputs);
+  const { health, pension, solidarity } = sheet.contributionMonthCells;
+  assert.equal(health.length, 12);
+  months.forEach((month, at) => {
+    assert.ok(Math.abs(value(health[at]) - month.healthMinor / 100) < 0.005, `health of month ${at + 1}`);
+    assert.ok(Math.abs(value(pension[at]) - month.pensionMinor / 100) < 0.005, `pension of month ${at + 1}`);
+    assert.ok(Math.abs(value(solidarity[at]) - month.solidarityMinor / 100) < 0.005, `solidarity of month ${at + 1}`);
+  });
+  assert.ok(months[5].solidarityMinor > months[1].solidarityMinor);
+  assertFormulasMatch(sheet, simulate(inputs), new Map(), 'months apart, each with its contributions');
 });
 
 test('only the boxes a person types into are left unlocked', () => {
