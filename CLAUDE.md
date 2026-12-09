@@ -256,7 +256,8 @@ splits it out (2026-12-02, same bullet).
 **The tax simulator takes a different salary per month (2026-12-08)**,
 with each month's contributions worked out on its own pay (#371) and
 shown month by month - salud, pensión, solidaridad - on screen and in the
-spreadsheet (#373) - see rule 19,
+spreadsheet (#373), as one card per month with its salary editable in
+it (2026-12-09) - see rule 19,
 "The salary of each month". Asked for directly by Jose.
 
 **iOS, steps 1 and 2 (2026-11-25)**: the iOS project and a workflow that
@@ -2738,15 +2739,22 @@ Pro's App Store products in RevenueCat.
      `tax-workbook.test.mjs` (two live-formula cases with months typed
      apart). Tax tour step `since: 2`. Checked in a browser; not on the phone.
      **Each month's health, pension and solidarity are shown** (Jose, the
-     same day: "ese es realmente el que más importa"): under the twelve
-     boxes, always in view, "Aportes de cada mes" - Salud, Pensión,
-     Solidaridad (with its step) and Total per month, "—" for a month not
-     worked, a month typed apart in gold, and the year's total, which is
-     casillas' own figures (`monthsOfPay`, never a second arithmetic); each
-     box says its IBC. The spreadsheet carries them in F to I beside each
-     month (live formulas on its IBC), and the year's health, pension and
-     solidarity are the SUM of those columns. Test in `tax-workbook.test.mjs`
-     (each month's cells against `monthsOfPay`). Tour step `since: 3`.
+     same day: "ese es realmente el que más importa"), and on 2026-12-09,
+     after a first version as a five-column table ("se ve horrible, super
+     pegado todo" and it could not be edited), as ONE list of twelve month
+     cards, open by default (`payOpen`): each card is the month, a tag
+     "Igual al salario mensual" / "Distinto" (gold, with an X back to the
+     usual one), "Salario bruto del mes" as a box to type into right there,
+     then Salud, Pensión, Solidaridad (with its step, "No aplica" under 4
+     SMMLV) and Total two by two, and its IBC; a month not worked says so.
+     Last, a "Total del año" card, which is casillas' own figures
+     (`monthsOfPay`, never a second arithmetic). The contributions are
+     worked out, not typed: only the salary of a month is edited. The
+     spreadsheet carries them in F to I beside each month (live formulas on
+     its IBC), and the year's health, pension and solidarity are the SUM of
+     those columns. Test in `tax-workbook.test.mjs` (each month's cells
+     against `monthsOfPay`). Tour step `since: 4`. Checked in a browser at
+     393 px; not on the phone.
    - **Dependents, two deductions** (Jose, 2026-09-25): the 10% of art. 387
      (inside the 40% cap) and 72 UVT each up to four of art. 336 (outside
      it). **The 10% needs at least one dependent** - the engine took it with

@@ -530,7 +530,7 @@ export class TaxPage {
   // ---------------------------------------------------------------------------
 
   /** "Salario de cada mes", folded until tapped. */
-  readonly payOpen = signal(false);
+  readonly payOpen = signal(true);
 
   /** Each month's pay and contributions, as the engine counts them. */
   readonly payMonths = computed(() => monthsOfPay(this.inputs()));

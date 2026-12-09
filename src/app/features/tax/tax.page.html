@@ -330,64 +330,57 @@
                             <span class="ui-info" role="button" (click)="info.set(text.payWhy)"
                                   [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span>
                           </p>
-                          <div class="months">
+                          <div class="pay-list">
                             @for (name of months; track name; let i = $index) {
                               @let month = payMonths()[i];
-                              <label class="month pay" [class.usual]="!month.overridden">
-                                <span class="top">
-                                  <span>{{ name }}</span>
+                              <div class="pay-card" [class.changed]="month.overridden">
+                                <div class="pay-top">
+                                  <b class="pay-name">{{ name }}</b>
+                                  <span class="pay-tag" [class.on]="month.overridden">{{ month.overridden ? text.payChanged : text.payUsual }}</span>
                                   @if (month.overridden) {
-                                    <button type="button" class="reset" (click)="$event.preventDefault(); resetPay(i)"
+                                    <button type="button" class="reset" (click)="resetPay(i)"
                                             [attr.aria-label]="fill(text.payReset, { month: name })">
                                       <ion-icon name="close-outline"></ion-icon>
                                     </button>
                                   }
-                                </span>
-                                <input type="text" inputmode="decimal"
-                                       [value]="payText(i)"
-                                       [placeholder]="payPlaceholder(i)"
-                                       (input)="onPay(i, typed($event.target, 'money'))"
-                                       (blur)="endDraft('pay' + i)">
-                                <small>{{ month.overridden ? text.payChanged : text.payUsual }}</small>
-                                <small>{{ fill(text.payIbc, { amount: money(month.baseMinor) }) }}</small>
-                              </label>
+                                </div>
+                                <label class="pay-field">
+                                  <small>{{ text.paySalary }}</small>
+                                  <span class="pay-input">
+                                    <span class="cur">$</span>
+                                    <input type="text" inputmode="decimal"
+                                           [value]="payText(i)"
+                                           [placeholder]="payPlaceholder(i)"
+                                           (input)="onPay(i, typed($event.target, 'money'))"
+                                           (blur)="endDraft('pay' + i)">
+                                    <ion-icon name="create-outline"></ion-icon>
+                                  </span>
+                                </label>
+                                @if (month.contributionsMinor > 0) {
+                                  <div class="pay-parts">
+                                    <span><small>{{ text.payHealth }}</small><b>{{ money(month.healthMinor) }}</b></span>
+                                    <span><small>{{ text.payPension }}</small><b>{{ money(month.pensionMinor) }}</b></span>
+                                    <span><small>{{ text.paySolidarity }}@if (month.solidarityMinor > 0) { · {{ percent(month.solidarityRateScaled) }} }</small>
+                                      <b [class.mu]="month.solidarityMinor === 0">{{ month.solidarityMinor > 0 ? money(month.solidarityMinor) : text.payNone }}</b></span>
+                                    <span class="total"><small>{{ text.payTotal }}</small><b>{{ money(month.contributionsMinor) }}</b></span>
+                                  </div>
+                                  <small class="pay-ibc">{{ fill(text.payIbc, { amount: money(month.baseMinor) }) }}</small>
+                                } @else {
+                                  <small class="pay-ibc">{{ text.payNotWorked }}</small>
+                                }
+                              </div>
                             }
+                            <div class="pay-card year">
+                              <div class="pay-top"><b class="pay-name">{{ text.payYear }}</b></div>
+                              <div class="pay-parts">
+                                <span><small>{{ text.payHealth }}</small><b>{{ money(result().healthMinor) }}</b></span>
+                                <span><small>{{ text.payPension }}</small><b>{{ money(result().pensionMinor) }}</b></span>
+                                <span><small>{{ text.paySolidarity }}</small><b>{{ money(result().solidarityMinor) }}</b></span>
+                                <span class="total"><small>{{ text.payTotal }}</small><b>{{ money(result().contributionsMinor) }}</b></span>
+                              </div>
+                            </div>
                           </div>
                         }
-                        <!-- What each month pays to health, pension and the
-                             solidarity fund: always in view, it is what moves. -->
-                        <div class="contrib">
-                          <p class="contrib-title">{{ text.payTable }}
-                            <span class="ui-info" role="button" (click)="info.set(text.payTableHint)"
-                                  [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span>
-                          </p>
-                          <div class="contrib-grid">
-                            <span class="h">{{ text.payMonth }}</span>
-                            <span class="h n">{{ text.payHealth }}</span>
-                            <span class="h n">{{ text.payPension }}</span>
-                            <span class="h n">{{ text.paySolidarity }}</span>
-                            <span class="h n">{{ text.payTotal }}</span>
-                            @for (name of months; track name; let i = $index) {
-                              @let month = payMonths()[i];
-                              <span class="m" [class.changed]="month.overridden">{{ name.slice(0, 3) }}</span>
-                              @if (month.contributionsMinor > 0) {
-                                <span class="n">{{ plain(month.healthMinor) }}</span>
-                                <span class="n">{{ plain(month.pensionMinor) }}</span>
-                                <span class="n">{{ month.solidarityMinor > 0 ? plain(month.solidarityMinor) : '—' }}
-                                  @if (month.solidarityMinor > 0) { <small>{{ percent(month.solidarityRateScaled) }}</small> }
-                                </span>
-                                <span class="n b">{{ plain(month.contributionsMinor) }}</span>
-                              } @else {
-                                <span class="n mu">—</span><span class="n mu">—</span><span class="n mu">—</span><span class="n mu">—</span>
-                              }
-                            }
-                            <span class="m b year">{{ text.payYear }}</span>
-                            <span class="n b year">{{ plain(result().healthMinor) }}</span>
-                            <span class="n b year">{{ plain(result().pensionMinor) }}</span>
-                            <span class="n b year">{{ plain(result().solidarityMinor) }}</span>
-                            <span class="n b year">{{ plain(result().contributionsMinor) }}</span>
-                          </div>
-                        </div>
                       </div>
                     }
 
