@@ -6,6 +6,7 @@
  * A goal reached is marked the first time it is seen reached, and stays so.
  */
 
+import { SharedRead } from '../perf/shared-read';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import { DatabaseService } from '../database/database.service';
@@ -69,8 +70,22 @@ export class GoalsService {
     effect(() => {
       this.database.dataVersion();
       if (this.database.status() !== 'ready') return;
-      void untracked(() => this.load());
+      void untracked(() => this.fresh());
     });
+  }
+
+  /** One reading shared by everybody asking about the same data at once. */
+  private readonly shared = new SharedRead<void>();
+
+  /**
+   * The goals read for the data as it is now: the reading already made for
+   * it when there is one (the data's change counter and the day the same,
+   * a few seconds old at most), a new one otherwise. The service itself and
+   * the assistant's picture both asked on every change, each reading again.
+   */
+  fresh(): Promise<void> {
+    const key = `${untracked(this.database.dataVersion)}|${isoDay(new Date())}`;
+    return this.shared.get(key, () => this.load());
   }
 
   private get repo(): GoalsRepository {

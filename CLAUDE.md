@@ -253,6 +253,10 @@ movement of its own, tied to it - see "The 4x1000" under "How to work".
 Not seen on the phone. A receipt's photo that shows the 4x1000 apart
 splits it out (2026-12-02, same bullet).
 
+**A lighter app (2026-12-10)**: the first file 32 % smaller and a third
+fewer database queries on opening and on every save - see "A lighter app,
+measured first" under "How to work". Backup branch `app-before-performance`.
+
 **The tax simulator takes a different salary per month (2026-12-08)**,
 with each month's contributions worked out on its own pay (#371) and
 shown month by month - salud, pensión, solidaridad - on screen and in the
@@ -325,7 +329,8 @@ next run's) and keep this table up to date:
 | 1.0.1222 | `0bc7430` (2026-12-09) | #375, #376 (one card per month, salary editable in it) |
 | 1.0.1223 | `a4ac9c4` (2026-12-09) | #377 (each month's % shown and editable, folded by default) |
 | 1.0.1224 | `d20ca6e` (2026-12-09) | #378, #379 (the inflationary estimate follows the IPC; IPC and DTF fetched by the phone) |
-| next (1.0.1225 or later) | `main` from `b00af7b` | #380 (an account refilled from other accounts spends from what it holds) |
+| 1.0.1225 | `85b2e48` (2026-12-10) | #380, #381 (an account refilled from other accounts spends from what it holds) |
+| next (1.0.1226 or later) | `main` after `85b2e48` | A lighter app: first file 32 % smaller, fewer queries (backup branch `app-before-performance`) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -833,6 +838,42 @@ could not prove.
   `ion-datetime` of the app gains (the movement form's too) and every
   formatting of the app's own. `intl-cache.test.mjs` holds every answer to
   the engine's own, refusals included. Not yet felt on the phone.
+- **A lighter app, measured first** (Jose, 2026-12-10, after Lukas went
+  native: "dejar la app lo más liviana posible"; backup of `main` before it on
+  branch **`app-before-performance`** - run "Store bundle" on it to go back).
+  Measured in a browser on the sample data, CPU 4x slower: the first file was
+  3.49 MB, opening made 554 database queries and one save 332 (each crosses
+  the native bridge on the phone). What changed:
+  - **Only the icons the app names** (`core/icons/used-icons.generated.ts`,
+    ~370 of Ionicons' ~1,300, written by `tools/icons/build-used-icons.mjs`;
+    `used-icons.test.mjs` fails when a new icon name is written and the list
+    not generated again). **Never `import * as ... from 'ionicons/icons'`
+    again**: it puts all ~800 KB back. Every icon a picker ever offered, in
+    the catalogs' whole history, is in the list (checked that day).
+  - **English is its own chunk** (`translations-en.ts`, `translations-*.en.ts`;
+    Spanish stays in `translations*.ts`), read before start when it is the
+    stored language (`loadStoredLanguage` in `main.ts`) or when chosen
+    (`I18nService.set`). A new word goes in both files of its group.
+  - **The migrations' SQL is read only when needed** (`isUpToDate` with
+    `LATEST_MIGRATION`, `latest-version.generated.ts`, written by
+    `build-migrations.mjs`).
+  - **Screens are read ahead 6 s after opening** (`IdlePreloading`), not all
+    at once.
+  - **One reading shared**: `SharedRead` (`core/perf/shared-read.ts`) - the
+    assistant's `picture()` and `GoalsService.fresh()` are read once per data
+    change and day, reused for 5 s at most by whoever asks at the same time
+    ("Puedes gastar hoy", the widget, the goals). Goals' places, cards'
+    movements and account balances are read in one query for all accounts
+    (`balancesOn`, `movementsOfCards`, `holdsOn` through the plural
+    `heldByProducts`/`landedByProducts`). Checked identical to the old way on
+    the sample data: 124 goal balances on four days, 18 card statements.
+  - Result: first file 2.36 MB (-32 %), memory at opening 15 MB instead of
+    23, queries at opening 317 (was 554), after one save 200 (was 332).
+    Timings in the browser were too noisy to claim; not seen on the phone.
+    The audits were not run (no report arithmetic changed).
+  - **Next, not done**: the goals' three days in one pass, Inicio reading its
+    period five times per change, loans read twice per change; then measure on
+    the phone.
 - **"Hoy" and "Ayer" follow the clock with the app left open** (#369; Jose,
   2026-12-04, a screenshot on Friday 4: Inicio said "Hoy · jueves 3" and
   "Ayer · miércoles 2"). Inicio, an account's detail and the period sheet

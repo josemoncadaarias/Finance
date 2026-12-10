@@ -11,7 +11,7 @@ import type { SqlDriver } from '../database/sql-driver';
 import type { IsoDate } from '../database/types';
 import { AccountsRepository } from '../database/repositories/accounts.repository';
 import { RatesRepository, convertAt, type Rate } from '../database/repositories/rates.repository';
-import { YieldsRepository } from '../database/repositories/yields.repository';
+import { YieldsRepository, type YieldProduct } from '../database/repositories/yields.repository';
 import { TaxParametersRepository } from '../database/repositories/tax-parameters.repository';
 import { AccrualEngine } from '../yields/accrual';
 import type { SpendRow } from '../limits/limits';
@@ -137,17 +137,27 @@ export class GoalsRepository {
     const withProducts = [...new Set(places.filter(p => p.productId !== null).map(p => p.accountId))];
     const yields = new YieldsRepository(this.db);
     const engine = new AccrualEngine(this.db, yields, new TaxParametersRepository(this.db));
-    for (const accountId of withProducts) {
-      const products = await yields.products(accountId);
-      const held = await engine.heldByProduct(accountId, day, products);
-      const landed = await yields.landedByProduct(accountId, day, products);
-      for (const product of products) {
-        out.set(placeKey(accountId, product.id), (held.get(product.id) ?? 0) + (landed.total.get(product.id) ?? 0));
+    // Every account at once: a few queries in all, never a few per account
+    // (each crosses the native bridge on a phone).
+    if (withProducts.length > 0) {
+      const wanted = new Set(withProducts);
+      const productsOf = new Map<number, YieldProduct[]>(withProducts.map(id => [id, []]));
+      for (const product of await yields.allProducts()) {
+        if (wanted.has(product.account_id)) productsOf.get(product.account_id)!.push(product);
+      }
+      const [held, landed] = await Promise.all([
+        engine.heldByProducts(day, productsOf), yields.landedByProducts(day, productsOf),
+      ]);
+      for (const [accountId, products] of productsOf) {
+        for (const product of products) {
+          out.set(placeKey(accountId, product.id),
+            (held.get(accountId)?.get(product.id) ?? 0) + (landed.get(accountId)?.total.get(product.id) ?? 0));
+        }
       }
     }
-    for (const place of places) {
-      if (place.productId === null) out.set(placeKey(place.accountId, null), await accounts.balanceOn(place.accountId, day));
-    }
+    const whole = places.filter(place => place.productId === null).map(place => place.accountId);
+    const balances = await accounts.balancesOn(whole, day);
+    for (const accountId of whole) out.set(placeKey(accountId, null), balances.get(accountId) ?? 0);
     return out;
   }
 
