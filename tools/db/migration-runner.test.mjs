@@ -114,3 +114,19 @@ test('the generated statements match the .sql files on disk', async () => {
   const { buildSource } = await import('./build-migrations.mjs');
   assert.ok(buildSource().includes("name: 'initial_schema'"));
 });
+
+// The app skips reading the migrations' SQL at start when nothing is to run
+// (performance, 2026-12-10). It must agree with the migrations themselves.
+test('the newest version the app knows without the SQL is the migrations\' own', async () => {
+  const { LATEST_MIGRATION } = await import('../../src/app/core/database/migrations/latest-version.generated.ts');
+  assert.equal(LATEST_MIGRATION, targetVersion(MIGRATION_SOURCES));
+});
+
+test('a database is up to date only once migrated to the newest version', async () => {
+  const { isUpToDate } = await import('../../src/app/core/database/migrations/migration-runner.ts');
+  const { LATEST_MIGRATION } = await import('../../src/app/core/database/migrations/latest-version.generated.ts');
+  const driver = new NodeSqlDriver();
+  assert.equal(await isUpToDate(driver, LATEST_MIGRATION), false);
+  await migrate(driver, MIGRATION_SOURCES);
+  assert.equal(await isUpToDate(driver, LATEST_MIGRATION), true);
+});

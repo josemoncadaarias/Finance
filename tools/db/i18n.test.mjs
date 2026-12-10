@@ -9,7 +9,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { SPANISH, ENGLISH, LANGUAGES, DICTIONARIES } from '../../src/app/core/i18n/translations.ts';
+import { SPANISH, LANGUAGES } from '../../src/app/core/i18n/translations.ts';
+import { ENGLISH } from '../../src/app/core/i18n/translations-en.ts';
+
+const DICTIONARIES = { es: SPANISH, en: ENGLISH };
 
 test('both languages say exactly the same things', () => {
   const spanish = Object.keys(SPANISH).sort();

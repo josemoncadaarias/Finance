@@ -126,6 +126,20 @@ export async function migrate(
  * Checked on every start, and cheap when there is nothing to do: one read per
  * repair. Runs before the pending migrations and again after them.
  */
+/**
+ * True when a database needs nothing from the migrations: at the newest
+ * version, and every repair already in place. Then the app does not even read
+ * the migrations' SQL at start (it is ~210 KB of the first file otherwise).
+ */
+export async function isUpToDate(driver: SqlDriver, latest: number): Promise<boolean> {
+  const version = await currentVersion(driver);
+  if (version !== latest) return false;
+  for (const repair of REPAIRS) {
+    if (repair.version <= version && !(await repair.applied(driver))) return false;
+  }
+  return true;
+}
+
 async function runRepairs(driver: SqlDriver, sources: readonly MigrationSource[]): Promise<void> {
   const version = await currentVersion(driver);
   for (const repair of REPAIRS) {

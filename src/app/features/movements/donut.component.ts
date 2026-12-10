@@ -12,8 +12,6 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonIcon } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import * as allIcons from 'ionicons/icons';
 
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import type { Slice } from './group-movements';
@@ -239,7 +237,6 @@ export class DonutComponent {
     // come from the user's data, so which icons are needed is not known until
     // runtime - registering the set the app can assign is the honest answer,
     // and tree-shaking still drops the rest of the library from the bundle.
-    addIcons(allIcons as unknown as Record<string, string>);
   }
 
   readonly slices = input.required<Slice[]>();

@@ -23,8 +23,6 @@ import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { DEVICE } from '../../core/device/device';
 import { Keyboard } from '@capacitor/keyboard';
 import { IonIcon, IonDatetime, IonModal, IonSpinner } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import * as allIcons from 'ionicons/icons';
 
 import { DatabaseService } from '../../core/database/database.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -890,7 +888,6 @@ export class EntryComponent implements OnInit, OnDestroy {
     setTimeout(() => {
       if (!this.request().editing && !this.request().editingEntry && !this.loanEntry()) this.tour.offer('entry');
     }, 900);
-    addIcons(allIcons as unknown as Record<string, string>);
   }
 
   // ---------------------------------------------------------------------------

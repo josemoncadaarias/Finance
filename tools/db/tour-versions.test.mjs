@@ -31,7 +31,8 @@ test('what a device saw before versions existed counts as version 1', () => {
 
 test('every step a tour names has its words in both languages', () => {
   const service = readFileSync(new URL('../../src/app/core/tour/tour.service.ts', import.meta.url), 'utf8');
-  const words = readFileSync(new URL('../../src/app/core/i18n/translations-ui.ts', import.meta.url), 'utf8');
+  const words = ['translations-ui.ts', 'translations-ui.en.ts']
+    .map(file => readFileSync(new URL(`../../src/app/core/i18n/${file}`, import.meta.url), 'utf8')).join('\n');
   for (const [, key] of service.matchAll(/'(tour\.[a-z0-9.]+)'/gi)) {
     assert.equal(words.split(`'${key}':`).length - 1, 2, `${key} in Spanish and English`);
   }
