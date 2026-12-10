@@ -865,7 +865,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1348 on 2026-12-09, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1349 on 2026-12-10, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -7204,6 +7204,18 @@ with testers runs; the paywall is finished after them.
   free places in proportion to what each holds. On his backup each of those
   accounts keeps about 37 % of its balance, and what all accounts keep adds
   up to the "Todas las cuentas" figure (88,218,095).
+- **An account refilled from the person's other accounts is spent from what
+  it holds, even with a little income** (Jose, 2026-12-10, a screenshot:
+  Leidy Plata held over 2 million and said "$ 0,00" a day - "Gastaste de más"
+  against a month's average of 1.8 million, every refill of December read as
+  money already gone). It had been taken for a salary account because a few
+  thousand pesos of income came in. Now `accountRoom` uses the salary way only
+  when income is at least what the account receives from the person's other
+  accounts (`incomeMinor >= receivedMinor`); otherwise what it holds, less
+  goals and its usual payments. The sheet's note says "le llega sobre todo
+  dinero de tus otras cuentas". Test in `account-room.test.mjs` (invented).
+  Not checked on his backup: that "Mercado OR" (1,149,298.87) is really a
+  payment still to come this month from that account.
 - **"Puedes gastar hoy" comes from what comes in, not from what is held**
   (Jose, 2026-10-31, mockups `51a`-`51g`, approved: "construyelo así por el
   momento"; the old figure told him 230 million were free to spend in a

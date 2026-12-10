@@ -27,10 +27,11 @@ test('a salary account: what comes in, less savings, what left and what is to pa
 });
 
 test('the savings share is taken from income only, never from transfers received', () => {
-  const r = accountRoom({ kind: 'money', months: months(1_000_000, 4_000_000, 0), savePct: 20,
+  const r = accountRoom({ kind: 'money', months: months(4_000_000, 1_000_000, 0), savePct: 20,
     thisMonth: { outMinor: 0, sentMinor: 0 }, payments: [], holdsMinor: P(50_000_000), keptMinor: 0, today });
-  assert.equal(r.saveMinor, P(200_000));
-  assert.equal(r.leftMinor, P(4_800_000));
+  assert.equal(r.mode, 'income');
+  assert.equal(r.saveMinor, P(800_000));
+  assert.equal(r.leftMinor, P(4_200_000));
 });
 
 test('never more than it holds free today', () => {
@@ -49,6 +50,18 @@ test('an account fed only by transfers is spent from what it holds, less its goa
   assert.equal(r.mode, 'balance');
   assert.equal(r.leftMinor, P(1_016_000));
   assert.equal(r.saveMinor, 0);
+});
+
+test('an account refilled from other accounts, with a little income, is spent from what it holds', () => {
+  // Interest of ~9 mil a month beside ~1,8 millones of refills; this month
+  // already spent more than a month's average, refilled again and holds 2,3 M.
+  const r = accountRoom({ kind: 'money', months: months(9_000, 1_786_000, 1_500_000), savePct: 20,
+    thisMonth: { outMinor: P(1_892_000), sentMinor: 0 },
+    payments: [{ kind: 'fixed', name: 'Mercado', amountMinor: P(1_149_000), dueOn: null }],
+    holdsMinor: P(2_300_000), keptMinor: 0, today: '2026-12-10' });
+  assert.equal(r.mode, 'balance');
+  assert.equal(r.leftMinor, P(1_151_000));
+  assert.ok(r.perDayMinor > 0);
 });
 
 test('a goal never keeps more than the account holds', () => {
