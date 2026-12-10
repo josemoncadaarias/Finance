@@ -14,8 +14,8 @@ import { applyCategoryIcons } from './category-icons';
 import { addMissingStarters, seedStarterCategories } from './starter-categories';
 import { I18nService } from '../i18n/i18n.service';
 import type { SqlDriver } from './sql-driver';
-import { migrate, targetVersion, type MigrationResult } from './migrations/migration-runner';
-import { MIGRATION_SOURCES } from './migrations/statements.generated';
+import { isUpToDate, migrate, type MigrationResult } from './migrations/migration-runner';
+import { LATEST_MIGRATION } from './migrations/latest-version.generated';
 import { eraseEverything } from './export/restore-backup';
 
 export type DatabaseStatus = 'closed' | 'opening' | 'ready' | 'failed';
@@ -86,7 +86,7 @@ export class DatabaseService {
 
   /** Schema version this build expects. Useful in a diagnostics screen. */
   get expectedVersion(): number {
-    return targetVersion(MIGRATION_SOURCES);
+    return LATEST_MIGRATION;
   }
 
   /**
@@ -96,7 +96,7 @@ export class DatabaseService {
    */
   async eraseAll(): Promise<void> {
     const db = this.driver;
-    await eraseEverything(db, MIGRATION_SOURCES);
+    await eraseEverything(db, await migrationSources());
     await applyCategoryIcons(db);
     await seedStarterCategories(db, this.i18n.language());
     await addMissingStarters(db, this.i18n.language());
@@ -124,7 +124,11 @@ export class DatabaseService {
     await prepareWebSqlite();
 
     const driver = await CapacitorSqlDriver.open();
-    const result = await migrate(driver, MIGRATION_SOURCES);
+    // The migrations' SQL is read only when there is something to run: on
+    // almost every opening there is not, and it stays out of the first file.
+    const result = await isUpToDate(driver, LATEST_MIGRATION)
+      ? { from: LATEST_MIGRATION, to: LATEST_MIGRATION, applied: [] }
+      : await migrate(driver, await migrationSources());
     this.lastMigration.set(result);
 
     await applyCategoryIcons(driver);
@@ -138,4 +142,9 @@ export class DatabaseService {
 
     return driver;
   }
+}
+
+/** Every migration's SQL, in a chunk of its own read only when needed. */
+async function migrationSources() {
+  return (await import('./migrations/statements.generated')).MIGRATION_SOURCES;
 }

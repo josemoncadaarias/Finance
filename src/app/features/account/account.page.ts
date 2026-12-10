@@ -18,8 +18,6 @@ import { AskButtonComponent } from '../../shared/ui/ask-button.component';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { IonContent, IonSpinner, IonIcon, IonModal } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import * as allIcons from 'ionicons/icons';
 
 import { DatabaseService } from '../../core/database/database.service';
 import { GoogleAccountService } from '../../core/cloud/google-account.service';
@@ -118,7 +116,6 @@ export class AccountPage {
   readonly signedIn = computed(() => this.google.user() !== null);
 
   constructor() {
-    addIcons(allIcons as unknown as Record<string, string>);
   }
 
   async ionViewWillEnter(): Promise<void> {

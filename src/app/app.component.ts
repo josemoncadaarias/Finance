@@ -10,7 +10,7 @@ import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { PrivacyService } from './core/ui/privacy.service';
 import { DRAWN_ICONS } from './core/icons/drawn-icons';
-import * as allIcons from 'ionicons/icons';
+import { USED_ICONS } from './core/icons/used-icons.generated';
 import { ThemeService } from './core/theme/theme.service';
 import { AccentService } from './core/theme/accent.service';
 import { DatabaseService } from './core/database/database.service';
@@ -141,8 +141,12 @@ export class AppComponent {
 
   constructor() {
     this.marquee.start();
-    // Every icon, once, for the whole app: see the note above the class.
-    addIcons(allIcons as unknown as Record<string, string>);
+    // Every icon the app's code names, once, for the whole app.
+    // Only those (tools/icons/build-used-icons.mjs): the whole
+    // set was ~800 KB of the first file the phone reads. Every icon a picker
+    // ever offered, in the whole history of the catalogs, is among them
+    // (checked 2026-12-10), so no database holds a name left out.
+    addIcons(USED_ICONS);
     // The ones drawn here, because Ionicons has none like them.
     addIcons(DRAWN_ICONS);
 

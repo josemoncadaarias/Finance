@@ -17,8 +17,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonContent, IonRefresher, IonRefresherContent, IonSpinner, IonIcon, IonModal,
 } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import * as allIcons from 'ionicons/icons';
 
 import { DatabaseService } from '../../core/database/database.service';
 import { LayoutService } from '../../core/ui/layout.service';
@@ -246,7 +244,6 @@ export class AccountsPage {
   }
 
   constructor() {
-    addIcons(allIcons as unknown as Record<string, string>);
 
     // "Es de una cuenta nueva", chosen after reading a statement from the
     // "+": the new-account form opens filled in from it (2h).

@@ -19,8 +19,6 @@ import { Router } from '@angular/router';
 import { DEVICE } from '../../core/device/device';
 import { Keyboard } from '@capacitor/keyboard';
 import { IonContent, IonHeader, IonIcon, IonModal, IonSpinner } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import * as allIcons from 'ionicons/icons';
 
 import { DatabaseService } from '../../core/database/database.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -478,7 +476,6 @@ export class MovementsPage {
     // are needed is not known until runtime. Ionicons draws nothing for a name
     // it was never given - which is exactly why the two main buttons rendered
     // as empty circles.
-    addIcons(allIcons as unknown as Record<string, string>);
 
     // The images accounts wear. Loaded here rather than left to whichever
     // screen happens to have loaded them already: an account with a bank logo

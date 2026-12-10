@@ -16,8 +16,6 @@ import { PaywallService } from '../../core/paywall/paywall.service';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { IonContent, IonIcon, IonSpinner, IonModal } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import * as allIcons from 'ionicons/icons';
 
 import { DatabaseService } from '../../core/database/database.service';
 import {
@@ -122,7 +120,6 @@ export class CategoriesPage {
   readonly archivedCount = computed(() => this.archived().length);
 
   constructor() {
-    addIcons(allIcons as unknown as Record<string, string>);
 
     // `?new=1` (from the assistant's guide): "¿En cuál lista?" at once.
     const route = inject(ActivatedRoute);
