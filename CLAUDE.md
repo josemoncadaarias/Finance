@@ -253,7 +253,7 @@ movement of its own, tied to it - see "The 4x1000" under "How to work".
 Not seen on the phone. A receipt's photo that shows the 4x1000 apart
 splits it out (2026-12-02, same bullet).
 
-**A lighter app (2026-12-10)**: the first file 32 % smaller and a third
+**A lighter app (2026-12-10, #382)**: the first file 32 % smaller and a third
 fewer database queries on opening and on every save - see "A lighter app,
 measured first" under "How to work". Backup branch `app-before-performance`.
 
@@ -330,7 +330,7 @@ next run's) and keep this table up to date:
 | 1.0.1223 | `a4ac9c4` (2026-12-09) | #377 (each month's % shown and editable, folded by default) |
 | 1.0.1224 | `d20ca6e` (2026-12-09) | #378, #379 (the inflationary estimate follows the IPC; IPC and DTF fetched by the phone) |
 | 1.0.1225 | `85b2e48` (2026-12-10) | #380, #381 (an account refilled from other accounts spends from what it holds) |
-| next (1.0.1226 or later) | `main` after `85b2e48` | A lighter app: first file 32 % smaller, fewer queries (backup branch `app-before-performance`) |
+| next (1.0.1226 or later) | `45eabba` (2026-12-10) | #382 (a lighter app: first file 32 % smaller, fewer queries; backup branch `app-before-performance`) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -838,7 +838,7 @@ could not prove.
   `ion-datetime` of the app gains (the movement form's too) and every
   formatting of the app's own. `intl-cache.test.mjs` holds every answer to
   the engine's own, refusals included. Not yet felt on the phone.
-- **A lighter app, measured first** (Jose, 2026-12-10, after Lukas went
+- **A lighter app, measured first** (#382; Jose, 2026-12-10, after Lukas went
   native: "dejar la app lo más liviana posible"; backup of `main` before it on
   branch **`app-before-performance`** - run "Store bundle" on it to go back).
   Measured in a browser on the sample data, CPU 4x slower: the first file was
