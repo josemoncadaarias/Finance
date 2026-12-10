@@ -322,7 +322,10 @@ next run's) and keep this table up to date:
 | 1.0.1219 | `ee04049` (2026-12-04) | #369, #370 ("Hoy" follows the clock) |
 | 1.0.1220 | `ffe8929` (2026-12-08) | #371, #372 (a salary per month in the tax simulator) |
 | 1.0.1221 | `083250c` (2026-12-09) | #373, #374 (each month's contributions as a TABLE) |
-| next (1.0.1222 or later) | `main` from `4582a8d` | #375 (one card per month, salary editable in it), #377 (each month's % shown and editable, folded by default), #378 (the inflationary estimate follows the IPC to November), #379 (the IPC and the DTF fetched by the phone itself) |
+| 1.0.1222 | `0bc7430` (2026-12-09) | #375, #376 (one card per month, salary editable in it) |
+| 1.0.1223 | `a4ac9c4` (2026-12-09) | #377 (each month's % shown and editable, folded by default) |
+| 1.0.1224 | `d20ca6e` (2026-12-09) | #378, #379 (the inflationary estimate follows the IPC; IPC and DTF fetched by the phone) |
+| next (1.0.1225 or later) | `main` from `b00af7b` | #380 (an account refilled from other accounts spends from what it holds) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
