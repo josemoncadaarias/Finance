@@ -667,6 +667,12 @@
 }
 @keyframes cap-pulse { 50% { transform: scale(1.18); } }
 @media (prefers-reduced-motion: reduce) { .cap-warning.red ion-icon { animation: none; } }
+/* "Pasar al saldo" within what is waiting: a quiet line, red only past it. */
+.cap-warning.calm {
+  border-color: var(--app-border);
+  background: var(--app-s2);
+  ion-icon { color: var(--app-pr); }
+}
 
 /* The product would go below zero: one quiet line to cover it from another (50a-50g). */
 .cover-line {
