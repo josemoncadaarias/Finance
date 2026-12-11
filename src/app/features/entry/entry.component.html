@@ -147,6 +147,13 @@
             }
           </div>
         }
+        <!-- "Pasar al saldo": what interest is waiting, and never more than it (Jose, 2026-12-11). -->
+        @if (cashInLine(); as line) {
+          <div class="cap-warning cash-in" [class.red]="line.over" [class.calm]="!line.over" role="status">
+            <ion-icon [name]="line.over ? 'alert-circle' : 'information-circle-outline'"></ion-icon>
+            <span>{{ line.text }}</span>
+          </div>
+        }
         <!-- A habit's last different amounts, one tap each (mockup 42c). -->
         @if (lastAmounts().length > 0) {
           <div class="last-amounts">

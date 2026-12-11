@@ -46,7 +46,7 @@ import { deriveRateScaled, formatMoney } from '../../core/database/money';
 import { AmountBuffer } from './amount-buffer';
 import { cardStatement } from '../../core/cards/statement';
 import { bankFigures, cardMovements } from '../../core/cards/card-data';
-import { holdingsOf, whatItHolds } from '../../core/yields/holdings';
+import { cashInRoom, holdingsOf, interestWaiting, whatItHolds } from '../../core/yields/holdings';
 import { balanceAfter } from '../../core/yields/balance-after';
 import { coverFor, type CoverRoute } from '../../core/yields/cover';
 import { coverOf, dropCover, linkCover, type CoverLink } from '../../core/database/repositories/cover-links';
@@ -100,6 +100,8 @@ export interface EntryRequest {
     amounts?: number[]; notes?: string[];
     /** The 4x1000 a receipt shows the bank charged on top: written as it is, whatever the account's setting. */
     gmfMinor?: number | null;
+    /** "¿Qué cambia?" already answered: "Pasar a mi saldo" on Intereses opens on 'netWorth'. */
+    scope?: EntryScope;
   };
   /**
    * Both ends of a transfer, already chosen: the products screen's move
@@ -751,6 +753,8 @@ export class EntryComponent implements OnInit, OnDestroy {
     }
 
     if (this.categoryId() === null) return this.i18n.t('entry.need.category');
+    const room = this.interestRoom();
+    if (this.cashingIn() && room !== null && this.effectiveMinor() > room) return this.i18n.t('ui.cashIn.need');
     return null;
   });
 
@@ -919,6 +923,49 @@ export class EntryComponent implements OnInit, OnDestroy {
       this.holdsNow.set(held);
       this.fromHolds.set(held > 0 ? held : null);
     })();
+  });
+
+  // ---------------------------------------------------------------------------
+  // "Pasar al saldo": never more than the interest waiting (Jose, 2026-12-11)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * An income answered "Pasar al saldo" moves into the balance money the
+   * products already hold beyond it. It may move all of it or part of it,
+   * never more: past it the account and the product stop adding up. The
+   * figure is the products screen's own ("Intereses que aún no pasan a tu
+   * saldo"), plus this movement's own amount when it is a cash-in being
+   * corrected (it is already out of what is waiting).
+   */
+  readonly cashingIn = computed(() =>
+    !this.many() && !this.isTransfer() && this.kind() === 'income' && this.asksScope() && this.scope() === 'netWorth');
+  readonly interestRoom = signal<number | null>(null);
+  private roomAsked = 0;
+
+  private readonly readInterestRoom = effect(() => {
+    const account = this.accountId();
+    const asking = this.cashingIn();
+    const asked = ++this.roomAsked;
+    this.interestRoom.set(null);
+    if (!asking || account === null || this.database.status() !== 'ready') return;
+    const editing = this.request().editing;
+    void (async () => {
+      await this.upToToday(account);
+      const waiting = await interestWaiting(this.database.driver, account, todayIso());
+      const own = editing && editing.account_id === account && editing.amount_minor > 0
+        && this.scopeWhenOpened === 'netWorth' ? editing.amount_minor : 0;
+      if (asked === this.roomAsked) this.interestRoom.set(cashInRoom(waiting, own));
+    })();
+  });
+
+  /** The line under "¿Qué cambia?": what is waiting, or that the amount passes it. */
+  readonly cashInLine = computed<{ text: string; over: boolean } | null>(() => {
+    const room = this.interestRoom();
+    if (!this.cashingIn() || room === null) return null;
+    const amount = formatMoney(room, this.currency()).replace(/ /g, '\u00a0');
+    if (room <= 0) return { text: this.i18n.t('ui.cashIn.none'), over: this.amount().minor > 0 };
+    const over = this.amount().minor > room;
+    return { text: this.i18n.t(over ? 'ui.cashIn.over' : 'ui.cashIn.room', { amount }), over };
   });
 
   // ---------------------------------------------------------------------------
@@ -1639,6 +1686,10 @@ export class EntryComponent implements OnInit, OnDestroy {
     } else if (!this.isEditing() && !this.loanEntry() && this.kind() === 'expense' && held !== null) {
       tiles.push({ key: 'spend', label: this.i18n.t('ui.entry.spendAll'), minor: held, currency: this.currency() });
     }
+    const room = this.interestRoom();
+    if (this.cashingIn() && room !== null && room > 0) {
+      tiles.push({ key: 'interest', label: this.i18n.t('ui.cashIn.all'), minor: room, currency: this.currency() });
+    }
     const amount = this.amount().minor;
     const marked = tiles.find(tile => tile.minor === amount)?.key;
     return tiles.map(tile => ({
@@ -1961,6 +2012,7 @@ export class EntryComponent implements OnInit, OnDestroy {
       if (start.again) this.again.set(true);
       if (start.categoryId != null && !this.isTransfer()) this.categoryId.set(start.categoryId);
       this.receiptGmf.set(start.gmfMinor ?? null);
+      if (start.scope && !this.isTransfer()) { this.scopeTouched = true; this.scope.set(start.scope); }
     }
     const loan = this.request().loan;
     if (loan) {

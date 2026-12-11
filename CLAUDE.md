@@ -331,6 +331,7 @@ next run's) and keep this table up to date:
 | 1.0.1224 | `d20ca6e` (2026-12-09) | #378, #379 (the inflationary estimate follows the IPC; IPC and DTF fetched by the phone) |
 | 1.0.1225 | `85b2e48` (2026-12-10) | #380, #381 (an account refilled from other accounts spends from what it holds) |
 | next (1.0.1226 or later) | `45eabba` (2026-12-10) | #382 (a lighter app: first file 32 % smaller, fewer queries; backup branch `app-before-performance`) |
+| next run after this merge | - | "Pasar intereses a mi saldo" and its cap (2026-12-11) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -874,6 +875,29 @@ could not prove.
   - **Next, not done**: the goals' three days in one pass, Inicio reading its
     period five times per change, loans read twice per change; then measure on
     the phone.
+- **"Pasar intereses a mi saldo"** (Jose, 2026-12-11, ARQ USD: the account's
+  balance never counted the interest it earned and ended at -20.61 while its
+  product held 0.59; moving that interest into the balance existed only as the
+  "Pasar al saldo" answer of "¿Qué cambia?" in an income, and nobody found it).
+  Three things, no data changed: (1) on an account's Intereses tab, under
+  "Intereses que aún no pasan a tu saldo", a button and the same button in its
+  (i) sheet (`cashInterest` in `products.page.ts`) open the one movement form
+  as an income on that account, answered `netWorth` (`EntryRequest.start.scope`),
+  every peso waiting written and the category of the account's last cash-in;
+  (2) the form, whenever an income is answered "Pasar al saldo", reads what is
+  waiting (`interestWaiting` in `core/yields/holdings.ts`: what the products
+  hold less the account's balance, the products screen's own figure, after
+  bringing the account up to today) and says it in a line under the amount, with
+  a tile "Todos los intereses"; past it the line turns red and Guardar waits
+  (`cashInRoom`: a cash-in being corrected counts its own amount back);
+  (3) the (i) sheet lists every cash-in, newest first, each opening its
+  movement. Yields tour step `since: 5`. Test `cash-in.test.mjs` (invented).
+  Checked in a browser on the sample data (button, sheet, form filled, 2,000,000
+  refused, 500,000 saved and listed, a correction's room). Seen there and NOT
+  caused by this: on the sample data, saving any income on Banco Índigo (an
+  ordinary one too) raises its worked-out interest by ~169,000 - the form's
+  recalculation after saving; not reproduced in Node; to look into. For ARQ:
+  type the bank's 0.53 as the product's balance, then pass 21.14.
 - **"Hoy" and "Ayer" follow the clock with the app left open** (#369; Jose,
   2026-12-04, a screenshot on Friday 4: Inicio said "Hoy · jueves 3" and
   "Ayer · miércoles 2"). Inicio, an account's detail and the period sheet
@@ -909,7 +933,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1349 on 2026-12-10, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1359 on 2026-12-11, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -9072,6 +9096,9 @@ budget family (2/16, 1, 7), then the rest.
       few seconds after the app, and say whether Parámetros says "DTF
       10,76%" (fetched by the phone) instead of 10,70 % (shipped). If not,
       "Reportar un fallo" with the errors switched on says why.
+- [ ] ARQ USD (2026-12-11): type the bank's 0.53 as Ahorro's balance, then
+      Intereses → "Pasar intereses a mi saldo" with 21.14; the balance should
+      read 0.53 and nothing should stay waiting.
 - [ ] One phone shows every screen ~6 % larger than another (2026-10-14):
       say whether its "Tamaño de pantalla" is set large; scaling the app
       down on narrow phones was proposed and not built.
