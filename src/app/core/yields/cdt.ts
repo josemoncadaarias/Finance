@@ -30,7 +30,7 @@ import type { YieldsRepository } from '../database/repositories/yields.repositor
 import type { TaxParametersRepository } from '../database/repositories/tax-parameters.repository';
 import { TransactionsRepository } from '../database/repositories/transactions.repository';
 import { AccrualEngine, type AccrualResult } from './accrual';
-import { addMonthsClamped, daysBetween } from './days';
+import { addMonthsClamped, daysBetween, nextDay } from './days';
 import { periodYieldMinor, ruleForProduct, withholdingMinor, type WithholdingRule } from './yield-math';
 import { removeProductInto } from './remove-product';
 
@@ -138,9 +138,49 @@ export async function settleMaturedCdts(
       }
     });
 
+    // Merging rewrites the CDT's movements onto the product it closes into,
+    // which would make that product look as if it had held the capital all
+    // along: working out its past days again (after any movement typed in an
+    // earlier month) paid it interest on money that was in the CDT, about
+    // 169,000 pesos on the sample data. So, before merging, the CDT's days are
+    // kept as the record they are, and each movement into the CDT before it
+    // matured is answered on the destination by an entry the other way, with
+    // the whole amount handed back on the day it matured. The destination
+    // then holds the capital exactly from that day, however often its days
+    // are worked out again.
+    const flows = await db.query<{ on_date: IsoDate; amount_minor: number }>(
+      `SELECT occurred_on AS on_date, amount_minor FROM transactions WHERE product_id = ? AND occurred_on < ?
+       UNION ALL
+       SELECT on_date, amount_minor FROM product_entries WHERE product_id = ? AND on_date < ?`,
+      [cdt.id, maturesOn, cdt.id, maturesOn]);
+    await db.transaction(async () => {
+      await db.run('UPDATE yield_days SET locked = 1 WHERE product_id = ?', [cdt.id]);
+      let held = 0;
+      for (const flow of flows) {
+        if (flow.amount_minor === 0) continue;
+        held += flow.amount_minor;
+        await yields.adjust({
+          account_id: accountId, product_id: into.id, on_date: flow.on_date,
+          amount_minor: -flow.amount_minor, kind: 'other', note: name,
+        });
+      }
+      if (held !== 0) {
+        await yields.adjust({
+          account_id: accountId, product_id: into.id, on_date: maturesOn,
+          amount_minor: held, kind: 'other', note: name,
+        });
+      }
+    });
+
     // The capital, the locked payment and everything else the CDT carried,
     // into the chosen product - and the CDT is gone.
     await removeProductInto(db, yields, tax, accountId, cdt.id, into.id, today);
+
+    // Every day after it matured was worked out with the capital still in the
+    // CDT: worked out again, now with it where it landed.
+    await yields.clearDays(accountId, nextDay(maturesOn));
+    await yields.rememberMonthMarks(accountId, await yields.monthMarks(accountId));
+    await new AccrualEngine(db, yields, tax).accrue(accountId, today);
     settled += 1;
   }
 

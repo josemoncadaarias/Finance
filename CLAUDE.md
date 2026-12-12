@@ -900,11 +900,26 @@ could not prove.
   (3) the (i) sheet lists every cash-in, newest first, each opening its
   movement. Yields tour step `since: 5`. Test `cash-in.test.mjs` (invented).
   Checked in a browser on the sample data (button, sheet, form filled, 2,000,000
-  refused, 500,000 saved and listed, a correction's room). Seen there and NOT
-  caused by this: on the sample data, saving any income on Banco Índigo (an
-  ordinary one too) raises its worked-out interest by ~169,000 - the form's
-  recalculation after saving; not reproduced in Node; to look into. For ARQ:
+  refused, 500,000 saved and listed, a correction's room). For ARQ:
   type the bank's 0.53 as the product's balance, then pass 21.14.
+- **A matured CDT no longer hands its capital to the past** (Jose,
+  2026-12-12: "investígalo y arréglalo", after ~169,000 of interest appeared
+  on the sample data's Banco Índigo when working its days out again).
+  Closing a matured CDT merges its movements into the product it lands in
+  (`removeProductInto`), so that product looked as if it had held the
+  capital all along: any redo of its past days paid interest on money that
+  was in the CDT, and the days between the maturity and the month it was
+  closed in (already worked out) never counted the capital. Now
+  `settleMaturedCdts` (`core/yields/cdt.ts`), before merging, locks the
+  CDT's days (the record of what it paid), writes on the destination an
+  entry the other way for every movement into the CDT before it matured and
+  one entry handing the whole amount back on the maturity day (note: the
+  CDT's payment name), then works the days after the maturity out again.
+  Stored days now equal a full recompute (sample data, to the centavo).
+  Test `cdt-matured-history.test.mjs` (fails on the code before). Jose's
+  backup of 2026-12-11 has no matured CDT (his first matures 2027-02-14),
+  so none of his figures move; a CDT closed before this keeps its old
+  history.
 - **"Hoy" and "Ayer" follow the clock with the app left open** (#369; Jose,
   2026-12-04, a screenshot on Friday 4: Inicio said "Hoy · jueves 3" and
   "Ayer · miércoles 2"). Inicio, an account's detail and the period sheet
@@ -940,7 +955,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1359 on 2026-12-11, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1360 on 2026-12-12, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
