@@ -59,6 +59,13 @@ Keep it up to date whenever we make new decisions.
 - New to: Ionic, Capacitor, mobile SQLite, Git/GitHub for personal projects.
 - Lives in Colombia. Income in COP. Also holds USD accounts.
 - Explanations: simple and clear, even in deep technical analysis.
+- **Every answer to Jose is short, concise, clear and very easy to
+  understand, in every session** (Jose, 2026-12-12, after a technical note
+  he could not follow: "no entendí absolutamente nada"). Say only what he
+  needs: what was done, what he has to do, what to watch for - in plain
+  words, a few lines, no internals (no function names, no "recalculation",
+  no figures from sample data). A side finding he cannot act on stays in
+  this file, not in the reply.
 - **Anything he has to do himself (Play Console, RevenueCat, the phone's
   settings) is given ONE step at a time**, waiting for his screenshot before
   the next (Jose, 2026-10-29: "jamás vuelvas a responder así todo de una").
