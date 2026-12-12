@@ -337,8 +337,9 @@ next run's) and keep this table up to date:
 | 1.0.1223 | `a4ac9c4` (2026-12-09) | #377 (each month's % shown and editable, folded by default) |
 | 1.0.1224 | `d20ca6e` (2026-12-09) | #378, #379 (the inflationary estimate follows the IPC; IPC and DTF fetched by the phone) |
 | 1.0.1225 | `85b2e48` (2026-12-10) | #380, #381 (an account refilled from other accounts spends from what it holds) |
-| next (1.0.1226 or later) | `45eabba` (2026-12-10) | #382 (a lighter app: first file 32 % smaller, fewer queries; backup branch `app-before-performance`) |
-| next run after this merge | - | "Pasar intereses a mi saldo" and its cap (2026-12-11) |
+| 1.0.1226 | `69c1d97` (2026-12-10) | #382, #383 (a lighter app: first file 32 % smaller, fewer queries; backup branch `app-before-performance`) |
+| 1.0.1227 | `1ea5e4c` (2026-12-12) | #384, #385 ("Pasar intereses a mi saldo" and its cap) |
+| next (1.0.1228) | - | #386 (a matured CDT's capital kept out of the past) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
