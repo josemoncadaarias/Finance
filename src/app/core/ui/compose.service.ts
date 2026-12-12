@@ -59,7 +59,7 @@ export class ComposeService {
   /**
    * A screen that answers the "+" itself: an account's page on the products
    * screen opens the form on that account and its products. Answers true
-   * when it took the question.
+   * when it took the question. Asked only when nothing else was said.
    */
   handler: ((kind: EntryKind) => boolean) | null = null;
 
@@ -75,7 +75,10 @@ export class ComposeService {
 
   open(kind: EntryKind, extra: Partial<EntryRequest> = {}): void {
     this.sheet.set(false);
-    if (this.handler?.(kind)) return;
+    // A screen's own answer is only for the plain "+": a habit, a fixed
+    // payment or anything else that says where it goes keeps its own accounts
+    // (Jose, 2026-12-12: a transfer habit opened on the account page's route).
+    if (Object.keys(extra).length === 0 && this.handler?.(kind)) return;
     // A transfer leaves the account on show, to wherever it usually sends
     // money (Jose, 2026-09-25).
     this.entry.set({
