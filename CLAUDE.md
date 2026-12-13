@@ -339,7 +339,7 @@ next run's) and keep this table up to date:
 | 1.0.1225 | `85b2e48` (2026-12-10) | #380, #381 (an account refilled from other accounts spends from what it holds) |
 | 1.0.1226 | `69c1d97` (2026-12-10) | #382, #383 (a lighter app: first file 32 % smaller, fewer queries; backup branch `app-before-performance`) |
 | 1.0.1227 | `1ea5e4c` (2026-12-12) | #384, #385 ("Pasar intereses a mi saldo" and its cap) |
-| next (1.0.1228) | - | #386 (a matured CDT's capital kept out of the past) |
+| next (1.0.1228) | - | #386 (a matured CDT's capital kept out of the past); a habit of the "+" keeps its accounts |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -921,6 +921,14 @@ could not prove.
   backup of 2026-12-11 has no matured CDT (his first matures 2027-02-14),
   so none of his figures move; a CDT closed before this keeps its old
   history.
+- **A habit or a fixed payment of the "+" keeps its own accounts on an
+  account's products page** (Jose, 2026-12-12: a saved transfer in "Pagos
+  fijos y frecuentes" opened between other accounts). An account's page on
+  Productos y rendimientos answers the "+" itself (`compose.handler`), and it
+  answered every `compose.open`, so the habit's route was thrown away and the
+  page's own move or transfer opened. Now the page answers only the plain "+"
+  (no `extra`). Assumed, not asked: that he tapped it from that page. Tests
+  and build only; not checked in a browser nor on the phone.
 - **"Hoy" and "Ayer" follow the clock with the app left open** (#369; Jose,
   2026-12-04, a screenshot on Friday 4: Inicio said "Hoy · jueves 3" and
   "Ayer · miércoles 2"). Inicio, an account's detail and the period sheet
