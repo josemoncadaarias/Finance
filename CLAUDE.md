@@ -339,7 +339,8 @@ next run's) and keep this table up to date:
 | 1.0.1225 | `85b2e48` (2026-12-10) | #380, #381 (an account refilled from other accounts spends from what it holds) |
 | 1.0.1226 | `69c1d97` (2026-12-10) | #382, #383 (a lighter app: first file 32 % smaller, fewer queries; backup branch `app-before-performance`) |
 | 1.0.1227 | `1ea5e4c` (2026-12-12) | #384, #385 ("Pasar intereses a mi saldo" and its cap) |
-| next (1.0.1228) | - | #386 (a matured CDT's capital kept out of the past); a habit of the "+" keeps its accounts |
+| 1.0.1228 | `2a2e994` (2026-12-12) | #386, #387 (a matured CDT's capital kept out of the past) |
+| next (1.0.1229) | - | #388 (a habit of the "+" keeps its accounts on an account's products page) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -927,7 +928,7 @@ could not prove.
   Productos y rendimientos answers the "+" itself (`compose.handler`), and it
   answered every `compose.open`, so the habit's route was thrown away and the
   page's own move or transfer opened. Now the page answers only the plain "+"
-  (no `extra`). Assumed, not asked: that he tapped it from that page. Tests
+  (no `extra`). #388. Assumed, not asked: that he tapped it from that page. Tests
   and build only; not checked in a browser nor on the phone.
 - **"Hoy" and "Ayer" follow the clock with the app left open** (#369; Jose,
   2026-12-04, a screenshot on Friday 4: Inicio said "Hoy · jueves 3" and
