@@ -28,9 +28,9 @@ import { cellRef, writeXlsx, type CellStyle, type SheetCell, type SheetSpec } fr
 import {
   CONTRIBUTION_CEILING_WAGES, DEPENDENT_DEDUCTION_SHARE_SCALED, E_INVOICE_SHARE_SCALED,
   NON_SALARY_FREE_SHARE_SCALED,
-  EMPLOYMENT_DEFAULTS, MAX_DEPENDENTS, RATE_BANDS, RATE_SCALE, SOLIDARITY_STEPS,
-  SOLIDARITY_TOP_RATE_SCALED, monthsOfPay, simulate,
+  EMPLOYMENT_DEFAULTS, MAX_DEPENDENTS, RATE_SCALE, monthOfPay, monthsOfPay, simulate,
 } from './cedula-general';
+import { healthStepsOf, rateBandsOf, solidarityOf as solidarityStepsOf, type WageSteps } from './law';
 import type { Language } from '../i18n/translations';
 import { parametersFor, type Sourced } from './defaults';
 import { rowApplies, type FieldFormat, type InputKey, type ResultKey, type TaxText } from './tax-form';
@@ -111,7 +111,10 @@ export function sheetValue(value: number, format: FieldFormat): number {
 export function effectiveInput(inputs: TaxInputs, key: InputKey): number {
   const stored = (inputs as unknown as Record<string, number | undefined>)[key];
   if (stored !== undefined) return stored;
-  if (key === 'baseShareScaled' || key === 'healthScaled' || key === 'pensionScaled') {
+  // Under the 2027 reform the usual health rate is the step of the usual
+  // month's IBC, so the box shows that one.
+  if (key === 'healthScaled') return monthOfPay(inputs, inputs.monthlySalaryMinor).healthRateScaled;
+  if (key === 'baseShareScaled' || key === 'pensionScaled') {
     return EMPLOYMENT_DEFAULTS[inputs.employment][key];
   }
   return 0;
@@ -138,21 +141,33 @@ const cents = (expression: string) => `ROUND(${expression},2)`;
 const rate = (scaled: number) => String(scaled / RATE_SCALE);
 
 /** The progressive table of art. 241, as nested IFs over the engine's own bands. */
-function taxInUvtFormula(uvt: string): string {
+function taxInUvtFormula(uvt: string, inputs: TaxInputs): string {
   let formula = '0';
-  for (const band of RATE_BANDS) {
+  for (const band of rateBandsOf(inputs)) {
     formula = `IF(${uvt}>${band.fromUvt},(${uvt}-${band.fromUvt})*${rate(band.rateScaled)}+${band.plusUvt},${formula})`;
   }
   return formula;
 }
 
-/** The solidarity-fund steps, as nested IFs over the engine's own table. */
-function solidarityFormula(ratio: string): string {
-  let formula = rate(SOLIDARITY_TOP_RATE_SCALED);
-  for (const step of [...SOLIDARITY_STEPS].reverse()) {
-    formula = `IF(${ratio}<${step.belowWages},${rate(step.rateScaled)},${formula})`;
+/** Steps by minimum wages (solidarity, health under the reform), as nested IFs over the engine's own table. */
+function stepsFormula(ratio: string, table: WageSteps): string {
+  let formula = rate(table.topScaled);
+  for (const step of [...table.steps].reverse()) {
+    formula = `IF(${ratio}${step.inclusive ? '<=' : '<'}${step.limit},${rate(step.rateScaled)},${formula})`;
   }
   return formula;
+}
+
+/**
+ * A month's usual health rate: the rate box, or under the 2027 reform - while
+ * no rate was typed in the box - the step of that month's IBC.
+ */
+function healthOf(i: Ref<InputKey>, base: string, inputs: TaxInputs): string {
+  const steps = healthStepsOf(inputs, inputs.employment);
+  if (!steps || inputs.healthScaled !== undefined) return i('healthScaled');
+  const wage = i('minimumWageMinor');
+  return `IF(${wage}<=0,${rate(steps.steps[0]?.rateScaled ?? steps.topScaled)},`
+    + `${stepsFormula(`${base}/${wage}`, steps)})`;
 }
 
 /** The non-salary payments as the engine clamps them: never below 0 nor above the pay. */
@@ -176,10 +191,10 @@ function baseFormula(i: Ref<InputKey>, pay: string, inputs: TaxInputs): string {
     + `MIN(MAX(${share},${wage}),${wage}*${CONTRIBUTION_CEILING_WAGES})))`;
 }
 
-/** A month's solidarity rate, from its own IBC. */
-const solidarityOf = (i: Ref<InputKey>, base: string) =>
+/** A month's solidarity rate, from its own IBC (month null: the usual month). */
+const solidarityOf = (i: Ref<InputKey>, base: string, inputs: TaxInputs, month: number | null) =>
   `IF(${i('minimumWageMinor')}<=0,${i('solidarityScaled')},`
-  + `${solidarityFormula(`${base}/${i('minimumWageMinor')}`)})`;
+  + `${stepsFormula(`${base}/${i('minimumWageMinor')}`, solidarityStepsOf(inputs, month))})`;
 
 /** Months past twelve, if anyone types more, count at the usual month. */
 const pastTwelve = (i: Ref<InputKey>) => `MAX(${i('monthsWorked')}-12,0)`;
@@ -211,8 +226,9 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
   nonSalaryExcessMinor: (i, _o, _ranges, inputs) => inputs.employment === 'independent' ? '0'
     : `MAX(${nonSalaryOf(i)}-${cents(`${i('monthlySalaryMinor')}*${rate(NON_SALARY_FREE_SHARE_SCALED)}`)},0)`,
   monthlyBaseMinor: (i, _o, _ranges, inputs) => baseFormula(i, i('monthlySalaryMinor'), inputs),
-  solidarityRateScaled: (i, o) => solidarityOf(i, o('monthlyBaseMinor')),
-  healthMinor: (i, o, ranges) => byMonth(ranges.health, `${o('monthlyBaseMinor')}*${i('healthScaled')}`, i),
+  solidarityRateScaled: (i, o, _ranges, inputs) => solidarityOf(i, o('monthlyBaseMinor'), inputs, null),
+  healthMinor: (i, o, ranges, inputs) =>
+    byMonth(ranges.health, `${o('monthlyBaseMinor')}*${healthOf(i, o('monthlyBaseMinor'), inputs)}`, i),
   pensionMinor: (i, o, ranges) => byMonth(ranges.pension, `${o('monthlyBaseMinor')}*${i('pensionScaled')}`, i),
   solidarityMinor: (i, o, ranges) =>
     byMonth(ranges.solidarity, `${o('monthlyBaseMinor')}*${o('solidarityRateScaled')}`, i),
@@ -263,7 +279,8 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
 
   taxableMinor: (_, o) => `${o('generalNetMinor')}-${o('deductionsMinor')}`,
   taxableUvt: (i, o) => `IF(${i('uvtMinor')}=0,0,${o('taxableMinor')}/${i('uvtMinor')})`,
-  taxMinor: (i, o) => `${cents(`(${taxInUvtFormula(o('taxableUvt'))})*${i('uvtMinor')}`)}+${i('occasionalTaxMinor')}`,
+  taxMinor: (i, o, _ranges, inputs) =>
+    `${cents(`(${taxInUvtFormula(o('taxableUvt'), inputs)})*${i('uvtMinor')}`)}+${i('occasionalTaxMinor')}`,
 
   monthlyWithheldMinor: (_, __, ranges) => `SUM(${ranges.months})`,
   extraWithheldMinor: (_, __, ranges) => `SUM(${ranges.extra})`,
@@ -506,7 +523,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
               put(head, VALUE, 'labelBold', { text: text.sheetRateMarginal });
               put(head, BOX, 'labelBold', { text: text.sheetRateFormula });
               merges.push(`C${head}:E${head}`);
-              for (const bandRow of RATE_BANDS) {
+              for (const bandRow of rateBandsOf(inputs)) {
                 const at = next();
                 put(at, LABEL, 'label', { text: fill(text.rateBand, { from: bandRow.fromUvt.toLocaleString('es-CO') }) });
                 put(at, VALUE, 'bandRate', { number: bandRow.rateScaled / RATE_SCALE });
@@ -561,14 +578,14 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
                 const rate = (typed: boolean, scaled: number, usual: () => string) =>
                   typed ? String(sheetValue(scaled, 'percent')) : usual();
                 each(HEALTH_COL, healthMonthCells,
-                  () => cents(`${ibcRef}*${rate(month.healthTyped, month.healthRateScaled, () => i('healthScaled'))}`),
+                  () => cents(`${ibcRef}*${rate(month.healthTyped, month.healthRateScaled, () => healthOf(i, ibcRef, inputs))}`),
                   month.healthMinor);
                 each(PENSION_COL, pensionMonthCells,
                   () => cents(`${ibcRef}*${rate(month.pensionTyped, month.pensionRateScaled, () => i('pensionScaled'))}`),
                   month.pensionMinor);
                 each(SOLIDARITY_COL, solidarityMonthCells,
                   () => cents(`${ibcRef}*${rate(month.solidarityTyped, month.solidarityRateScaled,
-                    () => solidarityOf(i, ibcRef))}`),
+                    () => solidarityOf(i, ibcRef, inputs, at))}`),
                   month.solidarityMinor);
                 const parts = [healthMonthCells[at], pensionMonthCells[at], solidarityMonthCells[at]];
                 each(CONTRIB_COL, [], () => parts.join('+'), month.contributionsMinor);

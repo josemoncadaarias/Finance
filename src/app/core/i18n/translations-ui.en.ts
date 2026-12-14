@@ -3309,6 +3309,8 @@ export const UI_EN: Record<keyof typeof UI_ES, string> = {
   'tour.tax.5.text': "Download the simulation with its formulas.",
   'tour.tax.6.title': "Salary and contributions of each month",
   'tour.tax.6.text': "In Rentas de trabajo (employment income), tap «Salary and contributions of each month» to open it. Each month has its own card: that month's salary, which you can tap and change, and what you pay to health, pension and the solidarity fund, each with its percentage. The year's total is at the end.",
+  'tour.tax.7.title': "2027 reform",
+  'tour.tax.7.text': "From tax year 2027 the simulator works with the reform going through Congress: a new rate table, lower caps and health by steps. Above the form a switch compares it with today's rules, and the (i) explains each change.",
   'tour.review.1.title': "Movements to review",
   'tour.review.1.text': "Movements the app read from a statement or your banks' messages. Nothing is saved until you confirm it.",
   'tour.review.2.title': "Each statement or bank, on one row",

@@ -383,7 +383,9 @@ test('a simulation is kept per year, and survives the form growing', async () =>
   // Never zero where a reasonable figure exists: a year with no resolution yet
   // borrows the latest one, and the screen labels it as borrowed.
   assert.equal(defaultInputs(2026).uvtMinor, pesos(52_374));
-  assert.equal(defaultInputs(2027).uvtMinor, pesos(52_374), 'borrowed from 2026');
+  assert.equal(defaultInputs(2028).uvtMinor, pesos(55_673), 'borrowed from 2027');
+  // 2027 has the DIAN's draft resolution, said to be an estimate.
+  assert.equal(defaultInputs(2027).uvtMinor, pesos(55_673));
 
   await db.close();
 });
@@ -441,7 +443,8 @@ test('each parameter says whether it is official, borrowed or estimated', async 
   assert.equal(wage2027.value, pesos(1_750_905));
   assert.equal(wage2027.standing, 'reference');
   assert.equal(wage2027.fromYear, 2026);
-  assert.equal(uvtFor(2027).standing, 'reference');
+  assert.equal(uvtFor(2027).standing, 'estimate', 'the DIAN draft of November 2026');
+  assert.equal(uvtFor(2028).standing, 'reference');
 
   // The inflationary component. Published the year after, so for the year in
   // progress there are two answers, depending on how much of it has passed.

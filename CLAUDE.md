@@ -271,6 +271,12 @@ spreadsheet (#373), as one card per month with its salary editable in
 it (2026-12-09) - see rule 19,
 "The salary of each month". Asked for directly by Jose.
 
+**The tax simulator works 2027 out under the reform (2026-12-14)**, asked by
+Jose knowing it is not all law yet ("después mandar otra actualización
+quitando lo que no se fue"): the Ley de Rescate Económico (a bill) and Ley
+2381's solidarity steps, one switch to turn them off - see rule 19, "The
+2027 reform". **When the Congress votes, update `core/tax/law.ts`.**
+
 **iOS, steps 1 and 2 (2026-11-25)**: the iOS project and a workflow that
 builds it for the iPhone simulator and photographs every screen (Actions →
 "iOS simulator"); and every "can this phone do X?" is answered by
@@ -340,7 +346,8 @@ next run's) and keep this table up to date:
 | 1.0.1226 | `69c1d97` (2026-12-10) | #382, #383 (a lighter app: first file 32 % smaller, fewer queries; backup branch `app-before-performance`) |
 | 1.0.1227 | `1ea5e4c` (2026-12-12) | #384, #385 ("Pasar intereses a mi saldo" and its cap) |
 | 1.0.1228 | `2a2e994` (2026-12-12) | #386, #387 (a matured CDT's capital kept out of the past) |
-| next (1.0.1229) | - | #388 (a habit of the "+" keeps its accounts on an account's products page) |
+| 1.0.1229 | `fc7f300` (2026-12-13) | #388, #389 (a habit of the "+" keeps its accounts on an account's products page) |
+| next (1.0.1230) | - | the tax simulator's 2027 reform (`law.ts`) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -965,7 +972,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1360 on 2026-12-12, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1373 on 2026-12-14, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -2800,6 +2807,46 @@ Pro's App Store products in RevenueCat.
    - **Floor, ceiling and solidarity steps need the year's minimum wage**
      (1 to 25 SMMLV; FSP 1% from 4, up to 2% - Ley 797 de 2003). With none on
      record, none is applied rather than invented.
+   **The 2027 reform** (Jose, 2026-12-14: "incluir todo en 2027 la nueva
+   reforma... y después mandar otra actualización quitando lo que no se
+   fue"). `core/tax/law.ts` holds the law a year is worked out under; the
+   engine (`cedula-general.ts`), the spreadsheet (`tax-workbook.ts`) and the
+   screen read it, never a copy. `TaxInputs.reform` (absent = on) applies only
+   from 2027 (`underReform`). Under it:
+   - art. 241: 0 to 720 UVT, 9 % to 1,090 (+0), 19 % (+33.3), 28 % from 1,700
+     (+149.2), 33 % from 4,100 (+821.2), 39 % from 8,670 (+2,329.3) - the
+     `plus` figures worked out by the app, the bill's own rounding not seen;
+   - caps 630 UVT (25 % renta exenta), 1,180 UVT (global), 0 UVT per
+     dependent (the 72 UVT removed; the 10 % of art. 387 stays) - they are
+     inputs, so `withReform` moves a cap still at one law's figure to the
+     other's when the switch changes, and a 2027 simulation saved before
+     moves its caps on opening (`withDefaults`);
+   - health by steps of the month's IBC in minimum wages (`usualHealthRate`):
+     employee 4 % (to 2), 4.5 (3), 5 (4), 6 (5), 7 (10), 8 (15), 8.5 (20),
+     9 %; independent 12.5 (2), 13 (4), 13.5 (5), 14 (10), 14.5 (15), 15
+     (20), 15.5 %, each limit inclusive. A month's typed rate, or a rate typed
+     in the health box, still wins;
+   - Fondo de Solidaridad Pensional by Ley 2381 de 2024 from April 2027
+     (`PENSION_REFORM_FROM_MONTH`), 1.5 % (4 to under 7), 1.8 (to under 11),
+     2.5 (to under 19), 2.8 (19 to 20), 3 % above; January to March keep
+     Ley 797's steps; 2028 is Ley 2381 all year.
+   Sources, read 2026-12-14 from search results only (camara.gov.co and the
+   press were not reachable from the session): the Ley de Rescate Económico,
+   PL 477/2026 Cámara - 328/2026 Senado, approved in first debate on 3-4 Dec
+   2026, plenaries pending (actualicese.com, El Tiempo, El Heraldo, La
+   República, INCP); Ley 2381 and Sentencia C-264 de 2026 (in force 1 April
+   2027; Auto 1352 de 2026 opened a fiscal-impact incident that could put it
+   off a year). **Not modelled**: dividends (10 % past 300 UVT), the lower
+   threshold to file, remittances, withholding tables - the simulator has no
+   box for them. The UVT 2027 is the DIAN's draft, $55.673, said "Estimado"
+   (`draft` in `defaults.ts`) - replace with the resolution. The minimum
+   wage 2027 is still 2026's, borrowed. The screen: a card on top for 2027 on
+   ("Reforma de 2027 (aún en trámite)", its (i) listing each change and its
+   source, "Calcular con la reforma"); tax tour step `since: 6`. Tests:
+   `tax-reform.test.mjs` and four 2027 cases in `tax-workbook.test.mjs`
+   (formulas against the engine). Checked in a browser; not on the phone.
+   **To do when Congress decides**: in `law.ts`, drop or correct each part
+   that changed, and say so in the card's words.
    **The inflationary component's estimate follows the IPC on record**
    (Jose, 2026-12-09: in December the simulator still said August's
    inflation). For the year in progress, past June, it is the DANE's
@@ -9131,6 +9178,10 @@ budget family (2/16, 1, 7), then the rest.
 - [ ] ARQ USD (2026-12-11): type the bank's 0.53 as Ahorro's balance, then
       Intereses → "Pasar intereses a mi saldo" with 21.14; the balance should
       read 0.53 and nothing should stay waiting.
+- [ ] The 2027 reform in the tax simulator (2026-12-14): once Congress
+      votes the Ley de Rescate Económico (and the Court decides on delaying
+      Ley 2381), tell which parts passed so the app drops the rest; the UVT
+      and minimum wage of 2027 once published.
 - [ ] One phone shows every screen ~6 % larger than another (2026-10-14):
       say whether its "Tamaño de pantalla" is set large; scaling the app
       down on narrow phones was proposed and not built.

@@ -22,6 +22,7 @@
  */
 
 import type { DepositWeek, InflationMonth } from '../inflation/inflation';
+import { capsOf, withReform } from './law';
 import type { TaxInputs } from './types';
 
 export type Standing = 'official' | 'reference' | 'estimate';
@@ -44,7 +45,7 @@ export interface Sourced {
  * 2026: Resolución DIAN 000238 del 15 de diciembre de 2025, $52.374 - the same
  * figure the withholding module uses.
  */
-const UVT: Readonly<Record<number, { minor: number; source: string; sourceEn: string }>> = {
+const UVT: Readonly<Record<number, { minor: number; source: string; sourceEn: string; draft?: boolean }>> = {
   2019: { minor: 3_427_000, source: 'UVT 2019 (Resolución DIAN de noviembre de 2018)', sourceEn: 'UVT 2019 (DIAN resolution of November 2018)' },
   2020: { minor: 3_560_700, source: 'UVT 2020 (Resolución DIAN de octubre de 2019)', sourceEn: 'UVT 2020 (DIAN resolution of October 2019)' },
   2021: { minor: 3_630_800, source: 'UVT 2021 (Resolución DIAN de diciembre de 2020)', sourceEn: 'UVT 2021 (DIAN resolution of December 2020)' },
@@ -53,6 +54,13 @@ const UVT: Readonly<Record<number, { minor: number; source: string; sourceEn: st
   2024: { minor: 4_706_500, source: 'UVT 2024 (Resolución DIAN 000187 de 2023)', sourceEn: 'UVT 2024 (Resolución DIAN 000187 de 2023)' },
   2025: { minor: 4_979_900, source: 'UVT 2025 (Resolución DIAN 000193 de 2024)', sourceEn: 'UVT 2025 (Resolución DIAN 000193 de 2024)' },
   2026: { minor: 5_237_400, source: 'Resolución DIAN 000238 de 2025', sourceEn: 'Resolución DIAN 000238 de 2025' },
+  // The DIAN's draft resolution of 25 November 2026; the final one is due in
+  // December. An estimate until then - replace with the resolution's figure.
+  2027: {
+    minor: 5_567_300, draft: true,
+    source: 'Proyecto de resolución DIAN del 25 de noviembre de 2026',
+    sourceEn: 'DIAN draft resolution of 25 November 2026',
+  },
 };
 
 /**
@@ -209,7 +217,7 @@ export function uvtFor(year: number): Sourced {
   const [fromYear, entry] = latestAtOrBefore(UVT, year) ?? earliest(UVT);
   return {
     value: entry.minor,
-    standing: fromYear === year ? 'official' : 'reference',
+    standing: fromYear !== year ? 'reference' : entry.draft ? 'estimate' : 'official',
     fromYear,
     source: entry.source,
     sourceEn: entry.sourceEn,
@@ -401,12 +409,13 @@ export function defaultInputs(year: number, today: Date = new Date()): TaxInputs
     otherDeductionsMinor: 0,
 
     labourExemptScaled: 250_000,   // 25%, E.T. art. 206 num. 10
-    labourExemptCapUvt: 790,       // tope anual, Ley 2277 de 2022
     dependentMonthlyCapUvt: 32,    // 10% con tope de 32 UVT al mes, art. 387
     healthPolicyCapUvt: 16,        // 16 UVT al mes, art. 387
     globalCapScaled: 400_000,      // 40%, art. 336 num. 3
-    globalCapUvt: 1340,            // art. 336 num. 3
-    dependentUvt: 72,              // por dependiente, art. 336 num. 3 lit. b
+    // The renta exenta cap (790 UVT, Ley 2277 de 2022), the overall cap of
+    // art. 336 num. 3 (1,340 UVT) and the 72 UVT per dependent - or, from
+    // 2027 under the reform, 630, 1,180 and none (`law.ts`).
+    ...capsOf({ year }),
     eInvoicePurchasesMinor: 0,
     eInvoiceCapUvt: 240,           // 1% con tope de 240 UVT, art. 336 num. 5
 
@@ -485,7 +494,13 @@ function upgrade(year: number, stored: Partial<TaxInputs>): Partial<TaxInputs> {
  */
 export function withDefaults(year: number, stored: Partial<TaxInputs>): TaxInputs {
   const base = defaultInputs(year);
-  const merged: TaxInputs = { ...base, ...upgrade(year, stored), year };
+  let merged: TaxInputs = { ...base, ...upgrade(year, stored), year };
+  // A simulation of 2027 or later saved before the reform was known carries
+  // today's caps; it now starts under the reform, so those move with it.
+  if (stored.reform === undefined && Object.keys(stored).length > 0) {
+    merged = withReform({ ...merged, reform: false }, true);
+    delete (merged as { reform?: boolean }).reform;
+  }
 
   const pad = (list: readonly number[] | undefined, length: number) =>
     Array.from({ length }, (_, at) => list?.[at] ?? 0);
