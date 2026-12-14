@@ -18,19 +18,14 @@ const TODAY = new Date(2027, 0, 15);
 const pesos = value => Math.round(value * 100);
 const near = (a, b, story) => assert.ok(Math.abs(a - b) < 1e-6, `${story}: ${a} against ${b}`);
 
-test('the new table of art. 241: 9% from 720 UVT, 39% from 8,670', () => {
+test('the new table of art. 241: 9% from 720 to 1,090 UVT, then today\'s plus 33.3', () => {
   const t = uvt => taxInUvt(uvt, RATE_BANDS_REFORM);
   near(t(720), 0, 'nothing up to 720');
   near(t(1000), 25.2, '280 UVT at 9%');
   near(t(1090), 33.3, 'the 9% band whole');
-  near(t(1700), 149.2, '+ 610 at 19%');
-  near(t(4100), 821.2, '+ 2,400 at 28%');
-  near(t(8670), 2329.3, '+ 4,570 at 33%');
-  near(t(10_000), 2329.3 + 1330 * 0.39, 'then 39%');
-  // Each band's plus is what the ones below add up to, so the table is continuous.
-  for (let at = 1; at < RATE_BANDS_REFORM.length; at++) {
-    const band = RATE_BANDS_REFORM[at];
-    near(taxInUvt(band.fromUvt - 1e-9, RATE_BANDS_REFORM), band.plusUvt, `continuous at ${band.fromUvt}`);
+  // From 1,090 UVT, exactly today's table plus 33.3 UVT (Jose, 2026-12-14).
+  for (const uvt of [1500, 1700, 2770.1, 4100, 8670, 10_000, 20_000, 40_000]) {
+    near(t(uvt), taxInUvt(uvt, RATE_BANDS_CURRENT) + 33.3, `today's + 33.3 at ${uvt}`);
   }
 });
 
@@ -54,13 +49,14 @@ test('2026 is worked out exactly as before', () => {
   assert.equal(result.solidarityMinor, pesos(15_000_000 * 0.01 * 12));
 });
 
-test('2027 starts with the reform\'s caps: 630, 1,180 and no UVT per dependent', () => {
+test('2027 starts with the reform\'s caps: 630, 1,180, and the 72 UVT per dependent inside the cap', () => {
   const inputs = defaultInputs(2027, TODAY);
   assert.equal(inputs.labourExemptCapUvt, 630);
   assert.equal(inputs.globalCapUvt, 1180);
-  assert.equal(inputs.dependentUvt, 0);
+  assert.equal(inputs.dependentUvt, 72);
   const result = simulate({ ...inputs, monthlySalaryMinor: pesos(10_000_000), dependents: 3 });
-  assert.equal(result.dependentsMinor, 0, 'the 72 UVT per dependent are gone');
+  assert.equal(result.dependentsMinor, 0, 'nothing outside the cap');
+  assert.equal(result.dependentsInCapMinor, 3 * 72 * inputs.uvtMinor, 'inside it');
   assert.ok(result.dependentDeductionMinor > 0, 'the 10% of art. 387 stays');
 });
 
@@ -70,7 +66,7 @@ test('turning the reform off brings back today\'s caps, and a typed cap stays', 
   assert.equal(off.reform, false);
   assert.deepEqual([off.labourExemptCapUvt, off.globalCapUvt, off.dependentUvt], [790, 1340, 72]);
   const back = withReform(off, true);
-  assert.deepEqual([back.labourExemptCapUvt, back.globalCapUvt, back.dependentUvt], [630, 1180, 0]);
+  assert.deepEqual([back.labourExemptCapUvt, back.globalCapUvt, back.dependentUvt], [630, 1180, 72]);
   const typed = withReform({ ...on, globalCapUvt: 1500 }, false);
   assert.equal(typed.globalCapUvt, 1500);
 });
@@ -78,7 +74,7 @@ test('turning the reform off brings back today\'s caps, and a typed cap stays', 
 test('a 2027 simulation saved before the reform moves its caps', () => {
   const stored = { monthlySalaryMinor: pesos(9_000_000), labourExemptCapUvt: 790, globalCapUvt: 1340, dependentUvt: 72 };
   const opened = withDefaults(2027, stored);
-  assert.deepEqual([opened.labourExemptCapUvt, opened.globalCapUvt, opened.dependentUvt], [630, 1180, 0]);
+  assert.deepEqual([opened.labourExemptCapUvt, opened.globalCapUvt, opened.dependentUvt], [630, 1180, 72]);
   const old2026 = withDefaults(2026, stored);
   assert.deepEqual([old2026.labourExemptCapUvt, old2026.globalCapUvt, old2026.dependentUvt], [790, 1340, 72]);
   const chosenOff = withDefaults(2027, { ...stored, reform: false });
@@ -129,9 +125,11 @@ test('the solidarity fund follows Ley 2381 from April 2027', () => {
   assert.equal(rates(21)[3], 30_000);
   assert.equal(rates(21)[0], 20_000, 'January keeps the old top');
   assert.equal(rates(3)[5], 0, 'nothing under 4');
-  // 2028 is Ley 2381 the whole year; with the reform off, Ley 797 the whole year.
+  // 2028 is Ley 2381 the whole year. Ley 2381 is law, so the bill's switch
+  // does not move it: off, April on is still Ley 2381.
   assert.equal(monthsOfPay({ ...at(5), year: 2028 })[0].solidarityRateScaled, 15_000);
-  assert.equal(monthsOfPay({ ...at(5), reform: false })[11].solidarityRateScaled, 10_000);
+  assert.equal(monthsOfPay({ ...at(5), reform: false })[11].solidarityRateScaled, 15_000);
+  assert.equal(monthsOfPay({ ...at(5), reform: false })[0].solidarityRateScaled, 10_000);
 });
 
 test('the same pay owes more in 2027 under the reform', () => {

@@ -22,7 +22,7 @@
  */
 
 import type { DepositWeek, InflationMonth } from '../inflation/inflation';
-import { capsOf, withReform } from './law';
+import { CAPS_REFORM, capsOf, underReform, withReform } from './law';
 import type { TaxInputs } from './types';
 
 export type Standing = 'official' | 'reference' | 'estimate';
@@ -76,7 +76,7 @@ const UVT: Readonly<Record<number, { minor: number; source: string; sourceEn: st
  * own decree number is not written here because it was not checked, and a
  * citation nobody verified is worse than none.
  */
-const MINIMUM_WAGE: Readonly<Record<number, { minor: number; source: string; sourceEn: string }>> = {
+const MINIMUM_WAGE: Readonly<Record<number, { minor: number; source: string; sourceEn: string; draft?: boolean }>> = {
   2019: { minor: 82_811_600, source: 'Salario mínimo 2019', sourceEn: 'Minimum wage 2019' },
   2020: { minor: 87_780_300, source: 'Salario mínimo 2020', sourceEn: 'Minimum wage 2020' },
   2021: { minor: 90_852_600, source: 'Salario mínimo 2021', sourceEn: 'Minimum wage 2021' },
@@ -85,6 +85,13 @@ const MINIMUM_WAGE: Readonly<Record<number, { minor: number; source: string; sou
   2024: { minor: 130_000_000, source: 'Salario mínimo 2024', sourceEn: 'Minimum wage 2024' },
   2025: { minor: 142_350_000, source: 'Salario mínimo 2025 (base del aumento de 2026)', sourceEn: 'Minimum wage 2025 (base of the 2026 increase)' },
   2026: { minor: 175_090_500, source: 'Decreto 1469 de 2025', sourceEn: 'Decreto 1469 de 2025' },
+  // Not decreed yet: the figure Jose works 2027 with (2026-12-14). Editable
+  // in Parámetros del año; replace with the decree's.
+  2027: {
+    minor: 186_944_100, draft: true,
+    source: 'Escenario sin decreto todavía ($1.869.441)',
+    sourceEn: 'Scenario, not decreed yet ($1.869.441)',
+  },
 };
 
 /**
@@ -240,7 +247,7 @@ export function minimumWageFor(year: number): Sourced {
   const [fromYear, entry] = latestAtOrBefore(MINIMUM_WAGE, year) ?? earliest(MINIMUM_WAGE);
   return {
     value: entry.minor,
-    standing: fromYear === year ? 'official' : 'reference',
+    standing: fromYear !== year ? 'reference' : entry.draft ? 'estimate' : 'official',
     fromYear,
     source: entry.source,
     sourceEn: entry.sourceEn,
@@ -421,7 +428,8 @@ export function defaultInputs(year: number, today: Date = new Date()): TaxInputs
 
     occasionalTaxMinor: 0,
 
-    monthlyWithholdingMinor: Array.from({ length: 12 }, () => 0),
+    // Worked out month by month by the app until a payslip's figure is typed.
+    monthlyWithholdingMinor: Array.from({ length: 12 }, () => null),
     extraWithholdingMinor: [0, 0, 0, 0],
     extraWithholdingLabels: ['', '', '', ''],
     creditFromLastYearMinor: 0,
@@ -448,7 +456,8 @@ export function fillGaps(inputs: TaxInputs, references: Partial<TaxInputs>): Tax
     const current = (inputs as unknown as Record<string, unknown>)[key];
 
     if (Array.isArray(value) && Array.isArray(current)) {
-      next[key] = current.map((one, at) => (one === 0 ? (value[at] ?? 0) : one));
+      // A month's withholding left to the app (null) is a gap too.
+      next[key] = current.map((one, at) => (one === 0 || one === null ? (value[at] ?? one) : one));
     } else if (typeof value === 'number' && current === 0) {
       next[key] = value;
     } else if (typeof value === 'string' && key === 'employment' && current === 'ordinary') {
@@ -504,10 +513,22 @@ export function withDefaults(year: number, stored: Partial<TaxInputs>): TaxInput
 
   const pad = (list: readonly number[] | undefined, length: number) =>
     Array.from({ length }, (_, at) => list?.[at] ?? 0);
+  // Payroll withholding: null is the app's figure. Twelve zeros were never
+  // typed - they are what the form held before the app worked it out
+  // (2026-12-14) - so they become the app's figure too; any other list keeps
+  // every month as it was, a zero included.
+  const months = stored.monthlyWithholdingMinor;
+  const neverTyped = !months || months.every(one => one === 0 || one === null || one === undefined);
+  const withholding = Array.from({ length: 12 }, (_, at) =>
+    neverTyped ? null : months?.[at] ?? null);
+
+  // Under the reform the 72 UVT per dependent were once taken out (0); they
+  // stay, inside the cap, so a 2027 simulation still holding that 0 gets them.
+  if (underReform(merged) && stored.dependentUvt === 0) merged.dependentUvt = CAPS_REFORM.dependentUvt;
 
   return {
     ...merged,
-    monthlyWithholdingMinor: pad(stored.monthlyWithholdingMinor, 12),
+    monthlyWithholdingMinor: withholding,
     extraWithholdingMinor: pad(stored.extraWithholdingMinor, 4),
     extraWithholdingLabels: Array.from({ length: 4 }, (_, at) =>
       stored.extraWithholdingLabels?.[at] ?? ''),

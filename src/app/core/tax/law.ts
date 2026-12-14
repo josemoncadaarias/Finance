@@ -13,18 +13,21 @@
  *
  * - **Ley de Rescate Económico** (PL 477/2026 Cámara, 328/2026 Senado),
  *   approved in first debate by the joint economic committees on 3-4 Dec
- *   2026, plenaries pending. Its art. 48 replaces the table of art. 241 E.T.
- *   (0 to 720 UVT, 9% to 1,090, then 19%, 28%, 33%, and 39% from 8,670); its
- *   art. 47 lowers the 25% exempt labour income cap from 790 to 630 UVT; the
- *   overall cap of art. 336 goes from 1,340 to 1,180 UVT; the 72 UVT per
- *   dependent of art. 336 is removed; health contributions rise by steps of
- *   the IBC in minimum wages from 1 January 2027 (Ley 100 art. 204; the
- *   employer keeps 8.5%). Sources: actualicese.com, El Tiempo, El Heraldo,
- *   La República, INCP - the bill's own text could not be read.
- * - **Ley 2381 de 2024** (the pension reform): already law, in force from 1
- *   April 2027 per Sentencia C-264 de 2026, though the Government asked the
- *   Court to put it off a year (Auto 1352 de 2026). Its solidarity-fund steps
- *   replace Ley 797's from that month.
+ *   2026, plenaries pending. As Jose set it out on 2026-12-14 from the text
+ *   of the first debate: a new band of 9% from 720 to 1,090 UVT, and from
+ *   1,090 UVT the table of today plus 33.3 UVT; the 25% exempt labour income
+ *   cap from 790 to 630 UVT; the overall cap of art. 336 from 1,340 to 1,180
+ *   UVT, with the 72 UVT per dependent kept but brought INSIDE it; health
+ *   contributions by steps of the IBC in minimum wages from 1 January 2027
+ *   (Ley 100 art. 204; the employer keeps 8.5%). An earlier reading of the
+ *   press (actualicese.com, El Tiempo, La República) said the 72 UVT were
+ *   removed and the top rate was 39% from 8,670 UVT; Jose's reading of the
+ *   text replaces it.
+ * - **Ley 2381 de 2024** (the pension reform): already law, so NOT part of
+ *   the switch: in force from 1 April 2027 per Sentencia C-264 de 2026, though
+ *   the Government asked the Court to put it off a year (Auto 1352 de 2026).
+ *   Its solidarity-fund steps replace Ley 797's from that month, with or
+ *   without the bill.
  *
  * Only the words-free figures live here; the engine and the spreadsheet both
  * read them, so the file and the screen cannot drift apart.
@@ -70,19 +73,22 @@ export const RATE_BANDS_CURRENT: readonly UvtBand[] = [
   { fromUvt: 31000, rateScaled: 390_000, plusUvt: 10352 },
 ];
 
+/** What the reform's band of 9% between 720 and 1,090 UVT adds below 1,090: 370 × 9%. */
+export const REFORM_NEW_BAND_UVT = 33.3;
+
 /**
- * The table the Ley de Rescate Económico puts in art. 241 (its art. 48). Each
- * band's `plus` is what the bands below add up to: 370 × 9% = 33.3; + 610 ×
- * 19% = 149.2; + 2,400 × 28% = 821.2; + 4,570 × 33% = 2,329.3. The bill's own
- * rounding of these figures was not seen.
+ * The table of art. 241 under the Ley de Rescate Económico, as Jose set it
+ * out (2026-12-14): 0% to 720 UVT, 9% from 720 to 1,090, and from 1,090 UVT
+ * the table of today with 33.3 UVT more in every band's `plus` (so 28% from
+ * 1,700 adds 149.3, the law's 116 plus 33.3 - not the 149.2 that 33.3 + 610 ×
+ * 19% would give, since today's 116 is itself the law's rounding of 115.9).
  */
 export const RATE_BANDS_REFORM: readonly UvtBand[] = [
   { fromUvt: 0, rateScaled: 0, plusUvt: 0 },
   { fromUvt: 720, rateScaled: 90_000, plusUvt: 0 },
-  { fromUvt: 1090, rateScaled: 190_000, plusUvt: 33.3 },
-  { fromUvt: 1700, rateScaled: 280_000, plusUvt: 149.2 },
-  { fromUvt: 4100, rateScaled: 330_000, plusUvt: 821.2 },
-  { fromUvt: 8670, rateScaled: 390_000, plusUvt: 2329.3 },
+  ...RATE_BANDS_CURRENT.filter(band => band.fromUvt >= 1090).map(band => ({
+    ...band, plusUvt: Math.round((band.plusUvt + REFORM_NEW_BAND_UVT) * 10) / 10,
+  })),
 ];
 
 /**
@@ -146,9 +152,41 @@ export const HEALTH_INDEPENDENT_REFORM: WageSteps = {
   topScaled: 155_000,
 };
 
-/** The caps of the form that change with the reform, and what each was. */
+/**
+ * The caps of the form that change with the reform, and what each was. The
+ * 72 UVT per dependent stay under the reform; what changes is that they count
+ * inside the overall cap (`dependentsInsideCap`).
+ */
 export const CAPS_CURRENT = { labourExemptCapUvt: 790, globalCapUvt: 1340, dependentUvt: 72 } as const;
-export const CAPS_REFORM = { labourExemptCapUvt: 630, globalCapUvt: 1180, dependentUvt: 0 } as const;
+export const CAPS_REFORM = { labourExemptCapUvt: 630, globalCapUvt: 1180, dependentUvt: 72 } as const;
+
+/** Whether the 72 UVT per dependent count inside the overall cap: under the reform. */
+export function dependentsInsideCap(input: Pick<TaxInputs, 'year' | 'reform'>): boolean {
+  return underReform(input);
+}
+
+/**
+ * The monthly withholding of art. 383 E.T. (procedimiento 1), in UVT of the
+ * month's base: 0 to 95, 19% to 150, 28% (+10) to 360, 33% (+69) to 640,
+ * 35% (+162) to 945, 37% (+268) to 2,300 and 39% (+770) above.
+ */
+export const WITHHOLDING_BANDS: readonly UvtBand[] = [
+  { fromUvt: 0, rateScaled: 0, plusUvt: 0 },
+  { fromUvt: 95, rateScaled: 190_000, plusUvt: 0 },
+  { fromUvt: 150, rateScaled: 280_000, plusUvt: 10 },
+  { fromUvt: 360, rateScaled: 330_000, plusUvt: 69 },
+  { fromUvt: 640, rateScaled: 350_000, plusUvt: 162 },
+  { fromUvt: 945, rateScaled: 370_000, plusUvt: 268 },
+  { fromUvt: 2300, rateScaled: 390_000, plusUvt: 770 },
+];
+
+/**
+ * The caps the monthly withholding is worked out with: the 25% exempt to
+ * 790/12 UVT a month, and everything together to 40% and 1,340/12 UVT (art.
+ * 388 E.T.), with or without the reform - Jose's rule (2026-12-14), which his
+ * own payroll figures follow.
+ */
+export const WITHHOLDING_CAPS = { labourExemptCapUvt: 790, globalCapUvt: 1340, housingMonthlyUvt: 100 } as const;
 export type CapKey = keyof typeof CAPS_CURRENT;
 
 /** Whether a simulation is worked out under the reform. */
@@ -160,9 +198,13 @@ export function rateBandsOf(input: Pick<TaxInputs, 'year' | 'reform'>): readonly
   return underReform(input) ? RATE_BANDS_REFORM : RATE_BANDS_CURRENT;
 }
 
-/** The solidarity steps of a month (January = 0); null is a month not known. */
+/**
+ * The solidarity steps of a month (January = 0); null is a month not known.
+ * Ley 2381 is law, so it does not follow the bill's switch: from April 2027
+ * either way.
+ */
 export function solidarityOf(input: Pick<TaxInputs, 'year' | 'reform'>, month: number | null): WageSteps {
-  if (!underReform(input)) return SOLIDARITY_CURRENT;
+  if (input.year < REFORM_FROM_YEAR) return SOLIDARITY_CURRENT;
   // A year after 2027 is wholly under Ley 2381; 2027 from April. The usual
   // month (no month) is read as the year's last, the one the rest follows.
   if (input.year > REFORM_FROM_YEAR) return SOLIDARITY_PENSION_REFORM;

@@ -275,6 +275,17 @@
                       </button>
                     }
 
+                    @case ('previousEmployment') {
+                      <button type="button" class="employment" (click)="previousSheet.set(true)">
+                        <span class="ui-tx">
+                          <small>{{ text.previousTitle }}</small>
+                          <b>{{ previousTitleOf(previousKind()) }}</b>
+                          <small class="wrap detail">{{ text.previousHint }}</small>
+                        </span>
+                        <ion-icon class="ui-chev" name="chevron-down-outline"></ion-icon>
+                      </button>
+                    }
+
                     @case ('sources') {
                       <div class="sources">
                         <span class="ui-lab">{{ 'ui.tax.sourcesCount' | t:{ count: sources.length } }}</span>
@@ -428,13 +439,22 @@
                     @case ('monthlyWithholding') {
                       <div class="months">
                         @for (name of months; track name; let i = $index) {
-                          <label class="month">
+                          <label class="month" [class.auto]="!monthTyped(i)">
                             <span>{{ name }}</span>
                             <input type="text" inputmode="decimal"
                                    [value]="monthText(i)"
+                                   [placeholder]="monthWorked(i)"
                                    (focus)="takeOver($event.target)"
                                    (input)="onMonth(i, typed($event.target, 'money'))"
                                    (blur)="endDraft('month' + i)">
+                            @if (monthTyped(i)) {
+                              <button type="button" class="month-reset" (click)="resetMonth(i)"
+                                      [attr.aria-label]="fill(text.withholdingReset, { month: name })">
+                                <small>{{ text.withholdingTyped }}</small><ion-icon name="close-circle"></ion-icon>
+                              </button>
+                            } @else {
+                              <small class="month-auto">{{ text.withholdingAuto }}</small>
+                            }
                           </label>
                         }
                       </div>
@@ -490,6 +510,27 @@
               <small class="wrap">{{ employmentText[kind].detail }}</small>
             </span>
             @if (inputs().employment === kind) { <ion-icon class="check ui-p" name="checkmark-outline"></ion-icon> }
+          </button>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<ion-modal class="ui-sheet" [isOpen]="previousSheet()" (didDismiss)="previousSheet.set(false)"
+           [initialBreakpoint]="1" [breakpoints]="[0, 1]" [handle]="false">
+  <ng-template>
+    <div class="ui-sheet-body ion-content-scroll-host">
+      <button type="button" class="sheet-cancel" (click)="previousSheet.set(false)">{{ 'entry.cancel' | t }}</button>
+      <h2 class="center">{{ text.previousTitle }}</h2>
+      <p class="wrap sheet-hint">{{ text.previousHint }}</p>
+      <div class="ui-list kinds">
+        @for (kind of previousKinds; track kind) {
+          <button type="button" class="ui-row plain" (click)="setPrevious(kind); previousSheet.set(false)">
+            <app-badge shape="ci" [size]="38" [builtin]="kind === 'none' ? 'pause-circle-outline' : employmentIcon[kind]"
+                       [fixed]="colorOf('situation')"></app-badge>
+            <span class="ui-tx"><b>{{ previousTitleOf(kind) }}</b></span>
+            @if (previousKind() === kind) { <ion-icon class="check ui-p" name="checkmark-outline"></ion-icon> }
           </button>
         }
       </div>

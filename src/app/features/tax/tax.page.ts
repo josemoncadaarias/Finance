@@ -34,7 +34,8 @@ import { YieldsRepository } from '../../core/database/repositories/yields.reposi
 import { YieldsReportService } from '../../core/report/yields-report.service';
 import { TaxSimulationsRepository } from '../../core/database/repositories/tax-simulations.repository';
 import {
-  BENEFIT_KEYS, EMPLOYMENT_DEFAULTS, benefitsOf, monthOfPay, monthsOfPay, simulate, type MonthOfPay,
+  BENEFIT_KEYS, EMPLOYMENT_DEFAULTS, benefitsOf, monthOfPay, monthsOfPay, previousEmploymentOf, previousSalaryOf, simulate,
+  withholdingOf, type MonthOfPay,
 } from '../../core/tax/cedula-general';
 import { REFORM_FROM_YEAR, rateBandsOf, underReform, withReform } from '../../core/tax/law';
 import {
@@ -44,7 +45,7 @@ import {
   TAX_FORM, rowApplies,
   type FieldFormat, type FormRow, type InputKey, type ResultKey,
 } from '../../core/tax/tax-form';
-import { sourceIn, taxWords } from '../../core/tax/tax-words';
+import { formWithCaps, sourceIn, taxWords } from '../../core/tax/tax-words';
 import type { EmploymentKind, TaxInputs } from '../../core/tax/types';
 import { taxWorkbook, XLSX_MIME } from '../../core/tax/tax-workbook';
 import { saveFile } from '../../core/files/save-file';
@@ -121,7 +122,7 @@ export class TaxPage {
   private get words() { return taxWords(this.i18n.language()); }
   get text() { return this.words.text; }
   get sources() { return this.words.sources; }
-  get sections() { return this.words.form; }
+  get sections() { return this.form(); }
   get months() { return this.words.months; }
   get employmentText() { return this.words.employment; }
 
@@ -131,9 +132,17 @@ export class TaxPage {
   readonly reformYear = computed(() => this.inputs().year >= REFORM_FROM_YEAR);
   readonly reformOn = computed(() => underReform(this.inputs()));
   readonly employmentKinds: EmploymentKind[] = ['ordinary', 'integral', 'independent'];
+  readonly previousKinds: (EmploymentKind | 'none')[] = ['ordinary', 'integral', 'independent', 'none'];
 
   readonly year = signal(new Date().getFullYear());
   readonly inputs = signal<TaxInputs>(defaultInputs(new Date().getFullYear()));
+  /** The caps the form's words name, so a label says the UVT really used. */
+  private readonly capsShown = computed(() => `${this.inputs().globalCapUvt}|${this.inputs().labourExemptCapUvt}`);
+  /** The form in the screen's language, with those caps written in. */
+  readonly form = computed(() => {
+    const [globalCapUvt, labourExemptCapUvt] = this.capsShown().split('|').map(Number);
+    return formWithCaps(taxWords(this.i18n.language()).form, { globalCapUvt, labourExemptCapUvt });
+  });
 
   /** The year's UVT, minimum wage and inflationary component, with their standing. */
   readonly parameters = computed(() => parametersFor(this.year(), new Date(), this.ipcMonths(), this.dtfWeeks()));
@@ -165,6 +174,8 @@ export class TaxPage {
   readonly saveState = signal<'idle' | 'saving' | 'saved'>('idle');
   readonly salarySheet = signal(false);
   readonly employmentSheet = signal(false);
+  /** "Tu salario del año anterior", which decides the cesantías. */
+  readonly previousSheet = signal(false);
   /** The (i) bubble on show, if any. */
   readonly info = signal<string | null>(null);
   /** A short notice that goes by itself: the spreadsheet saved. */
@@ -510,6 +521,7 @@ export class TaxPage {
     if (key === 'severanceMinor') return this.benefits().severanceMinor;
     if (key === 'severanceInterestMinor') return this.benefits().severanceInterestMinor;
     if (key === 'severanceAverageSalaryMinor') return this.benefits().averageSalaryMinor;
+    if (key === 'previousMonthlySalaryMinor') return previousSalaryOf(inputs);
     return 0;
   }
 
@@ -610,6 +622,18 @@ export class TaxPage {
   /** Whether a row belongs on the form as it is being filled in. */
   shows(row: FormRow): boolean {
     return rowApplies(row.when, this.inputs());
+  }
+
+  /** Last year's kind of work: as chosen, else this year's. */
+  readonly previousKind = computed(() => previousEmploymentOf(this.inputs()));
+
+  previousTitleOf(kind: EmploymentKind | 'none'): string {
+    return kind === 'none' ? this.text.previousNone : this.employmentText[kind].title;
+  }
+
+  setPrevious(kind: EmploymentKind | 'none'): void {
+    this.inputs.update(inputs => ({ ...inputs, previousEmployment: kind }));
+    this.schedule();
   }
 
   setEmployment(kind: EmploymentKind): void {
@@ -754,19 +778,43 @@ export class TaxPage {
   // Monthly and extra withholding
   // ---------------------------------------------------------------------------
 
-  monthText(index: number): string {
-    return this.drafts().get(`month${index}`)
-      ?? this.format(this.inputs().monthlyWithholdingMinor[index] ?? 0, 'money');
+  /** Each month's withholding as procedimiento 1 works it out. */
+  readonly withholding = computed(() => withholdingOf(this.inputs()));
+
+  monthTyped(index: number): boolean {
+    const typed = this.inputs().monthlyWithholdingMinor[index];
+    return typed !== null && typed !== undefined;
   }
 
+  /** A month typed shows its figure; one left to the app shows the app's as its placeholder. */
+  monthText(index: number): string {
+    const draft = this.drafts().get(`month${index}`);
+    if (draft !== undefined) return draft;
+    const typed = this.inputs().monthlyWithholdingMinor[index];
+    return typed === null || typed === undefined ? '' : this.format(typed, 'money');
+  }
+
+  monthWorked(index: number): string {
+    return this.format(this.withholding()[index]?.workedMinor ?? 0, 'money');
+  }
+
+  /** Typing a figure makes the month the payslip's; emptying the box gives it back to the app. */
   onMonth(index: number, raw: string): void {
     this.draft(`month${index}`, raw);
-    const parsed = this.parse(raw, 'money');
-    if (parsed === null) return;
+    const parsed = raw.trim() === '' ? null : this.parse(raw, 'money');
+    if (parsed === null && raw.trim() !== '') return;
+    this.setMonth(index, parsed);
+  }
 
+  resetMonth(index: number): void {
+    this.endDraft(`month${index}`);
+    this.setMonth(index, null);
+  }
+
+  private setMonth(index: number, value: number | null): void {
     this.inputs.update(inputs => {
-      const months = [...inputs.monthlyWithholdingMinor];
-      months[index] = parsed;
+      const months = Array.from({ length: 12 }, (_, at) => inputs.monthlyWithholdingMinor[at] ?? null);
+      months[index] = value;
       return { ...inputs, monthlyWithholdingMinor: months };
     });
     this.schedule();
