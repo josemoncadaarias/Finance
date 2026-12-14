@@ -236,6 +236,12 @@ export interface TaxResult {
   capitalNonTaxableMinor: number;
   generalNetMinor: number;
   voluntaryMinor: number;
+  /** Casilla 35: the voluntary contributions within 30% of income and 3,800 UVT. */
+  voluntaryExemptMinor: number;
+  /** Housing interest within 1,200 UVT a year. */
+  housingDeductionMinor: number;
+  /** What the 25% of art. 206 num. 10 is worked out on. */
+  labourExemptBaseMinor: number;
   labourExemptMinor: number;
   dependentDeductionMinor: number;
   healthPolicyMinor: number;

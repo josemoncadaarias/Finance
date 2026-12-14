@@ -308,6 +308,7 @@ const TOUR_LIST = {
       // 2026-12-14: 2027 and later carry the reform still going through Congress.
       { title: 'tour.tax.7.title', text: 'tour.tax.7.text', since: 6 },
       { title: 'tour.tax.8.title', text: 'tour.tax.8.text', since: 7 },
+      { title: 'tour.tax.9.title', text: 'tour.tax.9.text', since: 8 },
     ],
   },
   review: {

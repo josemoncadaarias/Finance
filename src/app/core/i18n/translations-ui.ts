@@ -3319,6 +3319,8 @@ export const UI_ES = {
   'tour.tax.7.text': "Desde el año gravable 2027 el simulador calcula con la reforma que está en el Congreso: nueva tabla de tarifas, topes más bajos y salud por escalas. Arriba del formulario hay un interruptor para comparar con las normas de hoy, y la (i) explica cada cambio.",
   'tour.tax.8.title': "Prima y cesantías",
   'tour.tax.8.text': "Con salario ordinario, Rentas de trabajo suma la prima de servicios, las cesantías que te consignaron este año y sus intereses. La app los calcula con tu salario; si tus certificados dicen otra cifra, escríbela. Las cesantías quedan exentas según tu salario promedio.",
+  'tour.tax.9.title': "Los topes de cada deducción",
+  'tour.tax.9.text': "El 25 % exento de tus ingresos de trabajo se calcula después de restar tus deducciones y tus otras rentas exentas, como pide la ley. Además, cada deducción respeta su propio tope: intereses de vivienda, aportes voluntarios y dependientes.",
   'tour.review.1.title': "Movimientos por revisar",
   'tour.review.1.text': "Movimientos que la app leyó de un extracto o de los mensajes de tus bancos. Nada se guarda hasta que tú lo confirmes.",
   'tour.review.2.title': "Cada extracto o banco, en una fila",

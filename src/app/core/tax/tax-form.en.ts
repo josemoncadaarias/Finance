@@ -432,8 +432,16 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
         hint: 'What your employer transfers straight to the fund.',
       },
       'input.voluntaryOwnMinor': { label: 'Your own voluntary contributions', hint: 'What you contribute outside payroll.' },
-      'computed.voluntaryMinor': { label: 'Total aportes voluntarios', gloss: 'total voluntary contributions' },
+      'computed.voluntaryMinor': { label: 'Total voluntary contributions' },
+      'computed.voluntaryExemptMinor': {
+        label: 'Aportes voluntarios exentos', gloss: 'exempt voluntary contributions',
+        hint: 'Only up to 30% of your income for the year and 3.800 UVT (arts. 126-1 and 126-4 E.T.). What goes past that is not exempt.',
+      },
       'input.housingInterestMinor': { label: 'Intereses de vivienda o ICETEX', gloss: 'mortgage or student loan interest' },
+      'computed.housingDeductionMinor': {
+        label: 'Deducción por intereses de vivienda', gloss: 'mortgage interest deduction',
+        hint: 'Capped at 1.200 UVT a year (art. 119 E.T.).',
+      },
       'input.severanceAverageSalaryMinor': {
         label: 'Average monthly salary of the last 6 months',
         hint: 'It decides how much of the cesantías and their interest is exempt (art. 206 num. 4 E.T.): all of it up to 350 UVT a month; 90% up to 410; 80% up to 470; 60% up to 530; 40% up to 590; 20% up to 650; nothing above that. The app puts your monthly salary; if it changed in those months, type the average. Clear the figure for the app to work it out again.',
@@ -443,15 +451,19 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
         label: 'Cesantías e intereses exentos', gloss: 'exempt severance and its interest',
         hint: 'Exempt income of art. 206 num. 4 E.T. It counts inside the 40% limit (DIAN, Concepto 17371 de 2025). No withholding is taken from it.',
       },
+      'computed.labourExemptBaseMinor': {
+        label: 'Base for the 25% exempt income',
+        hint: 'Art. 206 num. 10 E.T.: the 25% is worked out after taking from your employment payments the mandatory contributions, the cesantías, the other exempt income and the deductions of this section. If you claim no costs, your fees count too.',
+      },
       'computed.labourExemptMinor': {
         label: 'Renta exenta de trabajo',
         gloss: 'exempt employment income',
-        hint: '25% of employment income, without the exempt cesantías, capped at 790 UVT (630 under the 2027 reform).',
+        hint: '25% of the base above, capped at 790 UVT (630 under the 2027 reform).',
       },
       'computed.dependentDeductionMinor': {
         label: 'Deducción por dependiente',
         gloss: 'dependant deduction',
-        hint: '10% of employment income, capped at 32 UVT a month. Only with at least one dependant; self-employed, only when it suits you better than the 72 UVT.',
+        hint: '10% of employment income, capped at 32 UVT a month. Only with at least one dependant. Without an employment contract, each dependant gives the 10% or the 72 UVT, not both: the app picks whichever suits you better.',
       },
       'input.healthPolicyMinor': {
         label: 'Prepaid medicine or health insurance payments',
@@ -475,7 +487,7 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
       'computed.dependentsMinor': {
         label: 'Deducción por dependientes económicos',
         gloss: 'deduction for dependants',
-        hint: '72 UVT for each one, up to 4. Self-employed, only when it suits you better than the 10%.',
+        hint: '72 UVT for each one, up to 4, never more than your net employment income. Without an employment contract, the dependant who gives the 10% does not also give the 72 UVT.',
       },
       'input.eInvoicePurchasesMinor': {
         label: 'Purchases with an electronic invoice',
@@ -552,7 +564,7 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
     title: 'Best voluntary contribution',
     subtitle: 'AFC, FVP or AVC',
     rows: {
-      'computed.roomMinor': { label: 'Room left within the limit', hint: 'What the 40% or 1.340 UVT limit still leaves unused.' },
+      'computed.roomMinor': { label: 'Room left within the limit', hint: 'How much voluntary contribution still fits in the 40% or 1.340 UVT limit. It already counts that each contribution lowers the 25% exempt income a little.' },
       'computed.voluntaryCeilingMinor': {
         label: 'Voluntary contribution cap',
         hint: 'The lower of 3.800 UVT and 30% of your income.',
