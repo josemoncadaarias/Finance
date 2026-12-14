@@ -3315,6 +3315,8 @@ export const UI_EN: Record<keyof typeof UI_ES, string> = {
   'tour.tax.7.text': "From tax year 2027 the simulator works with the reform going through Congress: a new rate table, lower caps and health by steps. Above the form a switch compares it with today's rules, and the (i) explains each change.",
   'tour.tax.8.title': "Service bonus and severance",
   'tour.tax.8.text': "With an ordinary salary, Rentas de trabajo adds the prima de servicios, the cesantías deposited this year and their interest. The app works them out from your salary; if your certificates say another figure, type it. The cesantías are exempt depending on your average salary.",
+  'tour.tax.9.title': "The limit of each deduction",
+  'tour.tax.9.text': "The 25% exempt part of your employment income is worked out after taking off your deductions and your other exempt income, as the law requires. Each deduction also keeps to its own limit: mortgage interest, voluntary contributions and dependants.",
   'tour.review.1.title': "Movements to review",
   'tour.review.1.text': "Movements the app read from a statement or your banks' messages. Nothing is saved until you confirm it.",
   'tour.review.2.title': "Each statement or bank, on one row",

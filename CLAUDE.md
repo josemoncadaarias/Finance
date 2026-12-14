@@ -348,7 +348,8 @@ next run's) and keep this table up to date:
 | 1.0.1228 | `2a2e994` (2026-12-12) | #386, #387 (a matured CDT's capital kept out of the past) |
 | 1.0.1229 | `fc7f300` (2026-12-13) | #388, #389 (a habit of the "+" keeps its accounts on an account's products page) |
 | 1.0.1230 | `cfd4e87` (2026-12-14) | #390 (the tax simulator's 2027 reform, `law.ts`) |
-| next (1.0.1231) | - | the prima, the cesantías and their interest of an ordinary salary in the tax simulator |
+| 1.0.1231 | `46e41c7` (2026-12-14) | #391 (the prima, the cesantías and their interest of an ordinary salary in the tax simulator) |
+| next (1.0.1232) | - | the tax simulator's section 5 in the DIAN's order: the 25 % after the deductions, each deduction to its own limit, dependents |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -973,7 +974,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1383 on 2026-12-14, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1393 on 2026-12-14, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -2877,14 +2878,46 @@ Pro's App Store products in RevenueCat.
    actualicese, siemprealdia, justitax, estatuto.co), not the DIAN's own
    instructions. The reform of 2027 does not touch num. 4. Vacations paid in
    cash and the transport allowance go in "Otros ingresos laborales" (its
-   hint says so). **Found and NOT changed, asked to Jose**: the 25 % of num.
-   10 should also be worked out after the deductions (10 % for dependents,
-   AFC/FVP, housing interest, prepaid health; Decreto 2231 de 2023), and the
-   engine (a port of his spreadsheet) takes it on the labour net alone - it
-   overstates the 25 % when those exist and the 790 UVT cap does not bind.
-   Tests `tax-benefits.test.mjs` (worked out by hand) and two live-formula
-   cases in `tax-workbook.test.mjs`. Tax tour step `since: 7`. Checked in a
-   browser at 393 px.
+   hint says so). Tests `tax-benefits.test.mjs` (worked out by hand) and two
+   live-formula cases in `tax-workbook.test.mjs`. Tax tour step `since: 7`.
+   Checked in a browser at 393 px.
+   **Section 5 follows the DIAN's own order** (Jose, 2026-12-14: "corregir
+   todo lo que tenga que corregirse ... exactamente como lo pide la ley").
+   Read that day from primary text: the DIAN's instructions for form 210
+   (AG 2025, casillas 35-41, 92, 139), Decreto 2231 de 2023 and DIAN Concepto
+   3966 de 2023 (hosts `normograma.dian.gov.co`, `www.dian.gov.co`,
+   `www.funcionpublica.gov.co` added to the "Finance" environment for it).
+   What changed in `simulate` and, formula for formula, in the sheet:
+   - **The 25 % of art. 206 num. 10** is worked out on `labourExemptBaseMinor`
+     (a new row): the labour net, less the cesantías WHOLE (the 25 % "no se
+     otorgará sobre las cesantías"), less the exempt part of their interest,
+     the voluntary contributions allowed, housing interest, prepaid health,
+     other deductions and the 10 % for a dependent. The 72 UVT and the 1 % of
+     e-invoices are NOT taken off: the form adds them at the cédula's level
+     (casillas 139 and 28), after the column - an assumption from the form's
+     structure, no DIAN text says it in words. Fees with no costs claimed
+     join the base (art. 206 par. 5); one 790 UVT limit for both.
+   - **Each item to its own limit first**: voluntary contributions to 30 % of
+     income and 3,800 UVT (`voluntaryExemptMinor`, casilla 35; the typed
+     total stays `voluntaryMinor`), housing interest to 1,200 UVT a year
+     (`housingDeductionMinor`, `HOUSING_INTEREST_CAP_UVT`, art. 119).
+   - **Dependents** (Decreto 2231, art. 1.2.1.20.3 DUR): an employee takes the
+     10 % and 72 UVT for the same dependent; without an employment
+     relationship a dependent gives one or the other - the 10 % for one and
+     72 UVT for each of the others, or 72 UVT for all, whichever takes more
+     off (`withTen` worked out both ways). The 72 UVT never pass casillas 42
+     + 57 (labour net plus fees net, less what the cap took).
+   - **Room for a voluntary contribution** counts that each peso lowers the
+     25 % by a quarter while it is under 790 UVT: a closed form,
+     max(t1, min(t2, t3)), the same in the sheet.
+   Not changed, on purpose: the 10 % of art. 387 is taken on the year
+   (10 % of gross labour, 384 UVT), as the return is usually filled, though
+   the rule is written monthly; the cesantías' exempt part is not held to
+   the legal minimum when a larger figure is typed; ICETEX interest shares
+   the housing row and its 1,200 UVT (its own limit is 100 UVT). Jose's own
+   2026 simulation does not move (his cap binds). Tests
+   `tax-exempt-base.test.mjs` (hand-worked) and three live-formula cases in
+   `tax-workbook.test.mjs`. Tax tour step `since: 8`. Checked in a browser.
    **To do when Congress decides**: in `law.ts`, drop or correct each part
    that changed, and say so in the card's words.
    **The inflationary component's estimate follows the IPC on record**

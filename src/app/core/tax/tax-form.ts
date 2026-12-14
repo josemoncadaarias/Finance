@@ -513,8 +513,16 @@ export const TAX_FORM: readonly FormSection[] = [
     rows: [
       { kind: 'input', key: 'voluntaryPayrollMinor', format: 'money', label: 'Aportes voluntarios AFC, FVP o AVC por nómina', hint: 'Lo que tu empleador traslada directamente al fondo.' },
       { kind: 'input', key: 'voluntaryOwnMinor', format: 'money', label: 'Aportes voluntarios propios', hint: 'Lo que tú aportas por fuera de la nómina.' },
-      { kind: 'computed', key: 'voluntaryMinor', format: 'money', label: 'Total aportes voluntarios', box: '35' },
+      { kind: 'computed', key: 'voluntaryMinor', format: 'money', label: 'Total aportes voluntarios' },
+      {
+        kind: 'computed', key: 'voluntaryExemptMinor', format: 'money', box: '35', label: 'Aportes voluntarios exentos',
+        hint: 'Solo hasta el 30% de tus ingresos del año y 3.800 UVT (arts. 126-1 y 126-4 E.T.). Lo que pase de ahí no es exento.',
+      },
       { kind: 'input', key: 'housingInterestMinor', format: 'money', box: '38', label: 'Intereses de vivienda o ICETEX' },
+      {
+        kind: 'computed', key: 'housingDeductionMinor', format: 'money', box: '38', label: 'Deducción por intereses de vivienda',
+        hint: 'Con tope de 1.200 UVT al año (art. 119 E.T.).',
+      },
       {
         kind: 'input', key: 'severanceAverageSalaryMinor', format: 'money', when: 'ordinary',
         label: 'Salario mensual promedio de los últimos 6 meses',
@@ -529,8 +537,12 @@ export const TAX_FORM: readonly FormSection[] = [
         label: 'Cesantías e intereses exentos',
         hint: 'Renta exenta del art. 206 num. 4 E.T. Cuenta dentro del límite del 40% (DIAN, Concepto 17371 de 2025). No paga retención en la fuente.',
       },
-      { kind: 'computed', key: 'labourExemptMinor', format: 'money', box: '36', label: 'Renta exenta de trabajo', hint: '25% de la renta de trabajo, sin las cesantías exentas, con tope de 790 UVT (630 con la reforma de 2027).' },
-      { kind: 'computed', key: 'dependentDeductionMinor', format: 'money', box: '39', label: 'Deducción por dependiente', hint: '10% de los ingresos de trabajo, con tope de 32 UVT al mes. Solo con al menos un dependiente; como independiente, solo si te conviene más que los 72 UVT.' },
+      {
+        kind: 'computed', key: 'labourExemptBaseMinor', format: 'money', label: 'Base para el 25% exento',
+        hint: 'Art. 206 num. 10 E.T.: el 25% se calcula después de restar a tus pagos laborales los aportes obligatorios, las cesantías, las demás rentas exentas y las deducciones de esta sección. Si no restas costos, tus honorarios también entran.',
+      },
+      { kind: 'computed', key: 'labourExemptMinor', format: 'money', box: '36', label: 'Renta exenta de trabajo', hint: '25% de la base de arriba, con tope de 790 UVT (630 con la reforma de 2027).' },
+      { kind: 'computed', key: 'dependentDeductionMinor', format: 'money', box: '39', label: 'Deducción por dependiente', hint: '10% de los ingresos de trabajo, con tope de 32 UVT al mes. Solo con al menos un dependiente. Sin contrato laboral, cada dependiente da el 10% o los 72 UVT, no ambos: la app escoge lo que más te conviene.' },
       { kind: 'input', key: 'healthPolicyMinor', format: 'money', label: 'Pagos de medicina prepagada o pólizas de salud', hint: 'Solo lo que pagaste en el año, tuyo, de tu cónyuge o de tus hijos.' },
       { kind: 'computed', key: 'healthPolicyMinor', format: 'money', box: '39', label: 'Deducción por salud', hint: 'Con tope de 16 UVT al mes.' },
       { kind: 'input', key: 'otherDeductionsMinor', format: 'money', box: '39', label: 'Otras deducciones' },
@@ -545,7 +557,7 @@ export const TAX_FORM: readonly FormSection[] = [
     title: '6. Deducciones sin límite',
     subtitle: 'No compiten por el 40% ni por los 1.340 UVT',
     rows: [
-      { kind: 'computed', key: 'dependentsMinor', format: 'money', box: '139', label: 'Deducción por dependientes económicos', hint: '72 UVT por cada uno, hasta 4. Como independiente, solo si te conviene más que el 10%.' },
+      { kind: 'computed', key: 'dependentsMinor', format: 'money', box: '139', label: 'Deducción por dependientes económicos', hint: '72 UVT por cada uno, hasta 4, sin pasar de tu renta líquida de trabajo. Sin contrato laboral, el dependiente que da el 10% no da también los 72 UVT.' },
       { kind: 'input', key: 'eInvoicePurchasesMinor', format: 'money', label: 'Compras con factura electrónica', hint: 'Pagadas por medio electrónico y que no estén ya en otra casilla.' },
       { kind: 'computed', key: 'eInvoiceMinor', format: 'money', box: '28', label: 'Deducción del 1% por factura electrónica', hint: 'Con tope de 240 UVT.' },
       { kind: 'computed', key: 'deductionsMinor', format: 'money', box: '92', label: 'Total rentas exentas y deducciones', total: true },
@@ -614,7 +626,7 @@ export const TAX_FORM: readonly FormSection[] = [
     title: 'Aporte voluntario óptimo',
     subtitle: 'AFC, FVP o AVC',
     rows: [
-      { kind: 'computed', key: 'roomMinor', format: 'money', label: 'Espacio libre dentro del límite', hint: 'Lo que el límite del 40% o 1.340 UVT aún deja sin usar.' },
+      { kind: 'computed', key: 'roomMinor', format: 'money', label: 'Espacio libre dentro del límite', hint: 'Cuánto aporte voluntario cabe todavía en el límite del 40% o 1.340 UVT. Ya cuenta que cada aporte baja un poco la renta exenta del 25%.' },
       { kind: 'computed', key: 'voluntaryCeilingMinor', format: 'money', label: 'Tope del aporte voluntario', hint: 'El menor entre 3.800 UVT y el 30% de tus ingresos.' },
       { kind: 'computed', key: 'voluntaryOptimalMinor', format: 'money', label: 'Aporte voluntario recomendado', total: true },
       { kind: 'computed', key: 'voluntaryMissingMinor', format: 'money', label: 'Lo que falta por trasladar' },

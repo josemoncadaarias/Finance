@@ -131,6 +131,8 @@ test('the cesantías exempt count against the 40% limit', () => {
   const result = simulate(ordinary({ voluntaryOwnMinor: pesos(40_000_000) }));
   assert.ok(result.beforeCapMinor > result.capMinor);
   assert.equal(result.cappedMinor, result.capMinor);
+  // 40 million passes 30% of the year's income (70.6 million): only 21.18 is exempt.
+  assert.equal(result.voluntaryExemptMinor, pesos(21_180_000));
   assert.equal(result.beforeCapMinor,
-    result.voluntaryMinor + result.severanceExemptMinor + result.labourExemptMinor);
+    result.voluntaryExemptMinor + result.severanceExemptMinor + result.labourExemptMinor);
 });

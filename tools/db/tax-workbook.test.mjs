@@ -76,6 +76,24 @@ const OTHER_CASES = {
     monthlySalaryMinor: pesos(12_000_000), dependents: 3,
     voluntaryOwnMinor: pesos(60_000_000), housingInterestMinor: pesos(20_000_000),
   }),
+  'working independently with two dependents and room in the cap: the 10% for one, 72 UVT for the other': () => ({
+    ...jose(),
+    employment: 'independent', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(10_000_000), dependents: 2, voluntaryOwnMinor: 0, housingInterestMinor: 0,
+    capitalIncomeMinor: 0, financialYieldMinor: 0,
+  }),
+  'an employee with deductions under the cap: the 25% after them, housing over 1,200 UVT': () => ({
+    ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(10_000_000), dependents: 1, voluntaryOwnMinor: 0,
+    housingInterestMinor: pesos(70_000_000), healthPolicyMinor: pesos(2_000_000),
+    capitalIncomeMinor: 0, financialYieldMinor: 0,
+  }),
+  'fees with no costs and no salary, four dependents on a small income': () => ({
+    ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(1_750_905), dependents: 4, voluntaryOwnMinor: pesos(30_000_000),
+    feeIncomeMinor: pesos(8_000_000), feeCostsMinor: 0,
+    capitalIncomeMinor: 0, financialYieldMinor: 0,
+  }),
 };
 
 // ---------------------------------------------------------------------------

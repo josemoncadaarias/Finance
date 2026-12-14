@@ -150,6 +150,9 @@ export const NON_SALARY_FREE_SHARE_SCALED = 400_000;
 /** The deduction for a dependent: 10% of gross labour income, art. 387 E.T. */
 export const DEPENDENT_DEDUCTION_SHARE_SCALED = 100_000;
 
+/** Housing interest deducted at most 1,200 UVT a year, art. 119 E.T. */
+export const HOUSING_INTEREST_CAP_UVT = 1200;
+
 /** 1% of purchases backed by an electronic invoice, art. 336 num. 5 E.T. */
 export const E_INVOICE_SHARE_SCALED = 10_000;
 
@@ -426,52 +429,93 @@ export function simulate(input: TaxInputs): TaxResult {
     + capitalNetMinor + input.passiveCapitalMinor + otherNetMinor;
 
   // ---- 4. Exempt income and deductions, against the 40% / 1,340 UVT cap ----
+  //
+  // Read against the DIAN's own instructions for form 210 (AG 2025) and
+  // Decreto 2231 de 2023 (2026-12-14). Each item is first held to its own
+  // limit, then all of them together to the 40% / 1,340 UVT cap.
 
+  const grossAllMinor = grossLabourMinor + input.feeIncomeMinor + input.capitalIncomeMinor + input.otherIncomeMinor;
+
+  // AFC, FVP and AVC are exempt only up to 30% of the year's income and
+  // 3,800 UVT (arts. 126-1 and 126-4 E.T.): what passes it is not exempt.
   const voluntaryMinor = input.voluntaryPayrollMinor + input.voluntaryOwnMinor;
-
-  // Cesantías and their interest exempt by art. 206 num. 4. Inside the 40%
-  // cap (DIAN, Concepto 17371 de 2025), and left out of the base of the 25%
-  // below, which is worked out after "the other rentas exentas".
-  const severanceExemptMinor = benefits.exemptMinor;
-
-  const labourExemptMinor = Math.min(
-    applyRate(labourNetMinor - severanceExemptMinor, input.labourExemptScaled),
-    input.labourExemptCapUvt * uvt,
+  const voluntaryCeilingMinor = Math.min(
+    input.voluntaryCapUvt * uvt,
+    applyRate(grossAllMinor, input.voluntaryIncomeShareScaled),
   );
+  const voluntaryExemptMinor = Math.min(voluntaryMinor, voluntaryCeilingMinor);
+
+  // Housing interest: at most 1,200 UVT a year (art. 119 E.T.).
+  const housingDeductionMinor = Math.min(input.housingInterestMinor, HOUSING_INTEREST_CAP_UVT * uvt);
+
   const healthPolicyMinor = Math.min(
     input.healthPolicyMinor, input.healthPolicyCapUvt * uvt * 12);
+
+  // Cesantías and their interest exempt by art. 206 num. 4. Inside the 40%
+  // cap (DIAN, Concepto 17371 de 2025).
+  const severanceExemptMinor = benefits.exemptMinor;
 
   const capMinor = Math.min(
     applyRate(generalNetMinor, input.globalCapScaled),
     input.globalCapUvt * uvt,
   );
 
-  // Dependents, two ways (Jose, 2026-09-25). The 10% of art. 387 needs at
-  // least one dependent - it used to be taken with none. An employee takes
-  // it AND the 72 UVT each of art. 336; someone working independently takes
-  // ONE of the two, and the app takes whichever lowers the tax more: the 10%
-  // competes for the 40% cap, the UVT do not, so the better one depends on
-  // how full that cap already is. Jose's rule, to confirm with an accountant.
+  // The 25% of art. 206 num. 10 is worked out "una vez se detraiga del valor
+  // total de los pagos laborales ... los ingresos no constitutivos de renta,
+  // las deducciones y las demas rentas exentas", and never on the cesantias
+  // (DIAN's instructions for casilla 36). So its base is the labour net (the
+  // contributions are the ingresos no constitutivos) less the cesantías whole,
+  // less the exempt part of their interest, the voluntary contributions, the
+  // labour column's deductions and the 10% for a dependent. The 72 UVT per
+  // dependent and the 1% of electronic invoices are not taken off: the form
+  // adds them at the cedula's level (casillas 139 and 28), after the column.
+  // Fees with no costs claimed may take it too (art. 206 par. 5; Decreto
+  // 2231 de 2023): one 790 UVT limit for both.
+  const interestExemptMinor = severanceExemptMinor - applyRate(benefits.severanceMinor, benefits.exemptShareScaled);
+  const feeTakesExemptMinor = input.feeCostsMinor > 0 ? 0 : feeNetMinor;
+  const workNetMinor = labourNetMinor + feeNetMinor;
+  const exemptCapMinor = input.labourExemptCapUvt * uvt;
+  // Everything the 25% base loses but the 10% for a dependent.
+  const takenBeforeTenMinor = benefits.severanceMinor + interestExemptMinor + voluntaryExemptMinor
+    + housingDeductionMinor + healthPolicyMinor + input.otherDeductionsMinor;
+
+  // Dependents (art. 387 and art. 336 num. 3 E.T.; Decreto 2231 de 2023): the
+  // 10% needs at least one dependent; the 72 UVT go outside the cap, up to
+  // four dependents and never above the labour columns' renta liquida
+  // ordinaria (casillas 42 + 57). An employee takes both for the same
+  // dependent. Someone without an employment relationship takes only one of
+  // the two per dependent: the 10% for one and 72 UVT for each of the others,
+  // or 72 UVT for all - the app takes whichever lowers the tax more.
   const tenAvailableMinor = input.dependents > 0
     ? Math.min(
         applyRate(grossLabourMinor, DEPENDENT_DEDUCTION_SHARE_SCALED),
         input.dependentMonthlyCapUvt * uvt * 12)
     : 0;
-  const perDependentAvailableMinor =
-    Math.min(Math.max(input.dependents, 0), MAX_DEPENDENTS) * input.dependentUvt * uvt;
-  const otherBeforeCapMinor = voluntaryMinor + input.housingInterestMinor
-    + severanceExemptMinor + labourExemptMinor + healthPolicyMinor + input.otherDeductionsMinor;
-  const tenGainMinor = Math.min(otherBeforeCapMinor + tenAvailableMinor, capMinor)
-    - Math.min(otherBeforeCapMinor, capMinor);
-  const dependentDeductionMinor =
-    employee || tenGainMinor >= perDependentAvailableMinor ? tenAvailableMinor : 0;
-
-  const beforeCapMinor = otherBeforeCapMinor + dependentDeductionMinor;
-  const cappedMinor = Math.min(beforeCapMinor, capMinor);
+  const counted = Math.min(Math.max(input.dependents, 0), MAX_DEPENDENTS);
+  const withTen = (tenMinor: number, count: number) => {
+    const exemptBaseMinor = labourNetMinor + feeTakesExemptMinor - takenBeforeTenMinor - tenMinor;
+    const labourExempt = Math.min(applyRate(Math.max(exemptBaseMinor, 0), input.labourExemptScaled), exemptCapMinor);
+    const beforeCap = voluntaryExemptMinor + housingDeductionMinor + severanceExemptMinor
+      + labourExempt + healthPolicyMinor + input.otherDeductionsMinor + tenMinor;
+    const capped = Math.min(beforeCap, capMinor);
+    const dependents = Math.min(count * input.dependentUvt * uvt, Math.max(workNetMinor - capped, 0));
+    return { tenMinor, exemptBaseMinor, labourExempt, beforeCap, capped, dependents };
+  };
+  let chosen = withTen(tenAvailableMinor, counted);
+  if (!employee) {
+    const ten = withTen(tenAvailableMinor, tenAvailableMinor > 0 ? Math.min(Math.max(input.dependents - 1, 0), MAX_DEPENDENTS) : counted);
+    const uvtOnly = withTen(0, counted);
+    chosen = ten.capped + ten.dependents >= uvtOnly.capped + uvtOnly.dependents ? ten : uvtOnly;
+  }
+  const dependentDeductionMinor = chosen.tenMinor;
+  const labourExemptBaseMinor = chosen.exemptBaseMinor;
+  const labourExemptMinor = chosen.labourExempt;
+  const beforeCapMinor = chosen.beforeCap;
+  const cappedMinor = chosen.capped;
 
   // ---- 5. Deductions that do not compete for that cap ----------------------
 
-  const dependentsMinor = employee || dependentDeductionMinor === 0 ? perDependentAvailableMinor : 0;
+  const dependentsMinor = chosen.dependents;
   const eInvoiceMinor = Math.min(
     applyRate(input.eInvoicePurchasesMinor, E_INVOICE_SHARE_SCALED),
     input.eInvoiceCapUvt * uvt,
@@ -505,15 +549,21 @@ export function simulate(input: TaxInputs): TaxResult {
     - Math.round(withheldMinor / 12);
 
   // ---- Room left for a voluntary pension contribution ----------------------
-
-  const usedWithoutVoluntaryMinor = input.housingInterestMinor + severanceExemptMinor + labourExemptMinor
-    + dependentDeductionMinor + healthPolicyMinor + input.otherDeductionsMinor;
-  const roomMinor = Math.max(capMinor - usedWithoutVoluntaryMinor, 0);
-  const voluntaryCeilingMinor = Math.min(
-    input.voluntaryCapUvt * uvt,
-    applyRate(grossLabourMinor + input.feeIncomeMinor + input.capitalIncomeMinor + input.otherIncomeMinor,
-              input.voluntaryIncomeShareScaled),
-  );
+  //
+  // How much voluntary contribution the cap still takes. Each peso put in
+  // also lowers the base of the 25%, so the 25% gives back a quarter of it
+  // while it is under its 790 UVT: with o what the cap holds besides the
+  // voluntary and the 25%, B the 25%'s base without the voluntary, r the 25%
+  // and C its limit, the cap holds v + min(max(r(B - v), 0), C) + o, which
+  // equals the cap at max(t1, min(t2, t3)): t1 = cap - o - C,
+  // t2 = (cap - o - rB) / (1 - r), t3 = cap - o.
+  const roomOthersMinor = beforeCapMinor - voluntaryExemptMinor - labourExemptMinor;
+  const roomBaseMinor = labourExemptBaseMinor + voluntaryExemptMinor;
+  const share = input.labourExemptScaled / RATE_SCALE;
+  const t1 = capMinor - roomOthersMinor - exemptCapMinor;
+  const t3 = capMinor - roomOthersMinor;
+  const t2 = share < 1 ? (capMinor - roomOthersMinor - share * roomBaseMinor) / (1 - share) : t3;
+  const roomMinor = Math.max(Math.round(Math.max(t1, Math.min(t2, t3))), 0);
   const voluntaryOptimalMinor = Math.min(roomMinor, voluntaryCeilingMinor);
 
   return {
@@ -534,6 +584,9 @@ export function simulate(input: TaxInputs): TaxResult {
     capitalNonTaxableMinor,
     generalNetMinor,
     voluntaryMinor,
+    voluntaryExemptMinor,
+    housingDeductionMinor,
+    labourExemptBaseMinor,
     labourExemptMinor,
     dependentDeductionMinor,
     healthPolicyMinor,
