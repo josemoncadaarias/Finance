@@ -156,6 +156,85 @@ export const E_INVOICE_SHARE_SCALED = 10_000;
 /** Dependents counted for the 72 UVT deduction, art. 336 E.T. */
 export const MAX_DEPENDENTS = 4;
 
+/** Intereses sobre cesantías: 12% a year of the cesantías (Ley 52 de 1975). */
+export const SEVERANCE_INTEREST_SCALED = 120_000;
+
+/**
+ * Art. 206 num. 4 E.T.: the share of the cesantías and their interest that is
+ * exempt, by the average monthly salary of the last six months in UVT. Each
+ * limit is the top of its step ("no exceda"); above the last, nothing is
+ * exempt. The share applies to the whole amount, not by layers.
+ */
+export const SEVERANCE_EXEMPT_STEPS: readonly { upToUvt: number; shareScaled: number }[] = [
+  { upToUvt: 350, shareScaled: 1_000_000 },
+  { upToUvt: 410, shareScaled: 900_000 },
+  { upToUvt: 470, shareScaled: 800_000 },
+  { upToUvt: 530, shareScaled: 600_000 },
+  { upToUvt: 590, shareScaled: 400_000 },
+  { upToUvt: 650, shareScaled: 200_000 },
+];
+
+/** The exempt share of art. 206 num. 4 for an average monthly salary. */
+export function severanceExemptShare(averageSalaryMinor: number, uvtMinor: number): number {
+  if (uvtMinor <= 0) return RATE_SCALE;
+  const inUvt = averageSalaryMinor / uvtMinor;
+  return SEVERANCE_EXEMPT_STEPS.find(step => inUvt <= step.upToUvt)?.shareScaled ?? 0;
+}
+
+/** What an ordinary salary carries beside its monthly pay, typed or worked out. */
+export interface Benefits {
+  primaMinor: number;
+  severanceMinor: number;
+  severanceInterestMinor: number;
+  averageSalaryMinor: number;
+  exemptShareScaled: number;
+  exemptMinor: number;
+}
+
+/** The inputs this file works out by itself while nobody has typed them. */
+export const BENEFIT_KEYS = [
+  'servicePrimaMinor', 'severanceMinor', 'severanceInterestMinor', 'severanceAverageSalaryMinor',
+] as const;
+
+/** Of a month's pay, the salary: without the agreed non-salary payments. */
+function salaryPartOf(input: TaxInputs, payMinor: number): number {
+  return payMinor - Math.min(Math.max(input.nonSalaryMonthlyMinor ?? 0, 0), Math.max(payMinor, 0));
+}
+
+/**
+ * The prima, the cesantías and their interest of an ordinary salary.
+ *
+ * Worked out when not typed, from the salary on the form (never the
+ * non-salary payments, which are no base for them, CST art. 128):
+ * - the prima is each semester's salary over 12 - what CST art. 306's
+ *   salary x days / 360 comes to - so the twelve months' salary over 12;
+ * - the cesantías received this year are last year's, so a month of today's
+ *   usual salary is only an estimate: the fund's certificate says the figure;
+ * - their interest is 12% of them;
+ * - the average of the last six months is the usual monthly salary.
+ * Every other kind of work has none of it.
+ */
+export function benefitsOf(input: TaxInputs, months: readonly MonthOfPay[] = monthsOfPay(input)): Benefits {
+  if (input.employment !== 'ordinary') {
+    return {
+      primaMinor: 0, severanceMinor: 0, severanceInterestMinor: 0,
+      averageSalaryMinor: 0, exemptShareScaled: 0, exemptMinor: 0,
+    };
+  }
+  const usualSalaryMinor = Math.max(salaryPartOf(input, input.monthlySalaryMinor), 0);
+  const primaMinor = input.servicePrimaMinor ?? Math.round(
+    months.reduce((total, month) => total + Math.max(salaryPartOf(input, month.payMinor), 0), 0) / 12);
+  const severanceMinor = input.severanceMinor ?? usualSalaryMinor;
+  const severanceInterestMinor = input.severanceInterestMinor
+    ?? applyRate(severanceMinor, SEVERANCE_INTEREST_SCALED);
+  const averageSalaryMinor = input.severanceAverageSalaryMinor ?? usualSalaryMinor;
+  const exemptShareScaled = severanceExemptShare(averageSalaryMinor, input.uvtMinor);
+  return {
+    primaMinor, severanceMinor, severanceInterestMinor, averageSalaryMinor, exemptShareScaled,
+    exemptMinor: applyRate(severanceMinor + severanceInterestMinor, exemptShareScaled),
+  };
+}
+
 /** The tax owed on a base expressed in UVT, by the table of art. 241. */
 export function taxInUvt(baseUvt: number, bands: readonly UvtBand[] = RATE_BANDS): number {
   let owed = 0;
@@ -288,7 +367,12 @@ export function simulate(input: TaxInputs): TaxResult {
   const sum = (pick: (month: MonthOfPay) => number) =>
     months.reduce((total, month) => total + pick(month), 0) + pick(usual) * extraMonths;
 
-  const grossLabourMinor = sum(month => month.payMinor) + input.otherLabourIncomeMinor;
+  // An ordinary salary also pays the prima and, consigned this year, last
+  // year's cesantías and their interest: all of it casilla 32, none of it
+  // contributed on (none is part of the IBC).
+  const benefits = benefitsOf(input, months);
+  const grossLabourMinor = sum(month => month.payMinor) + input.otherLabourIncomeMinor
+    + benefits.primaMinor + benefits.severanceMinor + benefits.severanceInterestMinor;
   const employee = input.employment !== 'independent';
   const monthlyBaseMinor = usual.baseMinor;
   const nonSalaryExcessMinor = usual.nonSalaryExcessMinor;
@@ -345,8 +429,13 @@ export function simulate(input: TaxInputs): TaxResult {
 
   const voluntaryMinor = input.voluntaryPayrollMinor + input.voluntaryOwnMinor;
 
+  // Cesantías and their interest exempt by art. 206 num. 4. Inside the 40%
+  // cap (DIAN, Concepto 17371 de 2025), and left out of the base of the 25%
+  // below, which is worked out after "the other rentas exentas".
+  const severanceExemptMinor = benefits.exemptMinor;
+
   const labourExemptMinor = Math.min(
-    applyRate(labourNetMinor, input.labourExemptScaled),
+    applyRate(labourNetMinor - severanceExemptMinor, input.labourExemptScaled),
     input.labourExemptCapUvt * uvt,
   );
   const healthPolicyMinor = Math.min(
@@ -371,7 +460,7 @@ export function simulate(input: TaxInputs): TaxResult {
   const perDependentAvailableMinor =
     Math.min(Math.max(input.dependents, 0), MAX_DEPENDENTS) * input.dependentUvt * uvt;
   const otherBeforeCapMinor = voluntaryMinor + input.housingInterestMinor
-    + labourExemptMinor + healthPolicyMinor + input.otherDeductionsMinor;
+    + severanceExemptMinor + labourExemptMinor + healthPolicyMinor + input.otherDeductionsMinor;
   const tenGainMinor = Math.min(otherBeforeCapMinor + tenAvailableMinor, capMinor)
     - Math.min(otherBeforeCapMinor, capMinor);
   const dependentDeductionMinor =
@@ -417,7 +506,7 @@ export function simulate(input: TaxInputs): TaxResult {
 
   // ---- Room left for a voluntary pension contribution ----------------------
 
-  const usedWithoutVoluntaryMinor = input.housingInterestMinor + labourExemptMinor
+  const usedWithoutVoluntaryMinor = input.housingInterestMinor + severanceExemptMinor + labourExemptMinor
     + dependentDeductionMinor + healthPolicyMinor + input.otherDeductionsMinor;
   const roomMinor = Math.max(capMinor - usedWithoutVoluntaryMinor, 0);
   const voluntaryCeilingMinor = Math.min(
@@ -437,6 +526,8 @@ export function simulate(input: TaxInputs): TaxResult {
     solidarityMinor,
     contributionsMinor,
     labourNetMinor,
+    severanceExemptScaled: benefits.exemptShareScaled,
+    severanceExemptMinor,
     feeNetMinor,
     capitalNetMinor,
     otherNetMinor,

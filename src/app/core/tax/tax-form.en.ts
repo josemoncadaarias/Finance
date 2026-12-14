@@ -267,7 +267,19 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
       },
       'input.otherLabourIncomeMinor': {
         label: 'Other employment income in the year',
-        hint: 'Bonuses, commissions, non-statutory bonuses (primas extralegales).',
+        hint: 'Bonuses, commissions, non-statutory bonuses (primas extralegales), holidays paid in cash and the transport allowance. The prima de servicios and the cesantías do not go here: they have boxes of their own.',
+      },
+      'input.servicePrimaMinor': {
+        label: 'Service bonus of the year (prima de servicios)',
+        hint: 'Half a month\'s salary in June and half in December (CST art. 306). It is employment income and is taxed like the salary, but it does not count for the IBC (contribution base). The app works it out from your salary of each month; if your payslip says another figure, type it. Clear the figure for the app to work it out again.',
+      },
+      'input.severanceMinor': {
+        label: 'Severance pay (cesantías) deposited or paid this year',
+        hint: 'Declared in the year the employer deposits them in the fund or pays them to you (art. 27 num. 3 E.T.). Those deposited in February are last year\'s, so the app puts one month of your current salary as an estimate: the exact figure is on your fund\'s certificate. This year\'s are declared next year, unless they are paid to you when the contract ends. Clear the figure for the app to work it out again.',
+      },
+      'input.severanceInterestMinor': {
+        label: 'Interest on severance (intereses sobre cesantías) paid this year',
+        hint: '12% of the cesantías, which the employer pays by 31 January at the latest (Ley 52 de 1975). Declared in the year they are paid to you. Clear the figure for the app to work it out again.',
       },
       'computed.grossLabourMinor': { label: 'Total ingresos brutos de trabajo', gloss: 'total gross employment income' },
 
@@ -422,10 +434,19 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
       'input.voluntaryOwnMinor': { label: 'Your own voluntary contributions', hint: 'What you contribute outside payroll.' },
       'computed.voluntaryMinor': { label: 'Total aportes voluntarios', gloss: 'total voluntary contributions' },
       'input.housingInterestMinor': { label: 'Intereses de vivienda o ICETEX', gloss: 'mortgage or student loan interest' },
+      'input.severanceAverageSalaryMinor': {
+        label: 'Average monthly salary of the last 6 months',
+        hint: 'It decides how much of the cesantías and their interest is exempt (art. 206 num. 4 E.T.): all of it up to 350 UVT a month; 90% up to 410; 80% up to 470; 60% up to 530; 40% up to 590; 20% up to 650; nothing above that. The app puts your monthly salary; if it changed in those months, type the average. Clear the figure for the app to work it out again.',
+      },
+      'computed.severanceExemptScaled': { label: 'Exempt share of the cesantías' },
+      'computed.severanceExemptMinor': {
+        label: 'Cesantías e intereses exentos', gloss: 'exempt severance and its interest',
+        hint: 'Exempt income of art. 206 num. 4 E.T. It counts inside the 40% limit (DIAN, Concepto 17371 de 2025). No withholding is taken from it.',
+      },
       'computed.labourExemptMinor': {
         label: 'Renta exenta de trabajo',
         gloss: 'exempt employment income',
-        hint: '25% of employment income, capped at 790 UVT.',
+        hint: '25% of employment income, without the exempt cesantías, capped at 790 UVT (630 under the 2027 reform).',
       },
       'computed.dependentDeductionMinor': {
         label: 'Deducción por dependiente',

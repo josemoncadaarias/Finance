@@ -347,7 +347,8 @@ next run's) and keep this table up to date:
 | 1.0.1227 | `1ea5e4c` (2026-12-12) | #384, #385 ("Pasar intereses a mi saldo" and its cap) |
 | 1.0.1228 | `2a2e994` (2026-12-12) | #386, #387 (a matured CDT's capital kept out of the past) |
 | 1.0.1229 | `fc7f300` (2026-12-13) | #388, #389 (a habit of the "+" keeps its accounts on an account's products page) |
-| next (1.0.1230) | - | the tax simulator's 2027 reform (`law.ts`) |
+| 1.0.1230 | `cfd4e87` (2026-12-14) | #390 (the tax simulator's 2027 reform, `law.ts`) |
+| next (1.0.1231) | - | the prima, the cesantías and their interest of an ordinary salary in the tax simulator |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -972,7 +973,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1373 on 2026-12-14, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1383 on 2026-12-14, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -2845,6 +2846,45 @@ Pro's App Store products in RevenueCat.
    source, "Calcular con la reforma"); tax tour step `since: 6`. Tests:
    `tax-reform.test.mjs` and four 2027 cases in `tax-workbook.test.mjs`
    (formulas against the engine). Checked in a browser; not on the phone.
+   **The prima, the cesantías and their interest of an ordinary salary**
+   (Jose, 2026-12-14: "cuando es salario ordinario hay otras cosas... las
+   primas, cesantias, intereses de cesantias"; integral holds them in its 30%
+   factor prestacional, independent has none). Four optional inputs, shown
+   only for `ordinary` (`RowWhen 'ordinary'`), each worked out by
+   `benefitsOf` (`cedula-general.ts`) while absent and used as typed
+   otherwise; the screen says "Calculado por la app" or offers "Volver a
+   calcularlo", and emptying the box goes back too:
+   - `servicePrimaMinor`: the twelve months' SALARY (pay less the non-salary
+     payments, CST art. 128) over 12 - each semester's salary x days / 360
+     (CST art. 306).
+   - `severanceMinor`: cesantías are income when consigned to the fund or
+     paid (art. 27 num. 3 E.T.), so this year's return carries LAST year's,
+     consigned in February: a month of today's usual salary, said to be an
+     estimate (the fund's certificate has the figure).
+   - `severanceInterestMinor`: 12% of them (Ley 52 de 1975), paid by 31 Jan.
+   - `severanceAverageSalaryMinor`: the usual salary, for art. 206 num. 4.
+   All three are casilla 32 and none is part of the IBC (contributions do not
+   move). Exempt by art. 206 num. 4, by the average monthly salary of the last
+   six months in UVT: 100 % up to 350 (inclusive), 90 % to 410, 80 % to 470,
+   60 % to 530, 40 % to 590, 20 % to 650, 0 above, on the whole amount
+   (`SEVERANCE_EXEMPT_STEPS`, `severanceExemptShare`); a renta exenta inside
+   the 40 % cap (DIAN Concepto 17371 de 2025; balances accumulated to 2016
+   are outside it, not modelled); the 25 % of num. 10 is worked out on the
+   labour net LESS that exempt part ("las demás rentas exentas"). Results
+   `severanceExemptScaled`, `severanceExemptMinor` (casilla 36). The sheet
+   carries the four as yellow boxes holding the figure and the exempt share
+   as live formulas. Sources: WebSearch summaries only (gerencie,
+   actualicese, siemprealdia, justitax, estatuto.co), not the DIAN's own
+   instructions. The reform of 2027 does not touch num. 4. Vacations paid in
+   cash and the transport allowance go in "Otros ingresos laborales" (its
+   hint says so). **Found and NOT changed, asked to Jose**: the 25 % of num.
+   10 should also be worked out after the deductions (10 % for dependents,
+   AFC/FVP, housing interest, prepaid health; Decreto 2231 de 2023), and the
+   engine (a port of his spreadsheet) takes it on the labour net alone - it
+   overstates the 25 % when those exist and the 790 UVT cap does not bind.
+   Tests `tax-benefits.test.mjs` (worked out by hand) and two live-formula
+   cases in `tax-workbook.test.mjs`. Tax tour step `since: 7`. Checked in a
+   browser at 393 px.
    **To do when Congress decides**: in `law.ts`, drop or correct each part
    that changed, and say so in the card's words.
    **The inflationary component's estimate follows the IPC on record**

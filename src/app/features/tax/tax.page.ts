@@ -33,7 +33,9 @@ import { TransactionsRepository } from '../../core/database/repositories/transac
 import { YieldsRepository } from '../../core/database/repositories/yields.repository';
 import { YieldsReportService } from '../../core/report/yields-report.service';
 import { TaxSimulationsRepository } from '../../core/database/repositories/tax-simulations.repository';
-import { EMPLOYMENT_DEFAULTS, monthOfPay, monthsOfPay, simulate, type MonthOfPay } from '../../core/tax/cedula-general';
+import {
+  BENEFIT_KEYS, EMPLOYMENT_DEFAULTS, benefitsOf, monthOfPay, monthsOfPay, simulate, type MonthOfPay,
+} from '../../core/tax/cedula-general';
 import { REFORM_FROM_YEAR, rateBandsOf, underReform, withReform } from '../../core/tax/law';
 import {
   borrowedFromLater, defaultInputs, fillGaps, parametersFor, useThisYearsParameters, type Sourced,
@@ -504,7 +506,37 @@ export class TaxPage {
     if (key === 'healthScaled') return monthOfPay(inputs, inputs.monthlySalaryMinor).healthRateScaled;
     if (key === 'pensionScaled') return rules.pensionScaled;
     if (key === 'baseShareScaled') return rules.baseShareScaled;
+    if (key === 'servicePrimaMinor') return this.benefits().primaMinor;
+    if (key === 'severanceMinor') return this.benefits().severanceMinor;
+    if (key === 'severanceInterestMinor') return this.benefits().severanceInterestMinor;
+    if (key === 'severanceAverageSalaryMinor') return this.benefits().averageSalaryMinor;
     return 0;
+  }
+
+  /** The prima, the cesantías and their interest, typed or worked out. */
+  readonly benefits = computed(() => benefitsOf(this.inputs()));
+
+  /** A box the app fills by itself while nobody has typed it. */
+  isAuto(row: FormRow): boolean {
+    return row.kind === 'input' && (BENEFIT_KEYS as readonly string[]).includes(row.key);
+  }
+
+  /** Whether such a box still holds the app's own figure. */
+  worksItself(row: FormRow): boolean {
+    if (row.kind !== 'input') return false;
+    return (this.inputs() as unknown as Record<string, unknown>)[row.key] === undefined;
+  }
+
+  /** Back to the app's own figure. */
+  workOut(row: FormRow): void {
+    if (row.kind !== 'input') return;
+    this.endDraft(row.key);
+    this.inputs.update(inputs => {
+      const next = { ...inputs } as Record<string, unknown>;
+      delete next[row.key];
+      return next as unknown as TaxInputs;
+    });
+    this.schedule();
   }
 
   fieldText(row: FormRow): string {
@@ -515,6 +547,17 @@ export class TaxPage {
   onField(row: FormRow, raw: string): void {
     if (row.kind !== 'input') return;
     this.draft(row.key, raw);
+
+    // A box the app fills by itself, emptied, goes back to the app's figure.
+    if (raw.trim() === '' && this.isAuto(row)) {
+      this.inputs.update(inputs => {
+        const next = { ...inputs } as Record<string, unknown>;
+        delete next[row.key];
+        return next as unknown as TaxInputs;
+      });
+      this.schedule();
+      return;
+    }
 
     const parsed = this.parse(raw, row.format);
     if (parsed === null) return;

@@ -244,7 +244,10 @@ test('non-salary payments leave the base, except what passes 40% of the pay', ()
   assert.equal(paid.monthlyBaseMinor, pesos(12_000_000));
   // Still income, all of it.
   const inputs = sheetInputs({});
-  assert.equal(paid.grossLabourMinor, inputs.monthsWorked * pesos(20_000_000) + inputs.otherLabourIncomeMinor);
+  // Plus the prima, the cesantías and their interest, worked out on the 10
+  // million of salary only: the bonuses are no base for them (CST art. 128).
+  assert.equal(paid.grossLabourMinor, inputs.monthsWorked * pesos(20_000_000) + inputs.otherLabourIncomeMinor
+    + pesos(10_000_000) + pesos(10_000_000) + pesos(1_200_000));
 
   // Under 40%, none of it counts; and someone independent has no such split.
   const small = simulate(sheetInputs({
@@ -761,7 +764,8 @@ test('a month paid more adds its own pay and its own contributions', () => {
   const usual = simulate(base);
   const june = simulate({ ...base, monthlySalaryOverridesMinor: [null, null, null, null, null, pesos(14_000_000)] });
 
-  assert.equal(june.grossLabourMinor - usual.grossLabourMinor, pesos(4_000_000));
+  // 4 million more, and the prima of that semester follows it: 4 million / 12.
+  assert.equal(june.grossLabourMinor - usual.grossLabourMinor, pesos(4_000_000) + Math.round(pesos(4_000_000) / 12));
   // 4% health and 4% pension on 4 million more that month; the month stays
   // in the 1% solidarity step, so 1% more of it too.
   assert.equal(june.healthMinor - usual.healthMinor, pesos(160_000));

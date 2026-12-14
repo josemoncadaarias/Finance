@@ -28,7 +28,8 @@ import { cellRef, writeXlsx, type CellStyle, type SheetCell, type SheetSpec } fr
 import {
   CONTRIBUTION_CEILING_WAGES, DEPENDENT_DEDUCTION_SHARE_SCALED, E_INVOICE_SHARE_SCALED,
   NON_SALARY_FREE_SHARE_SCALED,
-  EMPLOYMENT_DEFAULTS, MAX_DEPENDENTS, RATE_SCALE, monthOfPay, monthsOfPay, simulate,
+  EMPLOYMENT_DEFAULTS, MAX_DEPENDENTS, RATE_SCALE, SEVERANCE_EXEMPT_STEPS,
+  benefitsOf, monthOfPay, monthsOfPay, simulate,
 } from './cedula-general';
 import { healthStepsOf, rateBandsOf, solidarityOf as solidarityStepsOf, type WageSteps } from './law';
 import type { Language } from '../i18n/translations';
@@ -111,6 +112,12 @@ export function sheetValue(value: number, format: FieldFormat): number {
 export function effectiveInput(inputs: TaxInputs, key: InputKey): number {
   const stored = (inputs as unknown as Record<string, number | undefined>)[key];
   if (stored !== undefined) return stored;
+  // The prima, the cesantías and their interest as the app works them out
+  // while nobody typed them. On the sheet they are boxes holding that figure.
+  if (key === 'servicePrimaMinor') return benefitsOf(inputs).primaMinor;
+  if (key === 'severanceMinor') return benefitsOf(inputs).severanceMinor;
+  if (key === 'severanceInterestMinor') return benefitsOf(inputs).severanceInterestMinor;
+  if (key === 'severanceAverageSalaryMinor') return benefitsOf(inputs).averageSalaryMinor;
   // Under the 2027 reform the usual health rate is the step of the usual
   // month's IBC, so the box shows that one.
   if (key === 'healthScaled') return monthOfPay(inputs, inputs.monthlySalaryMinor).healthRateScaled;
@@ -203,6 +210,12 @@ const pastTwelve = (i: Ref<InputKey>) => `MAX(${i('monthsWorked')}-12,0)`;
 const byMonth = (cells: string[], usual: string, i: Ref<InputKey>) =>
   `SUM(${cells[0]}:${cells[cells.length - 1]})+${pastTwelve(i)}*${cents(usual)}`;
 
+/** Whether the sheet carries the prima and the cesantías: an ordinary salary only. */
+const ordinary = (inputs: TaxInputs) => inputs.employment === 'ordinary';
+/** The cesantías exempt, or nothing where the sheet has no such row. */
+const severanceExempt = (o: Ref<ResultKey>, inputs: TaxInputs) =>
+  ordinary(inputs) ? o('severanceExemptMinor') : '0';
+
 /** The 10% of art. 387, only with at least one dependent. */
 const tenAvailable = (i: Ref<InputKey>, o: Ref<ResultKey>) =>
   `IF(${i('dependents')}>0,MIN(${cents(`${o('grossLabourMinor')}*${rate(DEPENDENT_DEDUCTION_SHARE_SCALED)}`)},`
@@ -217,9 +230,11 @@ const perDependent = (i: Ref<InputKey>) =>
  * engine without a formula here does not compile.
  */
 const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: Ranges, inputs: TaxInputs) => string> = {
-  grossLabourMinor: (i, _o, ranges) =>
+  grossLabourMinor: (i, _o, ranges, inputs) =>
     `SUM(${ranges.pay[0]}:${ranges.pay[ranges.pay.length - 1]})`
-    + `+${pastTwelve(i)}*${i('monthlySalaryMinor')}+${i('otherLabourIncomeMinor')}`,
+    + `+${pastTwelve(i)}*${i('monthlySalaryMinor')}+${i('otherLabourIncomeMinor')}`
+    + (ordinary(inputs)
+      ? `+${i('servicePrimaMinor')}+${i('severanceMinor')}+${i('severanceInterestMinor')}` : ''),
   // An employee's non-salary payments leave the salary part, and what of them
   // passes 40% of the pay comes back on top; someone independent has neither.
   // These three describe the usual month; the year adds each month's own.
@@ -250,9 +265,23 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
     `${o('labourNetMinor')}+${o('feeNetMinor')}+${o('capitalNetMinor')}`
     + `+${i('passiveCapitalMinor')}+${o('otherNetMinor')}`,
 
+  // Art. 206 num. 4: the share exempt by the average salary in UVT, as nested
+  // IFs over the engine's own steps; with no UVT, all of it.
+  severanceExemptScaled: (i, _o, _ranges, inputs) => {
+    if (!ordinary(inputs)) return '0';
+    const inUvt = `${i('severanceAverageSalaryMinor')}/${i('uvtMinor')}`;
+    let formula = '0';
+    for (const step of [...SEVERANCE_EXEMPT_STEPS].reverse()) {
+      formula = `IF(${inUvt}<=${step.upToUvt},${rate(step.shareScaled)},${formula})`;
+    }
+    return `IF(${i('uvtMinor')}<=0,1,${formula})`;
+  },
+  severanceExemptMinor: (i, o, _ranges, inputs) => !ordinary(inputs) ? '0'
+    : cents(`(${i('severanceMinor')}+${i('severanceInterestMinor')})*${o('severanceExemptScaled')}`),
   voluntaryMinor: i => `${i('voluntaryPayrollMinor')}+${i('voluntaryOwnMinor')}`,
-  labourExemptMinor: (i, o) =>
-    `MIN(${cents(`${o('labourNetMinor')}*${i('labourExemptScaled')}`)},${i('labourExemptCapUvt')}*${i('uvtMinor')})`,
+  labourExemptMinor: (i, o, _ranges, inputs) =>
+    `MIN(${cents(`(${o('labourNetMinor')}-${severanceExempt(o, inputs)})*${i('labourExemptScaled')}`)},`
+    + `${i('labourExemptCapUvt')}*${i('uvtMinor')})`,
   // The 10% needs a dependent. Independent: the 10% only where it lowers the
   // base at least as much as the UVT per dependent would (the engine's rule).
   dependentDeductionMinor: (i, o, _ranges, inputs) => {
@@ -264,8 +293,8 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
     return `IF(${gain}>=${perDependent(i)},${ten},0)`;
   },
   healthPolicyMinor: i => `MIN(${i('healthPolicyMinor')},${i('healthPolicyCapUvt')}*${i('uvtMinor')}*12)`,
-  beforeCapMinor: (i, o) =>
-    `${o('voluntaryMinor')}+${i('housingInterestMinor')}+${o('labourExemptMinor')}`
+  beforeCapMinor: (i, o, _ranges, inputs) =>
+    `${o('voluntaryMinor')}+${i('housingInterestMinor')}+${severanceExempt(o, inputs)}+${o('labourExemptMinor')}`
     + `+${o('dependentDeductionMinor')}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}`,
   capMinor: (i, o) =>
     `MIN(${cents(`${o('generalNetMinor')}*${i('globalCapScaled')}`)},${i('globalCapUvt')}*${i('uvtMinor')})`,
@@ -300,8 +329,9 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
     `${o('grossPerMonthMinor')}-${cents(`${o('contributionsMinor')}/12`)}`
     + `-${cents(`${o('voluntaryMinor')}/12`)}-${cents(`${o('withheldMinor')}/12`)}`,
 
-  roomMinor: (i, o) =>
-    `MAX(${o('capMinor')}-(${i('housingInterestMinor')}+${o('labourExemptMinor')}+${o('dependentDeductionMinor')}`
+  roomMinor: (i, o, _ranges, inputs) =>
+    `MAX(${o('capMinor')}-(${i('housingInterestMinor')}+${severanceExempt(o, inputs)}+${o('labourExemptMinor')}`
+    + `+${o('dependentDeductionMinor')}`
     + `+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}),0)`,
   voluntaryCeilingMinor: (i, o) =>
     `MIN(${i('voluntaryCapUvt')}*${i('uvtMinor')},`

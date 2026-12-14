@@ -151,6 +151,15 @@
                                 [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span>
                         }
                       </span>
+                      @if (isAuto(row)) {
+                        @if (worksItself(row)) {
+                          <small class="auto">{{ 'tax.auto.worked' | t }}</small>
+                        } @else {
+                          <button type="button" class="auto again" (click)="$event.preventDefault(); workOut(row)">
+                            <ion-icon name="refresh-outline"></ion-icon>{{ 'tax.auto.again' | t }}
+                          </button>
+                        }
+                      }
                     </span>
                     <span class="field">
                       @if ($any(row).format === 'money') { <span class="unit pre">$</span> }
