@@ -242,15 +242,16 @@ function assertFormulasMatch(sheet, expected, overrides, story) {
 // ---------------------------------------------------------------------------
 
 test('every figure the app works out has a cell of its own', () => {
-  // An integral salary has no prima nor cesantías, so neither has its sheet.
-  const ordinaryOnly = ['severanceExemptScaled', 'severanceExemptMinor'];
+  // An integral salary has no prima nor cesantías, so neither has its sheet;
+  // and 2026 has no reform, so no dependents inside the cap.
+  const ordinaryOnly = ['severanceExemptScaled', 'severanceExemptMinor', 'dependentsInCapMinor'];
   const sheet = taxSheet(jose(), TODAY);
   const missing = Object.keys(simulate(jose())).filter(key => !sheet.resultCells[key]);
   assert.deepEqual(missing, ordinaryOnly);
 
   const ordinary = { ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined };
   const its = taxSheet(ordinary, TODAY);
-  assert.deepEqual(Object.keys(simulate(ordinary)).filter(key => !its.resultCells[key]), []);
+  assert.deepEqual(Object.keys(simulate(ordinary)).filter(key => !its.resultCells[key]), ['dependentsInCapMinor']);
   for (const key of ['servicePrimaMinor', 'severanceMinor', 'severanceInterestMinor', 'severanceAverageSalaryMinor']) {
     assert.ok(its.inputCells[key], `an ordinary salary's sheet has a box for ${key}`);
   }
@@ -363,8 +364,9 @@ test('only the boxes a person types into are left unlocked', () => {
     ...sheet.salaryMonthCells,
   ]);
   // A month's salary is open to typing while it holds a formula following the
-  // monthly salary: typing over it is how a month becomes different.
-  const following = new Set(sheet.salaryMonthCells);
+  // monthly salary: typing over it is how a month becomes different. So is a
+  // month's withholding, the cesantías and a cap following the reform.
+  const following = new Set(sheet.followingCells);
 
   for (const cell of sheet.spec.cells) {
     const ref = `${columnName(cell.col)}${cell.row}`;

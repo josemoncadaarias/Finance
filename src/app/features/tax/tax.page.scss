@@ -711,3 +711,27 @@ ion-content { --background: var(--app-bg); }
   top: 50%;
   transform: translateY(-50%);
 }
+
+// A month's withholding left to the app: its figure as the placeholder, in
+// grey, under "Calculada por la app"; a typed one says so, with its X back.
+.months .month {
+  &.auto {
+    border-style: dashed;
+    background: transparent;
+    input::placeholder { color: var(--app-tx); opacity: 0.6; }
+  }
+  .month-auto, .month-reset small { font-size: 10px; color: var(--app-mu); line-height: 1.3; }
+  .month-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--app-mu);
+    cursor: pointer;
+    ion-icon { font-size: 14px; }
+  }
+}
+
+.sheet-hint { margin: 0 4px 10px; font-size: 13px; color: var(--app-mu); text-align: center; }

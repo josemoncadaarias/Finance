@@ -102,10 +102,10 @@ export const TAX_TEXT_EN: TaxText = {
   yearLabel: 'Tax year {year}',
 
   reformTitle: '2027 reform (still going through Congress)',
-  reformOn: 'This year is worked out with the changes coming: a new rate table, lower caps, and health and the Fondo de Solidaridad Pensional (pension solidarity fund) by steps. Some of them are not law yet.',
+  reformOn: 'This year is worked out with the changes coming: a new rate table, lower caps, dependants inside the overall limit and health by steps. They are not law yet.',
   reformOff: 'This year is worked out with the rules in force today, without the reform.',
   reformSwitch: 'Work it out with the reform',
-  reformDetail: 'What changes with the 2027 reform:\n• Rate table (art. 241 E.T.): tax starts at 720 UVT at 9%, and the top rate (39%) applies from 8,670 UVT.\n• 25% renta exenta (exempt employment income): a cap of 630 UVT a year, was 790.\n• Overall limit on exempt income and deductions: 1,180 UVT a year, was 1,340.\n• The 72 UVT deduction per dependant: removed. The 10% one (art. 387) stays.\n• An employee\'s health contribution: 4% to 9% by the IBC in minimum wages. Self-employed: 12.5% to 15.5%.\n• Fondo de Solidaridad Pensional: from April 2027, 1.5% to 3% (Ley 2381 de 2024).\n\nWhere it comes from: the Ley de Rescate Económico (bill 477 of 2026, House), approved in first debate on 4 December 2026 and waiting for the plenaries; and the pension reform, Ley 2381 de 2024, in force from 1 April 2027 according to Sentencia C-264 de 2026. If Congress changes anything, the app will be updated. Turn the switch off to see the year under today\'s rules.',
+  reformDetail: 'What changes with the 2027 reform:\n• Rate table (art. 241 E.T.): a new 9% band between 720 and 1,090 UVT. From 1,090 UVT, today\'s table with 33.3 UVT more in each band.\n• 25% renta exenta (exempt employment income): a cap of 630 UVT a year, was 790.\n• Overall limit on exempt income and deductions: 1,180 UVT a year, was 1,340.\n• The 72 UVT deduction per dependant: it stays, but now counts inside the overall limit. The 10% one (art. 387) does not change.\n• An employee\'s health contribution: 4% to 9% by the IBC in minimum wages. Self-employed: 12.5% to 15.5%.\n• Each month\'s withholding is still worked out with today\'s caps.\n\nWhere it comes from: the Ley de Rescate Económico (bill 477 of 2026, House), the text approved in first debate on 4 December 2026, waiting for the plenaries. If Congress changes anything, the app will be updated. Turn the switch off to see the year under today\'s rules.\n\nWith or without the reform: from 1 April 2027 the Fondo de Solidaridad Pensional goes from 1.5% to 3% (Ley 2381 de 2024, already law; Sentencia C-264 de 2026).',
 
   uvtMissing: 'The {year} UVT is missing. Without it no cap can be worked out: type it in under This year\'s parameters.',
 
@@ -162,6 +162,21 @@ export const TAX_TEXT_EN: TaxText = {
   sheetRateFormula: 'Formula',
   sheetRateRow: '(Base − {from}) × {rate}% + {plus} UVT',
   sheetMonth: 'Retención en la fuente (withholding tax) — {month}',
+  sheetWithholdingHead: 'Withholding of each month (procedimiento 1, art. 383 E.T.)',
+  sheetWithholdingHint: 'The grey figures are worked out by the sheet. Type your payslip\'s figure over one if it differs.',
+  sheetWithholdingIncome: 'Income of the month',
+  sheetWithholdingNet: 'Less contributions',
+  sheetWithholdingCapped: 'Exempt and deductions',
+  sheetWithholdingBase: 'Base (UVT)',
+  sheetReform: 'Work it out with the 2027 reform (1 = yes, 0 = no)',
+  sheetReformHint: 'It changes the rate table, the caps and health by steps, and puts dependants inside the overall limit.',
+  sheetPreviousEmployment: 'Kind of salary last year',
+  previousTitle: 'Your salary last year',
+  previousHint: 'The cesantías (severance pay) and their interest you receive this year are last year\'s: they come only if you had an ordinary salary that year.',
+  previousNone: 'I did not work',
+  withholdingAuto: 'Worked out by the app',
+  withholdingTyped: 'Typed by you',
+  withholdingReset: 'Back to the worked-out figure in {month}',
   sheetPayHead: 'Salary and contributions of each month',
   sheetPayColumn: 'Salary of the month',
   sheetIbcColumn: 'IBC of the month',
@@ -182,7 +197,7 @@ export const TAX_TEXT_EN: TaxText = {
   payOneChanged: '1 month with a different salary',
   payManyChanged: '{count} months with a different salary',
   payHint: 'Tap a month\'s salary or one of its percentages to change it. Health, pension and the solidarity fund come with the percentage the law sets for your kind of work; if you type another, the app works that month out again.',
-  payWhy: 'For example, office equipment handed over in your name that counts as salary, a raise or a month without work (type 0). That month\'s withholding goes in Retenciones y anticipos (withholding and advance payments).',
+  payWhy: 'For example, office equipment handed over in your name that counts as salary, a raise or a month without work (type 0). That month\'s withholding is worked out by itself in Retenciones y anticipos (withholding and advance payments).',
   payUsual: 'Same as the monthly salary',
   payNotWorked: 'Not worked',
   payChanged: 'Different',
@@ -273,13 +288,17 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
         label: 'Service bonus of the year (prima de servicios)',
         hint: 'Half a month\'s salary in June and half in December (CST art. 306). It is employment income and is taxed like the salary, but it does not count for the IBC (contribution base). The app works it out from your salary of each month; if your payslip says another figure, type it. Clear the figure for the app to work it out again.',
       },
+      'input.previousMonthlySalaryMinor': {
+        label: 'Monthly salary last year',
+        hint: 'The cesantías that arrive this year are one month of that salary. The app puts this year\'s salary; if last year\'s was different, type it. Clear the figure for the app to work it out again.',
+      },
       'input.severanceMinor': {
         label: 'Severance pay (cesantías) deposited or paid this year',
-        hint: 'Declared in the year the employer deposits them in the fund or pays them to you (art. 27 num. 3 E.T.). Those deposited in February are last year\'s, so the app puts one month of your current salary as an estimate: the exact figure is on your fund\'s certificate. This year\'s are declared next year, unless they are paid to you when the contract ends. Clear the figure for the app to work it out again.',
+        hint: 'Declared in the year the employer deposits them in the fund, usually in February, or pays them to you (art. 27 E.T.): they are last year\'s. The app puts one month of last year\'s salary; the exact figure is on your fund\'s certificate. This year\'s are declared next year, unless they are paid to you when the contract ends. If last year you had an integral salary or did not work, there are none. Clear the figure for the app to work it out again.',
       },
       'input.severanceInterestMinor': {
         label: 'Interest on severance (intereses sobre cesantías) paid this year',
-        hint: '12% of the cesantías, which the employer pays by 31 January at the latest (Ley 52 de 1975). Declared in the year they are paid to you. Clear the figure for the app to work it out again.',
+        hint: '12% of last year\'s cesantías, which the employer pays by 31 January at the latest (Ley 52 de 1975). Declared in the year they are paid to you, and January\'s withholding includes them. Clear the figure for the app to work it out again.',
       },
       'computed.grossLabourMinor': { label: 'Total ingresos brutos de trabajo', gloss: 'total gross employment income' },
 
@@ -425,7 +444,7 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
   capped: {
     title: '5. Rentas exentas y deducciones',
     titleGloss: 'exempt income and deductions',
-    subtitle: 'Limited to 40% or 1.340 UVT · Casillas 35 to 41',
+    subtitle: 'Limited to 40% or {globalCap} UVT · Casillas 35 to 41',
     rows: {
       'input.voluntaryPayrollMinor': {
         label: 'Voluntary AFC, FVP or AVC contributions through payroll',
@@ -458,7 +477,7 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
       'computed.labourExemptMinor': {
         label: 'Renta exenta de trabajo',
         gloss: 'exempt employment income',
-        hint: '25% of the base above, capped at 790 UVT (630 under the 2027 reform).',
+        hint: '25% of the base above, capped at {exemptCap} UVT a year.',
       },
       'computed.dependentDeductionMinor': {
         label: 'Deducción por dependiente',
@@ -471,8 +490,12 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
       },
       'computed.healthPolicyMinor': { label: 'Deducción por salud', gloss: 'health deduction', hint: 'Capped at 16 UVT a month.' },
       'input.otherDeductionsMinor': { label: 'Otras deducciones', gloss: 'other deductions' },
+      'computed.dependentsInCapMinor': {
+        label: 'Dependants, inside the limit',
+        hint: 'Under the 2027 reform, the 72 UVT per dependant (up to 4) stay, but they count inside the overall limit.',
+      },
       'computed.beforeCapMinor': { label: 'Subtotal before the limit' },
-      'computed.capMinor': { label: 'Applicable limit', hint: 'The lower of 40% of the cédula general and 1.340 UVT.' },
+      'computed.capMinor': { label: 'Applicable limit', hint: 'The lower of 40% of the cédula general and {globalCap} UVT.' },
       'computed.cappedMinor': {
         label: 'Rentas exentas y deducciones limitadas',
         gloss: 'exempt income and deductions after the limit',
@@ -482,12 +505,12 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
 
   uncapped: {
     title: '6. Deductions with no limit',
-    subtitle: 'They do not compete for the 40% or the 1.340 UVT',
+    subtitle: 'Outside the 40% or {globalCap} UVT limit',
     rows: {
       'computed.dependentsMinor': {
         label: 'Deducción por dependientes económicos',
         gloss: 'deduction for dependants',
-        hint: '72 UVT for each one, up to 4, never more than your net employment income. Without an employment contract, the dependant who gives the 10% does not also give the 72 UVT.',
+        hint: '72 UVT for each one, up to 4, never more than your net employment income. Without an employment contract, the dependant who gives the 10% does not also give the 72 UVT. Under the 2027 reform this is 0, since they count inside the limit.',
       },
       'input.eInvoicePurchasesMinor': {
         label: 'Purchases with an electronic invoice',
@@ -521,7 +544,7 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
     titleGloss: 'withholding and advance payments',
     subtitle: 'Casillas 130 to 132',
     rows: {
-      'note.0': { text: 'Tax withheld from your payroll, month by month.' },
+      'note.0': { text: 'Tax withheld from your payroll, month by month. The app works it out with procedimiento 1 (art. 383 E.T.): the month\'s salary, half the prima in June and December and the cesantías\' interest in January; less that month\'s contributions, the deductions and the 25% exempt income, with the monthly caps. If your payslip says another figure, type it.' },
       'computed.monthlyWithheldMinor': { label: 'Payroll withholding subtotal' },
       'note.1': { text: 'Withholding for other items: financial yields, fees, sale of assets.' },
       'computed.extraWithheldMinor': { label: 'Additional withholding subtotal' },
@@ -564,7 +587,7 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
     title: 'Best voluntary contribution',
     subtitle: 'AFC, FVP or AVC',
     rows: {
-      'computed.roomMinor': { label: 'Room left within the limit', hint: 'How much voluntary contribution still fits in the 40% or 1.340 UVT limit. It already counts that each contribution lowers the 25% exempt income a little.' },
+      'computed.roomMinor': { label: 'Room left within the limit', hint: 'How much voluntary contribution still fits in the 40% or {globalCap} UVT limit. It already counts that each contribution lowers the 25% exempt income a little.' },
       'computed.voluntaryCeilingMinor': {
         label: 'Voluntary contribution cap',
         hint: 'The lower of 3.800 UVT and 30% of your income.',
@@ -579,8 +602,8 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
     title: 'Notes and assumptions',
     rows: {
       'note.0': { text: 'The IBC (contribution base) depends on the kind of contract: the whole salary if ordinary, 70% if integral and 40% if you are self-employed.' },
-      'note.1': { text: 'The dependants deduction and the 1% electronic invoice deduction do not compete for the 40% or 1.340 UVT limit (art. 336 num. 3 and 5 E.T.).' },
-      'note.2': { text: 'The 40% or 1.340 UVT limit is worked out on the net income of the cédula general (casilla 91).' },
+      'note.1': { text: 'The 1% electronic invoice deduction does not compete for the overall limit (art. 336 num. 5 E.T.). Nor does the 72 UVT per dependant, except under the 2027 reform, which puts it inside the limit.' },
+      'note.2': { text: 'The 40% or {globalCap} UVT limit is worked out on the net income of the cédula general (casilla 91).' },
       'note.3': { text: 'It covers the cédula general. It does not include the pensions or dividends cédulas.' },
       'note.4': { text: 'Check the UVT and the caps every year: the law can change them.' },
       'note.5': { text: 'Financial yields go in rentas de capital (casilla 58). Their inflationary component is ingreso no constitutivo de renta, income that is not taxable (casilla 59), and the net capital income lands in casilla 61.' },

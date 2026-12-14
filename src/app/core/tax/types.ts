@@ -116,6 +116,17 @@ export interface TaxInputs {
   severanceInterestMinor?: number;
   /** The average monthly salary of the last six months, which sets the share of art. 206 num. 4. */
   severanceAverageSalaryMinor?: number;
+  /**
+   * The kind of work of the year BEFORE, which decides whether cesantías and
+   * their interest arrive this year: they are consigned in February and paid
+   * in January for the year before (art. 27 E.T.), so only an ordinary salary
+   * last year brings them; an integral one, independent work or no work
+   * ('none') brings nothing. Absent means the same kind as this year.
+   * Jose, 2026-12-14.
+   */
+  previousEmployment?: EmploymentKind | 'none';
+  /** Last year's monthly salary, which the cesantías received this year are. Absent: this year's. */
+  previousMonthlySalaryMinor?: number;
 
   /** Overrides for what this kind of work contributes on, and at what rates. */
   baseShareScaled?: number;
@@ -202,8 +213,12 @@ export interface TaxInputs {
 
   occasionalTaxMinor: number;
 
-  /** Twelve figures, one per month. */
-  monthlyWithholdingMinor: readonly number[];
+  /**
+   * The payroll withholding of each month, January first. Null is "worked
+   * out by the app" (procedimiento 1, art. 383 E.T., `withholdingOf`); a
+   * figure is what the payslip said. Jose, 2026-12-14.
+   */
+  monthlyWithholdingMinor: readonly (number | null)[];
   extraWithholdingMinor: readonly number[];
   /** What each extra withholding was for. Words for the person; ignored by the arithmetic. */
   extraWithholdingLabels?: readonly string[];
@@ -248,7 +263,10 @@ export interface TaxResult {
   beforeCapMinor: number;
   capMinor: number;
   cappedMinor: number;
+  /** Casilla 139 outside the cap; nothing under the reform, which counts them inside it. */
   dependentsMinor: number;
+  /** Under the 2027 reform: the 72 UVT per dependent, counted inside the cap. */
+  dependentsInCapMinor: number;
   eInvoiceMinor: number;
   deductionsMinor: number;
   taxableMinor: number;

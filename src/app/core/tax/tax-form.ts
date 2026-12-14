@@ -19,6 +19,7 @@
  * and which box of the form it lands in.
  */
 
+import { REFORM_FROM_YEAR, underReform } from './law';
 import type { EmploymentKind, TaxInputs, TaxResult } from './types';
 
 export type FieldFormat = 'money' | 'percent' | 'uvt' | 'count';
@@ -41,6 +42,8 @@ export type SpecialRow =
   | 'monthlySalary'
   | 'monthlyWithholding'
   | 'extraWithholding'
+  | 'previousEmployment'
+  | 'reformSwitch'
   | 'sources';
 
 /**
@@ -51,7 +54,12 @@ export type SpecialRow =
  * out", they are simply not part of the form that person is filling in. The
  * spreadsheet leaves them out for the same reason.
  */
-export type RowWhen = 'inflationary.worked' | 'inflationary.typed' | 'employee' | 'ordinary';
+export type RowWhen =
+  | 'inflationary.worked' | 'inflationary.typed' | 'employee' | 'ordinary'
+  /** Cesantías arrive this year: an ordinary salary LAST year. */
+  | 'severance'
+  /** Under the 2027 reform; on the sheet, any year that has its switch. */
+  | 'reform';
 
 /**
  * `gloss` is only ever set by a translation: what the Spanish label of a box
@@ -69,16 +77,24 @@ export type FormRow =
   | { kind: 'note'; text: string; when?: RowWhen }
   | { kind: 'special'; which: SpecialRow; when?: RowWhen };
 
-/** Whether a row belongs on the form these inputs describe. */
+/**
+ * Whether a row belongs on the form these inputs describe. `sheet` is the
+ * spreadsheet, which carries the reform's switch and so every row that
+ * switch can bring.
+ */
 export function rowApplies(
   when: RowWhen | undefined,
-  inputs: { capitalNonTaxableTyped?: boolean; employment: EmploymentKind },
+  inputs: Pick<TaxInputs, 'capitalNonTaxableTyped' | 'employment' | 'year' | 'reform' | 'previousEmployment'>,
+  sheet = false,
 ): boolean {
   if (!when) return true;
   // Only an employee's pay is split into salary and non-salary payments.
   if (when === 'employee') return inputs.employment !== 'independent';
-  // The prima and the cesantías: an integral salary already holds them.
+  // The prima: an integral salary already holds it.
   if (when === 'ordinary') return inputs.employment === 'ordinary';
+  // The cesantías received this year are last year's (art. 27 E.T.).
+  if (when === 'severance') return (inputs.previousEmployment ?? inputs.employment) === 'ordinary';
+  if (when === 'reform') return sheet ? inputs.year >= REFORM_FROM_YEAR : underReform(inputs);
   const typed = inputs.capitalNonTaxableTyped === true;
   return when === 'inflationary.typed' ? typed : !typed;
 }
@@ -155,10 +171,10 @@ export const TAX_TEXT = {
   yearLabel: 'Año gravable {year}',
 
   reformTitle: 'Reforma de 2027 (aún en trámite)',
-  reformOn: 'Este año se calcula con los cambios que vienen: nueva tabla de tarifas, menos topes, salud y Fondo de Solidaridad Pensional por escalas. Algunos todavía no son ley.',
+  reformOn: 'Este año se calcula con los cambios que vienen: nueva tabla de tarifas, topes más bajos, los dependientes dentro del límite y salud por escalas. Todavía no son ley.',
   reformOff: 'Este año se calcula con las normas vigentes hoy, sin la reforma.',
   reformSwitch: 'Calcular con la reforma',
-  reformDetail: 'Qué cambia con la reforma de 2027:\n• Tabla de tarifas (art. 241 E.T.): el impuesto empieza en 720 UVT con 9 %, y la tarifa más alta (39 %) aplica desde 8.670 UVT.\n• Renta exenta del 25 %: tope de 630 UVT al año, antes 790.\n• Límite global de rentas exentas y deducciones: 1.180 UVT al año, antes 1.340.\n• Deducción de 72 UVT por dependiente: se elimina. La del 10 % (art. 387) sigue.\n• Salud de un empleado: del 4 % al 9 % según el IBC en salarios mínimos. Independiente: del 12,5 % al 15,5 %.\n• Fondo de Solidaridad Pensional: desde abril de 2027, del 1,5 % al 3 % (Ley 2381 de 2024).\n\nDe dónde sale: Ley de Rescate Económico (proyecto de ley 477 de 2026 Cámara), aprobada en primer debate el 4 de diciembre de 2026 y pendiente de las plenarias; y la reforma pensional, Ley 2381 de 2024, que según la Sentencia C-264 de 2026 rige desde el 1 de abril de 2027. Si algo cambia en el Congreso, la app se actualiza. Apaga el interruptor para ver el año con las normas de hoy.',
+  reformDetail: 'Qué cambia con la reforma de 2027:\n• Tabla de tarifas (art. 241 E.T.): un tramo nuevo del 9 % entre 720 y 1.090 UVT. Desde 1.090 UVT sigue la tabla de hoy, con 33,3 UVT más en cada tramo.\n• Renta exenta del 25 %: tope de 630 UVT al año, antes 790.\n• Límite global de rentas exentas y deducciones: 1.180 UVT al año, antes 1.340.\n• Deducción de 72 UVT por dependiente: sigue, pero ahora cuenta dentro del límite global. La del 10 % (art. 387) no cambia.\n• Salud de un empleado: del 4 % al 9 % según el IBC en salarios mínimos. Independiente: del 12,5 % al 15,5 %.\n• La retención en la fuente de cada mes se sigue calculando con los topes de hoy.\n\nDe dónde sale: Ley de Rescate Económico (proyecto de ley 477 de 2026 Cámara), texto aprobado en primer debate el 4 de diciembre de 2026 y pendiente de las plenarias. Si algo cambia en el Congreso, la app se actualiza. Apaga el interruptor para ver el año con las normas de hoy.\n\nCon o sin la reforma: desde el 1 de abril de 2027 el Fondo de Solidaridad Pensional va del 1,5 % al 3 % (Ley 2381 de 2024, que ya es ley; Sentencia C-264 de 2026).',
 
   uvtMissing: 'Falta la UVT de {year}. Sin ella ningún tope se puede calcular: escríbela en Parámetros del año.',
 
@@ -215,6 +231,21 @@ export const TAX_TEXT = {
   sheetRateFormula: 'Fórmula',
   sheetRateRow: '(Base − {from}) × {rate}% + {plus} UVT',
   sheetMonth: 'Retención en la fuente — {month}',
+  sheetWithholdingHead: 'Retención de cada mes (procedimiento 1, art. 383 E.T.)',
+  sheetWithholdingHint: 'Lo gris lo calcula la hoja. Escribe encima la cifra de tu desprendible si es distinta.',
+  sheetWithholdingIncome: 'Ingreso del mes',
+  sheetWithholdingNet: 'Menos aportes',
+  sheetWithholdingCapped: 'Exentas y deducciones',
+  sheetWithholdingBase: 'Base (UVT)',
+  sheetReform: 'Calcular con la reforma de 2027 (1 = sí, 0 = no)',
+  sheetReformHint: 'Cambia la tabla de tarifas, los topes, la salud por tramos y pone los dependientes dentro del límite global.',
+  sheetPreviousEmployment: 'Tipo de salario del año anterior',
+  previousTitle: 'Tu salario del año anterior',
+  previousHint: 'Las cesantías y sus intereses que recibes este año son del año anterior: llegan solo si ese año tuviste salario ordinario.',
+  previousNone: 'No trabajé',
+  withholdingAuto: 'Calculada por la app',
+  withholdingTyped: 'Escrita por ti',
+  withholdingReset: 'Volver a la calculada en {month}',
   sheetPayHead: 'Salario y aportes de cada mes',
   sheetPayColumn: 'Salario del mes',
   sheetIbcColumn: 'IBC del mes',
@@ -235,7 +266,7 @@ export const TAX_TEXT = {
   payOneChanged: '1 mes con un salario distinto',
   payManyChanged: '{count} meses con un salario distinto',
   payHint: 'Toca el salario o un porcentaje de un mes para cambiarlo. Salud, pensión y fondo de solidaridad vienen con el porcentaje de la ley para tu tipo de trabajo; si escribes otro, la app vuelve a calcular ese mes.',
-  payWhy: 'Por ejemplo, un equipo de la oficina entregado a tu nombre que cuenta como salario, un aumento o un mes sin trabajar (escribe 0). La retención en la fuente de ese mes va en Retenciones y anticipos.',
+  payWhy: 'Por ejemplo, un equipo de la oficina entregado a tu nombre que cuenta como salario, un aumento o un mes sin trabajar (escribe 0). La retención en la fuente de ese mes se calcula sola en Retenciones y anticipos.',
   payUsual: 'Igual al salario mensual',
   payNotWorked: 'Sin trabajar',
   payChanged: 'Distinto',
@@ -303,6 +334,7 @@ export const TAX_FORM: readonly FormSection[] = [
         hint: 'Sin el auxilio de transporte, que no es salario. Pone el IBC entre 1 y 25 salarios mínimos y calcula por escalones el fondo de solidaridad.',
       },
       { kind: 'input', key: 'labourExemptScaled', format: 'percent', label: '% renta exenta de trabajo', hint: 'Art. 206 num. 10 E.T.' },
+      { kind: 'special', which: 'reformSwitch' },
       { kind: 'input', key: 'labourExemptCapUvt', format: 'uvt', label: 'Tope renta exenta (UVT al año)', hint: 'Ley 2277 de 2022.' },
       { kind: 'input', key: 'dependentMonthlyCapUvt', format: 'uvt', label: 'Tope deducción por dependiente (UVT al mes)', hint: 'Art. 387 E.T.' },
       { kind: 'input', key: 'healthPolicyCapUvt', format: 'uvt', label: 'Tope deducción por salud (UVT al mes)', hint: 'Art. 387 E.T.' },
@@ -346,15 +378,21 @@ export const TAX_FORM: readonly FormSection[] = [
         label: 'Prima de servicios del año',
         hint: 'Medio salario en junio y medio en diciembre (CST art. 306). Es ingreso de trabajo y paga impuesto como el salario, pero no cuenta para el IBC. La app la calcula con tu salario de cada mes; si tu desprendible dice otra cifra, escríbela. Borra la cifra para que la app la calcule de nuevo.',
       },
+      { kind: 'special', which: 'previousEmployment' },
       {
-        kind: 'input', key: 'severanceMinor', format: 'money', when: 'ordinary',
-        label: 'Cesantías consignadas o pagadas este año',
-        hint: 'Se declaran en el año en que el empleador las consigna al fondo o te las paga (art. 27 num. 3 E.T.). Las que consignan en febrero son las del año anterior, así que la app pone un mes de tu salario actual como estimado: la cifra exacta está en el certificado de tu fondo. Las del año en curso se declaran el año siguiente, salvo que te las paguen al terminar el contrato. Borra la cifra para que la app la calcule de nuevo.',
+        kind: 'input', key: 'previousMonthlySalaryMinor', format: 'money', when: 'severance',
+        label: 'Salario mensual del año anterior',
+        hint: 'Las cesantías que llegan este año son un mes de ese salario. La app pone tu salario de este año; si el del año anterior era otro, escríbelo. Borra la cifra para que la app la calcule de nuevo.',
       },
       {
-        kind: 'input', key: 'severanceInterestMinor', format: 'money', when: 'ordinary',
+        kind: 'input', key: 'severanceMinor', format: 'money', when: 'severance',
+        label: 'Cesantías consignadas o pagadas este año',
+        hint: 'Se declaran en el año en que el empleador las consigna al fondo, normalmente en febrero, o te las paga (art. 27 E.T.): son las del año anterior. La app pone un mes del salario del año anterior; la cifra exacta está en el certificado de tu fondo. Las de este año se declaran el año siguiente, salvo que te las paguen al terminar el contrato. Si el año anterior tuviste salario integral o no trabajaste, no hay. Borra la cifra para que la app la calcule de nuevo.',
+      },
+      {
+        kind: 'input', key: 'severanceInterestMinor', format: 'money', when: 'severance',
         label: 'Intereses sobre cesantías pagados este año',
-        hint: 'El 12% de las cesantías, que el empleador paga a más tardar el 31 de enero (Ley 52 de 1975). Se declaran en el año en que te los pagan. Borra la cifra para que la app la calcule de nuevo.',
+        hint: 'El 12% de las cesantías del año anterior, que el empleador paga a más tardar el 31 de enero (Ley 52 de 1975). Se declaran en el año en que te los pagan, y la retención de enero los incluye. Borra la cifra para que la app la calcule de nuevo.',
       },
       { kind: 'computed', key: 'grossLabourMinor', format: 'money', label: 'Total ingresos brutos de trabajo', box: '32', total: true },
 
@@ -509,7 +547,7 @@ export const TAX_FORM: readonly FormSection[] = [
   {
     id: 'capped',
     title: '5. Rentas exentas y deducciones',
-    subtitle: 'Con límite del 40% o 1.340 UVT · Casillas 35 a 41',
+    subtitle: 'Con límite del 40% o {globalCap} UVT · Casillas 35 a 41',
     rows: [
       { kind: 'input', key: 'voluntaryPayrollMinor', format: 'money', label: 'Aportes voluntarios AFC, FVP o AVC por nómina', hint: 'Lo que tu empleador traslada directamente al fondo.' },
       { kind: 'input', key: 'voluntaryOwnMinor', format: 'money', label: 'Aportes voluntarios propios', hint: 'Lo que tú aportas por fuera de la nómina.' },
@@ -524,16 +562,16 @@ export const TAX_FORM: readonly FormSection[] = [
         hint: 'Con tope de 1.200 UVT al año (art. 119 E.T.).',
       },
       {
-        kind: 'input', key: 'severanceAverageSalaryMinor', format: 'money', when: 'ordinary',
+        kind: 'input', key: 'severanceAverageSalaryMinor', format: 'money', when: 'severance',
         label: 'Salario mensual promedio de los últimos 6 meses',
         hint: 'Decide qué parte de las cesantías y sus intereses queda exenta (art. 206 num. 4 E.T.): todo hasta 350 UVT al mes; 90% hasta 410; 80% hasta 470; 60% hasta 530; 40% hasta 590; 20% hasta 650; nada desde ahí. La app pone tu salario mensual; si cambió en esos meses, escribe el promedio. Borra la cifra para que la app la calcule de nuevo.',
       },
       {
-        kind: 'computed', key: 'severanceExemptScaled', format: 'percent', when: 'ordinary',
+        kind: 'computed', key: 'severanceExemptScaled', format: 'percent', when: 'severance',
         label: '% exento de las cesantías',
       },
       {
-        kind: 'computed', key: 'severanceExemptMinor', format: 'money', box: '36', when: 'ordinary',
+        kind: 'computed', key: 'severanceExemptMinor', format: 'money', box: '36', when: 'severance',
         label: 'Cesantías e intereses exentos',
         hint: 'Renta exenta del art. 206 num. 4 E.T. Cuenta dentro del límite del 40% (DIAN, Concepto 17371 de 2025). No paga retención en la fuente.',
       },
@@ -541,13 +579,18 @@ export const TAX_FORM: readonly FormSection[] = [
         kind: 'computed', key: 'labourExemptBaseMinor', format: 'money', label: 'Base para el 25% exento',
         hint: 'Art. 206 num. 10 E.T.: el 25% se calcula después de restar a tus pagos laborales los aportes obligatorios, las cesantías, las demás rentas exentas y las deducciones de esta sección. Si no restas costos, tus honorarios también entran.',
       },
-      { kind: 'computed', key: 'labourExemptMinor', format: 'money', box: '36', label: 'Renta exenta de trabajo', hint: '25% de la base de arriba, con tope de 790 UVT (630 con la reforma de 2027).' },
+      { kind: 'computed', key: 'labourExemptMinor', format: 'money', box: '36', label: 'Renta exenta de trabajo', hint: '25% de la base de arriba, con tope de {exemptCap} UVT al año.' },
       { kind: 'computed', key: 'dependentDeductionMinor', format: 'money', box: '39', label: 'Deducción por dependiente', hint: '10% de los ingresos de trabajo, con tope de 32 UVT al mes. Solo con al menos un dependiente. Sin contrato laboral, cada dependiente da el 10% o los 72 UVT, no ambos: la app escoge lo que más te conviene.' },
       { kind: 'input', key: 'healthPolicyMinor', format: 'money', label: 'Pagos de medicina prepagada o pólizas de salud', hint: 'Solo lo que pagaste en el año, tuyo, de tu cónyuge o de tus hijos.' },
       { kind: 'computed', key: 'healthPolicyMinor', format: 'money', box: '39', label: 'Deducción por salud', hint: 'Con tope de 16 UVT al mes.' },
       { kind: 'input', key: 'otherDeductionsMinor', format: 'money', box: '39', label: 'Otras deducciones' },
+      {
+        kind: 'computed', key: 'dependentsInCapMinor', format: 'money', when: 'reform',
+        label: 'Dependientes, dentro del límite',
+        hint: 'Con la reforma de 2027, los 72 UVT por dependiente (hasta 4) siguen, pero cuentan dentro del límite global.',
+      },
       { kind: 'computed', key: 'beforeCapMinor', format: 'money', label: 'Subtotal sin aplicar el límite' },
-      { kind: 'computed', key: 'capMinor', format: 'money', label: 'Límite aplicable', hint: 'El menor entre el 40% de la cédula general y 1.340 UVT.' },
+      { kind: 'computed', key: 'capMinor', format: 'money', label: 'Límite aplicable', hint: 'El menor entre el 40% de la cédula general y {globalCap} UVT.' },
       { kind: 'computed', key: 'cappedMinor', format: 'money', box: '41', label: 'Rentas exentas y deducciones limitadas', total: true },
     ],
   },
@@ -555,9 +598,9 @@ export const TAX_FORM: readonly FormSection[] = [
   {
     id: 'uncapped',
     title: '6. Deducciones sin límite',
-    subtitle: 'No compiten por el 40% ni por los 1.340 UVT',
+    subtitle: 'Por fuera del límite del 40% o {globalCap} UVT',
     rows: [
-      { kind: 'computed', key: 'dependentsMinor', format: 'money', box: '139', label: 'Deducción por dependientes económicos', hint: '72 UVT por cada uno, hasta 4, sin pasar de tu renta líquida de trabajo. Sin contrato laboral, el dependiente que da el 10% no da también los 72 UVT.' },
+      { kind: 'computed', key: 'dependentsMinor', format: 'money', box: '139', label: 'Deducción por dependientes económicos', hint: '72 UVT por cada uno, hasta 4, sin pasar de tu renta líquida de trabajo. Sin contrato laboral, el dependiente que da el 10% no da también los 72 UVT. Con la reforma de 2027 van en 0 aquí, porque cuentan dentro del límite.' },
       { kind: 'input', key: 'eInvoicePurchasesMinor', format: 'money', label: 'Compras con factura electrónica', hint: 'Pagadas por medio electrónico y que no estén ya en otra casilla.' },
       { kind: 'computed', key: 'eInvoiceMinor', format: 'money', box: '28', label: 'Deducción del 1% por factura electrónica', hint: 'Con tope de 240 UVT.' },
       { kind: 'computed', key: 'deductionsMinor', format: 'money', box: '92', label: 'Total rentas exentas y deducciones', total: true },
@@ -585,7 +628,7 @@ export const TAX_FORM: readonly FormSection[] = [
     title: 'Retenciones y anticipos',
     subtitle: 'Casillas 130 a 132',
     rows: [
-      { kind: 'note', text: 'Retención practicada en la nómina, mes a mes.' },
+      { kind: 'note', text: 'Retención en la nómina, mes a mes. La app la calcula con el procedimiento 1 (art. 383 E.T.): el salario del mes, media prima en junio y diciembre y los intereses de cesantías en enero; menos los aportes de ese mes, las deducciones y el 25% exento, con los topes mensuales. Si tu desprendible dice otra cifra, escríbela.' },
       { kind: 'special', which: 'monthlyWithholding' },
       { kind: 'computed', key: 'monthlyWithheldMinor', format: 'money', label: 'Subtotal retención de nómina' },
       { kind: 'note', text: 'Retenciones por otros conceptos: rendimientos financieros, honorarios, venta de activos.' },
@@ -626,7 +669,7 @@ export const TAX_FORM: readonly FormSection[] = [
     title: 'Aporte voluntario óptimo',
     subtitle: 'AFC, FVP o AVC',
     rows: [
-      { kind: 'computed', key: 'roomMinor', format: 'money', label: 'Espacio libre dentro del límite', hint: 'Cuánto aporte voluntario cabe todavía en el límite del 40% o 1.340 UVT. Ya cuenta que cada aporte baja un poco la renta exenta del 25%.' },
+      { kind: 'computed', key: 'roomMinor', format: 'money', label: 'Espacio libre dentro del límite', hint: 'Cuánto aporte voluntario cabe todavía en el límite del 40% o {globalCap} UVT. Ya cuenta que cada aporte baja un poco la renta exenta del 25%.' },
       { kind: 'computed', key: 'voluntaryCeilingMinor', format: 'money', label: 'Tope del aporte voluntario', hint: 'El menor entre 3.800 UVT y el 30% de tus ingresos.' },
       { kind: 'computed', key: 'voluntaryOptimalMinor', format: 'money', label: 'Aporte voluntario recomendado', total: true },
       { kind: 'computed', key: 'voluntaryMissingMinor', format: 'money', label: 'Lo que falta por trasladar' },
@@ -640,8 +683,8 @@ export const TAX_FORM: readonly FormSection[] = [
     collapsed: true,
     rows: [
       { kind: 'note', text: 'El IBC depende del tipo de contrato: todo el salario si es ordinario, 70% si es integral y 40% si eres independiente.' },
-      { kind: 'note', text: 'La deducción por dependientes y la del 1% por factura electrónica no compiten por el límite del 40% o 1.340 UVT (art. 336 num. 3 y 5 E.T.).' },
-      { kind: 'note', text: 'El límite del 40% o 1.340 UVT se calcula sobre la renta líquida de la cédula general (casilla 91).' },
+      { kind: 'note', text: 'La deducción del 1% por factura electrónica no compite por el límite global (art. 336 num. 5 E.T.). La de 72 UVT por dependiente tampoco, salvo con la reforma de 2027, que la pone dentro del límite.' },
+      { kind: 'note', text: 'El límite del 40% o {globalCap} UVT se calcula sobre la renta líquida de la cédula general (casilla 91).' },
       { kind: 'note', text: 'Cubre la cédula general. No incluye las cédulas de pensiones ni de dividendos.' },
       { kind: 'note', text: 'Revisa cada año la UVT y los topes: la ley puede cambiarlos.' },
       { kind: 'note', text: 'Los rendimientos financieros van en rentas de capital (casilla 58). Su componente inflacionario es ingreso no constitutivo de renta (casilla 59) y la renta líquida de capital queda en la casilla 61.' },

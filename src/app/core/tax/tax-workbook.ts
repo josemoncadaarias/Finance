@@ -27,16 +27,20 @@ import { formatMoney } from '../database/money';
 import { cellRef, writeXlsx, type CellStyle, type SheetCell, type SheetSpec } from '../xlsx/xlsx-writer';
 import {
   CONTRIBUTION_CEILING_WAGES, DEPENDENT_DEDUCTION_SHARE_SCALED, E_INVOICE_SHARE_SCALED,
-  NON_SALARY_FREE_SHARE_SCALED,
+  NON_SALARY_FREE_SHARE_SCALED, SEVERANCE_INTEREST_SCALED,
   EMPLOYMENT_DEFAULTS, HOUSING_INTEREST_CAP_UVT, MAX_DEPENDENTS, RATE_SCALE, SEVERANCE_EXEMPT_STEPS,
-  benefitsOf, monthOfPay, monthsOfPay, simulate,
+  benefitsOf, monthOfPay, monthsOfPay, previousEmploymentOf, previousSalaryOf, receivesSeverance, simulate, withholdingOf,
 } from './cedula-general';
-import { healthStepsOf, rateBandsOf, solidarityOf as solidarityStepsOf, type WageSteps } from './law';
+import {
+  CAPS_CURRENT, CAPS_REFORM, HEALTH_EMPLOYEE_REFORM, HEALTH_INDEPENDENT_REFORM, RATE_BANDS_CURRENT,
+  RATE_BANDS_REFORM, REFORM_FROM_YEAR, WITHHOLDING_BANDS, WITHHOLDING_CAPS, capsOf, rateBandsOf,
+  solidarityOf as solidarityStepsOf, underReform, type WageSteps,
+} from './law';
 import type { Language } from '../i18n/translations';
 import { parametersFor, type Sourced } from './defaults';
 import { rowApplies, type FieldFormat, type InputKey, type ResultKey, type TaxText } from './tax-form';
-import { sourceIn, taxWords, withGloss } from './tax-words';
-import type { TaxInputs } from './types';
+import { formWithCaps, sourceIn, taxWords, withGloss } from './tax-words';
+import type { TaxInputs, UvtBand } from './types';
 
 export { XLSX_MIME } from '../xlsx/xlsx-writer';
 
@@ -71,6 +75,8 @@ export const TAX_SHEET_STYLES: Record<string, CellStyle> = {
   // monthly salary, yellow and open so a figure typed over it makes the
   // month different. In grey, to tell it from a month typed apart.
   inputMoneyFollows: { font: { size: 10, color: '808080' }, fill: 'FFFFCC', border: true, numberFormat: MONEY, unlocked: true },
+  inputUvtFollows: { font: { size: 10, color: '808080' }, fill: 'FFFFCC', border: true, numberFormat: '#,##0', unlocked: true },
+  inputPercentFollows: { font: { size: 10, color: '808080' }, fill: 'FFFFCC', border: true, numberFormat: PERCENT, unlocked: true },
 
   // What works itself out: plain, in black.
   legendComputed: { font: { size: 10 }, border: true },
@@ -118,6 +124,7 @@ export function effectiveInput(inputs: TaxInputs, key: InputKey): number {
   if (key === 'severanceMinor') return benefitsOf(inputs).severanceMinor;
   if (key === 'severanceInterestMinor') return benefitsOf(inputs).severanceInterestMinor;
   if (key === 'severanceAverageSalaryMinor') return benefitsOf(inputs).averageSalaryMinor;
+  if (key === 'previousMonthlySalaryMinor') return previousSalaryOf(inputs);
   // Under the 2027 reform the usual health rate is the step of the usual
   // month's IBC, so the box shows that one.
   if (key === 'healthScaled') return monthOfPay(inputs, inputs.monthlySalaryMinor).healthRateScaled;
@@ -135,6 +142,8 @@ type Ref<K> = (key: K) => string;
 interface Ranges {
   months: string;
   extra: string;
+  /** The 2027 reform's switch (1 or 0), on a sheet of a year that has it. */
+  reform: string | null;
   /** Each month's salary, January first, and the IBC worked out beside it. */
   pay: string[];
   ibc: string[];
@@ -147,13 +156,26 @@ interface Ranges {
 const cents = (expression: string) => `ROUND(${expression},2)`;
 const rate = (scaled: number) => String(scaled / RATE_SCALE);
 
-/** The progressive table of art. 241, as nested IFs over the engine's own bands. */
-function taxInUvtFormula(uvt: string, inputs: TaxInputs): string {
+/** A progressive table in UVT, as nested IFs over the engine's own bands. */
+function bandsFormula(uvt: string, bands: readonly UvtBand[]): string {
   let formula = '0';
-  for (const band of rateBandsOf(inputs)) {
+  for (const band of bands) {
     formula = `IF(${uvt}>${band.fromUvt},(${uvt}-${band.fromUvt})*${rate(band.rateScaled)}+${band.plusUvt},${formula})`;
   }
   return formula;
+}
+
+/**
+ * `on` under the 2027 reform and `off` without it: by the sheet's own switch
+ * on a year that has one, so changing it in Excel changes everything that
+ * depends on it; fixed otherwise.
+ */
+const byReform = (ranges: Ranges, inputs: TaxInputs, on: string, off: string) =>
+  ranges.reform ? `IF(${ranges.reform}=1,${on},${off})` : (underReform(inputs) ? on : off);
+
+/** The table of art. 241, the reform's or today's. */
+function taxInUvtFormula(uvt: string, inputs: TaxInputs, ranges: Ranges): string {
+  return byReform(ranges, inputs, bandsFormula(uvt, RATE_BANDS_REFORM), bandsFormula(uvt, RATE_BANDS_CURRENT));
 }
 
 /** Steps by minimum wages (solidarity, health under the reform), as nested IFs over the engine's own table. */
@@ -165,16 +187,22 @@ function stepsFormula(ratio: string, table: WageSteps): string {
   return formula;
 }
 
-/**
- * A month's usual health rate: the rate box, or under the 2027 reform - while
- * no rate was typed in the box - the step of that month's IBC.
- */
-function healthOf(i: Ref<InputKey>, base: string, inputs: TaxInputs): string {
-  const steps = healthStepsOf(inputs, inputs.employment);
-  if (!steps || inputs.healthScaled !== undefined) return i('healthScaled');
+/** The reform's health steps for this kind of work, by an IBC: as the engine's `usualHealthRate`. */
+function healthStepsFormula(i: Ref<InputKey>, base: string, inputs: TaxInputs): string {
+  const steps = inputs.employment === 'independent' ? HEALTH_INDEPENDENT_REFORM : HEALTH_EMPLOYEE_REFORM;
   const wage = i('minimumWageMinor');
   return `IF(${wage}<=0,${rate(steps.steps[0]?.rateScaled ?? steps.topScaled)},`
     + `${stepsFormula(`${base}/${wage}`, steps)})`;
+}
+
+/**
+ * A month's usual health rate: the rate box, or under the 2027 reform - while
+ * no rate was typed in the app - the step of that month's IBC, by the
+ * sheet's switch.
+ */
+function healthOf(i: Ref<InputKey>, base: string, inputs: TaxInputs, ranges: Ranges): string {
+  if (inputs.healthScaled !== undefined || inputs.year < REFORM_FROM_YEAR) return i('healthScaled');
+  return byReform(ranges, inputs, healthStepsFormula(i, base, inputs), i('healthScaled'));
 }
 
 /** The non-salary payments as the engine clamps them: never below 0 nor above the pay. */
@@ -210,11 +238,13 @@ const pastTwelve = (i: Ref<InputKey>) => `MAX(${i('monthsWorked')}-12,0)`;
 const byMonth = (cells: string[], usual: string, i: Ref<InputKey>) =>
   `SUM(${cells[0]}:${cells[cells.length - 1]})+${pastTwelve(i)}*${cents(usual)}`;
 
-/** Whether the sheet carries the prima and the cesantías: an ordinary salary only. */
+/** Whether the sheet carries the prima: an ordinary salary this year. */
 const ordinary = (inputs: TaxInputs) => inputs.employment === 'ordinary';
+/** Whether it carries the cesantías: an ordinary salary LAST year (art. 27 E.T.). */
+const severance = (inputs: TaxInputs) => receivesSeverance(inputs);
 /** The cesantías exempt, or nothing where the sheet has no such row. */
 const severanceExempt = (o: Ref<ResultKey>, inputs: TaxInputs) =>
-  ordinary(inputs) ? o('severanceExemptMinor') : '0';
+  severance(inputs) ? o('severanceExemptMinor') : '0';
 
 /** The 10% of art. 387, only with at least one dependent. */
 const tenAvailable = (i: Ref<InputKey>, o: Ref<ResultKey>) =>
@@ -230,23 +260,37 @@ const counted = (i: Ref<InputKey>, less: string) =>
  * within their limit and the labour column's deductions.
  */
 const takenBeforeTen = (i: Ref<InputKey>, o: Ref<ResultKey>, inputs: TaxInputs) =>
-  `(${ordinary(inputs) ? `${i('severanceMinor')}+(${o('severanceExemptMinor')}-${cents(`${i('severanceMinor')}*${o('severanceExemptScaled')}`)})+` : ''}`
+  `(${severance(inputs) ? `${i('severanceMinor')}+(${o('severanceExemptMinor')}-${cents(`${i('severanceMinor')}*${o('severanceExemptScaled')}`)})+` : ''}`
   + `${o('voluntaryExemptMinor')}+${o('housingDeductionMinor')}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')})`;
 /** Fees with no costs claimed join the 25%'s base. */
 const feeTakesExempt = (i: Ref<InputKey>, o: Ref<ResultKey>) =>
   `IF(${i('feeCostsMinor')}>0,0,${o('feeNetMinor')})`;
 
-/** The engine's `withTen`: one way of taking the dependents, worked out whole. */
-function withTen(i: Ref<InputKey>, o: Ref<ResultKey>, inputs: TaxInputs, ten: string) {
+/** The 72 UVT per dependent, for `count` of them. */
+const perDependent = (i: Ref<InputKey>, count: string) => `${count}*${i('dependentUvt')}*${i('uvtMinor')}`;
+
+/**
+ * The engine's `withTen`: one way of taking the dependents, worked out whole.
+ * Under the reform the 72 UVT go inside the cap and nothing outside it.
+ */
+function withTen(
+  i: Ref<InputKey>, o: Ref<ResultKey>, inputs: TaxInputs, ranges: Ranges, ten: string, count: string,
+) {
   const base = `(${o('labourNetMinor')}+${feeTakesExempt(i, o)}-${takenBeforeTen(i, o, inputs)}-${ten})`;
   const exempt = `MIN(${cents(`MAX(${base},0)*${i('labourExemptScaled')}`)},${i('labourExemptCapUvt')}*${i('uvtMinor')})`;
+  const inCap = byReform(ranges, inputs, perDependent(i, count), '0');
   const before = `(${o('voluntaryExemptMinor')}+${o('housingDeductionMinor')}+${severanceExempt(o, inputs)}`
-    + `+${exempt}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}+${ten})`;
+    + `+${exempt}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}+${ten}+${inCap})`;
   const capped = `MIN(${before},${o('capMinor')})`;
-  const dependents = (count: string) =>
-    `MIN(${count}*${i('dependentUvt')}*${i('uvtMinor')},MAX(${o('labourNetMinor')}+${o('feeNetMinor')}-${capped},0))`;
+  const dependents = byReform(ranges, inputs, '0',
+    `MIN(${perDependent(i, count)},MAX(${o('labourNetMinor')}+${o('feeNetMinor')}-${capped},0))`);
   return { base, capped, dependents };
 }
+
+/** How many dependents the 72 UVT are counted for, once the 10% was decided. */
+const dependentCount = (i: Ref<InputKey>, o: Ref<ResultKey>, inputs: TaxInputs) =>
+  inputs.employment !== 'independent' ? counted(i, '0')
+    : `IF(${o('dependentDeductionMinor')}>0,${counted(i, '1')},${counted(i, '0')})`;
 
 /**
  * One formula per figure the engine works out, mirroring `simulate` line for
@@ -257,8 +301,8 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
   grossLabourMinor: (i, _o, ranges, inputs) =>
     `SUM(${ranges.pay[0]}:${ranges.pay[ranges.pay.length - 1]})`
     + `+${pastTwelve(i)}*${i('monthlySalaryMinor')}+${i('otherLabourIncomeMinor')}`
-    + (ordinary(inputs)
-      ? `+${i('servicePrimaMinor')}+${i('severanceMinor')}+${i('severanceInterestMinor')}` : ''),
+    + (ordinary(inputs) ? `+${i('servicePrimaMinor')}` : '')
+    + (severance(inputs) ? `+${i('severanceMinor')}+${i('severanceInterestMinor')}` : ''),
   // An employee's non-salary payments leave the salary part, and what of them
   // passes 40% of the pay comes back on top; someone independent has neither.
   // These three describe the usual month; the year adds each month's own.
@@ -267,7 +311,7 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
   monthlyBaseMinor: (i, _o, _ranges, inputs) => baseFormula(i, i('monthlySalaryMinor'), inputs),
   solidarityRateScaled: (i, o, _ranges, inputs) => solidarityOf(i, o('monthlyBaseMinor'), inputs, null),
   healthMinor: (i, o, ranges, inputs) =>
-    byMonth(ranges.health, `${o('monthlyBaseMinor')}*${healthOf(i, o('monthlyBaseMinor'), inputs)}`, i),
+    byMonth(ranges.health, `${o('monthlyBaseMinor')}*${healthOf(i, o('monthlyBaseMinor'), inputs, ranges)}`, i),
   pensionMinor: (i, o, ranges) => byMonth(ranges.pension, `${o('monthlyBaseMinor')}*${i('pensionScaled')}`, i),
   solidarityMinor: (i, o, ranges) =>
     byMonth(ranges.solidarity, `${o('monthlyBaseMinor')}*${o('solidarityRateScaled')}`, i),
@@ -292,7 +336,7 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
   // Art. 206 num. 4: the share exempt by the average salary in UVT, as nested
   // IFs over the engine's own steps; with no UVT, all of it.
   severanceExemptScaled: (i, _o, _ranges, inputs) => {
-    if (!ordinary(inputs)) return '0';
+    if (!severance(inputs)) return '0';
     const inUvt = `${i('severanceAverageSalaryMinor')}/${i('uvtMinor')}`;
     let formula = '0';
     for (const step of [...SEVERANCE_EXEMPT_STEPS].reverse()) {
@@ -300,13 +344,13 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
     }
     return `IF(${i('uvtMinor')}<=0,1,${formula})`;
   },
-  severanceExemptMinor: (i, o, _ranges, inputs) => !ordinary(inputs) ? '0'
+  severanceExemptMinor: (i, o, _ranges, inputs) => !severance(inputs) ? '0'
     : cents(`(${i('severanceMinor')}+${i('severanceInterestMinor')})*${o('severanceExemptScaled')}`),
   voluntaryMinor: i => `${i('voluntaryPayrollMinor')}+${i('voluntaryOwnMinor')}`,
   voluntaryExemptMinor: (_, o) => `MIN(${o('voluntaryMinor')},${o('voluntaryCeilingMinor')})`,
   housingDeductionMinor: i => `MIN(${i('housingInterestMinor')},${HOUSING_INTEREST_CAP_UVT}*${i('uvtMinor')})`,
-  labourExemptBaseMinor: (i, o, _ranges, inputs) =>
-    withTen(i, o, inputs, o('dependentDeductionMinor')).base,
+  labourExemptBaseMinor: (i, o, ranges, inputs) =>
+    withTen(i, o, inputs, ranges, o('dependentDeductionMinor'), dependentCount(i, o, inputs)).base,
   labourExemptMinor: (i, o) =>
     `MIN(${cents(`MAX(${o('labourExemptBaseMinor')},0)*${i('labourExemptScaled')}`)},`
     + `${i('labourExemptCapUvt')}*${i('uvtMinor')})`,
@@ -315,29 +359,30 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
   // Without an employment relationship a dependent gives the 10% or the
   // 72 UVT, never both: the 10% for one and 72 UVT for the others, or 72 UVT
   // for all, whichever takes more off (the engine's rule).
-  dependentDeductionMinor: (i, o, _ranges, inputs) => {
+  dependentDeductionMinor: (i, o, ranges, inputs) => {
     const ten = tenAvailable(i, o);
     if (inputs.employment !== 'independent') return ten;
-    const a = withTen(i, o, inputs, ten);
-    const b = withTen(i, o, inputs, '0');
     const aCount = `IF(${ten}>0,${counted(i, '1')},${counted(i, '0')})`;
-    return `IF(${a.capped}+${a.dependents(aCount)}>=${b.capped}+${b.dependents(counted(i, '0'))},${ten},0)`;
+    const a = withTen(i, o, inputs, ranges, ten, aCount);
+    const b = withTen(i, o, inputs, ranges, '0', counted(i, '0'));
+    return `IF(${a.capped}+${a.dependents}>=${b.capped}+${b.dependents},${ten},0)`;
   },
   healthPolicyMinor: i => `MIN(${i('healthPolicyMinor')},${i('healthPolicyCapUvt')}*${i('uvtMinor')}*12)`,
   beforeCapMinor: (i, o, _ranges, inputs) =>
     `${o('voluntaryExemptMinor')}+${o('housingDeductionMinor')}+${severanceExempt(o, inputs)}+${o('labourExemptMinor')}`
-    + `+${o('dependentDeductionMinor')}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}`,
+    + `+${o('dependentDeductionMinor')}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}`
+    + (inputs.year >= REFORM_FROM_YEAR ? `+${o('dependentsInCapMinor')}` : ''),
   capMinor: (i, o) =>
     `MIN(${cents(`${o('generalNetMinor')}*${i('globalCapScaled')}`)},${i('globalCapUvt')}*${i('uvtMinor')})`,
   cappedMinor: (_, o) => `MIN(${o('beforeCapMinor')},${o('capMinor')})`,
 
-  // 72 UVT each, outside the cap, never above casillas 42 + 57.
-  dependentsMinor: (i, o, _ranges, inputs) => {
-    const count = inputs.employment !== 'independent' ? counted(i, '0')
-      : `IF(${o('dependentDeductionMinor')}>0,${counted(i, '1')},${counted(i, '0')})`;
-    return `MIN(${count}*${i('dependentUvt')}*${i('uvtMinor')},`
-      + `MAX(${o('labourNetMinor')}+${o('feeNetMinor')}-${o('cappedMinor')},0))`;
-  },
+  // 72 UVT each, outside the cap, never above casillas 42 + 57; under the
+  // reform, inside the cap instead.
+  dependentsMinor: (i, o, ranges, inputs) => byReform(ranges, inputs, '0',
+    `MIN(${perDependent(i, dependentCount(i, o, inputs))},`
+    + `MAX(${o('labourNetMinor')}+${o('feeNetMinor')}-${o('cappedMinor')},0))`),
+  dependentsInCapMinor: (i, o, ranges, inputs) =>
+    byReform(ranges, inputs, perDependent(i, dependentCount(i, o, inputs)), '0'),
   eInvoiceMinor: i =>
     `MIN(${cents(`${i('eInvoicePurchasesMinor')}*${rate(E_INVOICE_SHARE_SCALED)}`)},${i('eInvoiceCapUvt')}*${i('uvtMinor')})`,
   deductionsMinor: (_, o) => `${o('cappedMinor')}+${o('dependentsMinor')}+${o('eInvoiceMinor')}`,
@@ -345,7 +390,7 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
   taxableMinor: (_, o) => `${o('generalNetMinor')}-${o('deductionsMinor')}`,
   taxableUvt: (i, o) => `IF(${i('uvtMinor')}=0,0,${o('taxableMinor')}/${i('uvtMinor')})`,
   taxMinor: (i, o, _ranges, inputs) =>
-    `${cents(`(${taxInUvtFormula(o('taxableUvt'), inputs)})*${i('uvtMinor')}`)}+${i('occasionalTaxMinor')}`,
+    `${cents(`(${taxInUvtFormula(o('taxableUvt'), inputs, _ranges)})*${i('uvtMinor')}`)}+${i('occasionalTaxMinor')}`,
 
   monthlyWithheldMinor: (_, __, ranges) => `SUM(${ranges.months})`,
   extraWithheldMinor: (_, __, ranges) => `SUM(${ranges.extra})`,
@@ -402,6 +447,14 @@ export interface TaxSheet {
   salaryMonthCells: string[];
   /** Each month's health, pension and solidarity, January first. */
   contributionMonthCells: { health: string[]; pension: string[]; solidarity: string[] };
+  /** The 2027 reform's switch, on a sheet of 2027 or later. */
+  reformCell: string | null;
+  /**
+   * Boxes open to typing that hold a formula while nobody typed them: a
+   * month's salary, a month's withholding, the cesantías, a cap that follows
+   * the reform's switch. Typing over one is how it becomes a figure of its own.
+   */
+  followingCells: string[];
 }
 
 export function taxWorkbook(
@@ -428,6 +481,9 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
   const healthMonthCells: string[] = [];
   const pensionMonthCells: string[] = [];
   const solidarityMonthCells: string[] = [];
+  const contribMonthCells: string[] = [];
+  const followingCells: string[] = [];
+  let reformCell: string | null = null;
   const formulas: { cell: SheetCell; build: () => string; cached: number | string }[] = [];
 
   let row = 0;
@@ -457,11 +513,19 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
   const input = (
     key: InputKey | null, format: FieldFormat, label: string,
     box?: string, hint?: string, value?: number,
+    /** A formula the box holds while nobody typed it, built once every cell is known. */
+    follows?: () => string,
   ): string => {
     const at = next();
     put(at, LABEL, 'label', { text: label });
     const raw = value ?? (key ? effectiveInput(inputs, key) : 0);
-    put(at, VALUE, `input${capitalise(format)}`, { number: sheetValue(raw, format) });
+    if (follows) {
+      const cell = put(at, VALUE, `input${capitalise(format)}Follows`);
+      formulas.push({ cell, build: follows, cached: sheetValue(raw, format) });
+      followingCells.push(cellRef(at, VALUE));
+    } else {
+      put(at, VALUE, `input${capitalise(format)}`, { number: sheetValue(raw, format) });
+    }
     if (box) put(at, BOX, 'box', { text: fill(text.sheetBox, { box }) });
     if (hint) put(at, HINT, 'hint', { text: hint });
 
@@ -479,6 +543,32 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
     const found = resultCells[key];
     if (!found) throw new Error(`The sheet has no cell for the figure ${key}`);
     return found.ref;
+  };
+
+  const reformRef = () => reformCell ?? '0';
+  const hasSwitch = inputs.year >= REFORM_FROM_YEAR;
+  /**
+   * The boxes that follow something while the app's own figure is in them:
+   * a cap still at its law's figure follows the reform's switch; the health
+   * rate, the usual month's step under it; the cesantías, last year's salary,
+   * and their interest, 12% of them.
+   */
+  const followsOf = (key: InputKey): (() => string) | undefined => {
+    if (hasSwitch && (key === 'labourExemptCapUvt' || key === 'globalCapUvt')
+      && inputs[key] === capsOf(inputs)[key]) {
+      return () => `IF(${reformRef()}=1,${CAPS_REFORM[key]},${CAPS_CURRENT[key]})`;
+    }
+    if (hasSwitch && key === 'healthScaled' && inputs.healthScaled === undefined) {
+      return () => `IF(${reformRef()}=1,${healthStepsFormula(i, o('monthlyBaseMinor'), inputs)},`
+        + `${rate(EMPLOYMENT_DEFAULTS[inputs.employment].healthScaled)})`;
+    }
+    if (key === 'severanceMinor' && inputs.severanceMinor === undefined) {
+      return () => `MAX(${i('previousMonthlySalaryMinor')},0)`;
+    }
+    if (key === 'severanceInterestMinor' && inputs.severanceInterestMinor === undefined) {
+      return () => cents(`${i('severanceMinor')}*${rate(SEVERANCE_INTEREST_SCALED)}`);
+    }
+    return undefined;
   };
 
   // ---- Title, legend, and the answer -------------------------------------
@@ -514,7 +604,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
 
   // ---- The form, section by section -------------------------------------
 
-  for (const section of words.form) {
+  for (const section of formWithCaps(words.form, inputs)) {
     blank();
     band('section', withGloss(section.title, section.titleGloss).toUpperCase()
       + (section.subtitle ? `  ·  ${section.subtitle}` : ''), 20);
@@ -522,11 +612,12 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
     for (const formRow of section.rows) {
       // The rows of the way casilla 59 was not answered are not part of this
       // person's form, so they are not part of their spreadsheet either.
-      if (!rowApplies(formRow.when, inputs)) continue;
+      if (!rowApplies(formRow.when, inputs, true)) continue;
 
       switch (formRow.kind) {
         case 'input':
-          input(formRow.key, formRow.format, withGloss(formRow.label, formRow.gloss), formRow.box, formRow.hint);
+          input(formRow.key, formRow.format, withGloss(formRow.label, formRow.gloss), formRow.box, formRow.hint,
+            undefined, followsOf(formRow.key));
           break;
 
         case 'computed': {
@@ -577,6 +668,27 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
                 text, language, text.refInflationary,
                 percent(parameters.inflationary.value), parameters.inflationary));
               break;
+
+            case 'reformSwitch': {
+              if (!hasSwitch) break;
+              const at = next();
+              put(at, LABEL, 'label', { text: text.sheetReform });
+              put(at, VALUE, 'inputCount', { number: underReform(inputs) ? 1 : 0 });
+              put(at, HINT, 'hint', { text: text.sheetReformHint });
+              reformCell = cellRef(at, VALUE);
+              break;
+            }
+
+            case 'previousEmployment': {
+              const at = next();
+              const kind = previousEmploymentOf(inputs);
+              put(at, LABEL, 'label', { text: text.sheetPreviousEmployment });
+              put(at, VALUE, 'computedText', {
+                text: kind === 'none' ? text.previousNone : words.employment[kind].title,
+              });
+              put(at, HINT, 'hint', { text: text.previousHint });
+              break;
+            }
 
             case 'employment': {
               const at = next();
@@ -650,7 +762,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
                 const rate = (typed: boolean, scaled: number, usual: () => string) =>
                   typed ? String(sheetValue(scaled, 'percent')) : usual();
                 each(HEALTH_COL, healthMonthCells,
-                  () => cents(`${ibcRef}*${rate(month.healthTyped, month.healthRateScaled, () => healthOf(i, ibcRef, inputs))}`),
+                  () => cents(`${ibcRef}*${rate(month.healthTyped, month.healthRateScaled, () => healthOf(i, ibcRef, inputs, ranges))}`),
                   month.healthMinor);
                 each(PENSION_COL, pensionMonthCells,
                   () => cents(`${ibcRef}*${rate(month.pensionTyped, month.pensionRateScaled, () => i('pensionScaled'))}`),
@@ -660,18 +772,78 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
                     () => solidarityOf(i, ibcRef, inputs, at))}`),
                   month.solidarityMinor);
                 const parts = [healthMonthCells[at], pensionMonthCells[at], solidarityMonthCells[at]];
-                each(CONTRIB_COL, [], () => parts.join('+'), month.contributionsMinor);
+                each(CONTRIB_COL, contribMonthCells, () => parts.join('+'), month.contributionsMinor);
               });
               break;
             }
 
-            case 'monthlyWithholding':
-              words.months.forEach((month, at) => {
-                monthCells.push(input(
-                  null, 'money', fill(text.sheetMonth, { month }), undefined, undefined,
-                  inputs.monthlyWithholdingMinor[at] ?? 0));
+            case 'monthlyWithholding': {
+              // Procedimiento 1 month by month, as `withholdingOf`: beside
+              // each month its income, its income less contributions, what
+              // the deductions and exempt income take (capped) and the base
+              // in UVT. A month typed in the app is its figure; the rest
+              // hold the formula, grey, open to a payslip's figure.
+              const worked = withholdingOf(inputs);
+              const head = next();
+              put(head, LABEL, 'labelBold', { text: text.sheetWithholdingHead });
+              put(head, HINT, 'hint', { text: text.sheetWithholdingHint });
+              put(head, HEALTH_COL, 'labelBold', { text: text.sheetWithholdingIncome });
+              put(head, PENSION_COL, 'labelBold', { text: text.sheetWithholdingNet });
+              put(head, SOLIDARITY_COL, 'labelBold', { text: text.sheetWithholdingCapped });
+              put(head, CONTRIB_COL, 'labelBold', { text: text.sheetWithholdingBase });
+              words.months.forEach((name, at) => {
+                const month = worked[at];
+                const line = next();
+                put(line, LABEL, 'label', { text: fill(text.sheetMonth, { month: name }) });
+                const ref = cellRef(line, VALUE);
+                const income = cellRef(line, HEALTH_COL);
+                const net = cellRef(line, PENSION_COL);
+                const capped = cellRef(line, SOLIDARITY_COL);
+                const base = cellRef(line, CONTRIB_COL);
+                const uvt = () => i('uvtMinor');
+                const helper = (col: number, style: string, build: () => string, cached: number) =>
+                  formulas.push({ cell: put(line, col, style), build, cached });
+
+                helper(HEALTH_COL, 'computedMoney', () => {
+                  const prima = ordinary(inputs) && at === 5 ? `+${cents(`${i('servicePrimaMinor')}/2`)}`
+                    : ordinary(inputs) && at === 11 ? `+${i('servicePrimaMinor')}-${cents(`${i('servicePrimaMinor')}/2`)}` : '';
+                  const interest = severance(inputs) && at === 0 ? `+${i('severanceInterestMinor')}` : '';
+                  return `${ranges.pay[at]}${prima}${interest}`;
+                }, sheetValue(month.incomeMinor, 'money'));
+                helper(PENSION_COL, 'computedMoney', () => `${income}-${contribMonthCells[at]}`,
+                  sheetValue(month.netMinor, 'money'));
+                helper(SOLIDARITY_COL, 'computedMoney', () => {
+                  const positive = `MAX(${income},0)`;
+                  const dependent = `IF(${i('dependents')}>0,MIN(${cents(`${positive}*${rate(DEPENDENT_DEDUCTION_SHARE_SCALED)}`)},`
+                    + `${i('dependentMonthlyCapUvt')}*${uvt()}),0)`;
+                  const policy = `MIN(${cents(`${i('healthPolicyMinor')}/12`)},${i('healthPolicyCapUvt')}*${uvt()})`;
+                  const housing = `MIN(${cents(`${i('housingInterestMinor')}/12`)},${WITHHOLDING_CAPS.housingMonthlyUvt}*${uvt()})`;
+                  const voluntary = `MIN(${cents(`${i('voluntaryPayrollMinor')}/12`)},`
+                    + `${cents(`${positive}*${i('voluntaryIncomeShareScaled')}`)},${cents(`${i('voluntaryCapUvt')}*${uvt()}/12`)})`;
+                  const deductions = `(${dependent}+${policy}+${housing})`;
+                  const exempt = `MIN(${cents(`MAX(${net}-${deductions}-${voluntary},0)*${i('labourExemptScaled')}`)},`
+                    + `${cents(`${WITHHOLDING_CAPS.labourExemptCapUvt}*${uvt()}/12`)})`;
+                  return `MIN(${deductions}+${voluntary}+${exempt},${cents(`MAX(${net},0)*${i('globalCapScaled')}`)},`
+                    + `${cents(`${WITHHOLDING_CAPS.globalCapUvt}*${uvt()}/12`)})`;
+                }, sheetValue(month.cappedMinor, 'money'));
+                helper(CONTRIB_COL, 'computedUvt', () => `IF(${uvt()}=0,0,MAX(${net}-${capped},0)/${uvt()})`,
+                  month.baseUvt);
+
+                if (month.typed) {
+                  put(line, VALUE, 'inputMoney', { number: sheetValue(month.withheldMinor, 'money') });
+                } else {
+                  formulas.push({
+                    cell: put(line, VALUE, 'inputMoneyFollows'),
+                    build: () => `IF(${income}<=0,0,IF(${uvt()}=0,0,`
+                      + `ROUND((${bandsFormula(base, WITHHOLDING_BANDS)})*${uvt()},0)))`,
+                    cached: sheetValue(month.workedMinor, 'money'),
+                  });
+                  followingCells.push(ref);
+                }
+                monthCells.push(ref);
               });
               break;
+            }
 
             case 'extraWithholding':
               for (let at = 0; at < 4; at++) {
@@ -714,6 +886,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
   band('note', text.disclaimer);
 
   const ranges: Ranges = {
+    reform: reformCell,
     months: `${monthCells[0]}:${monthCells[monthCells.length - 1]}`,
     extra: `${extraCells[0]}:${extraCells[extraCells.length - 1]}`,
     pay: salaryMonthCells,
@@ -747,6 +920,8 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
     contributionMonthCells: {
       health: healthMonthCells, pension: pensionMonthCells, solidarity: solidarityMonthCells,
     },
+    reformCell,
+    followingCells: [...followingCells, ...salaryMonthCells.filter((_, at) => !monthsOfPay(inputs)[at].overridden)],
   };
 }
 

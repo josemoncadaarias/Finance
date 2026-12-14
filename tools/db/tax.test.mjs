@@ -380,7 +380,8 @@ test('a simulation is kept per year, and survives the form growing', async () =>
   // the fixed-length lists come back at their length rather than short.
   const old = withDefaults(2026, { monthlySalaryMinor: 5, monthlyWithholdingMinor: [1, 2] });
   assert.equal(old.monthlyWithholdingMinor.length, 12);
-  assert.deepEqual(old.monthlyWithholdingMinor.slice(0, 3), [1, 2, 0]);
+  // A month never stored is left to the app (null): it works it out.
+  assert.deepEqual(old.monthlyWithholdingMinor.slice(0, 3), [1, 2, null]);
   assert.equal(old.voluntaryCapUvt, 3800, 'a cap added later arrives with its default');
 
   // Never zero where a reasonable figure exists: a year with no resolution yet
@@ -441,11 +442,14 @@ test('each parameter says whether it is official, borrowed or estimated', async 
   assert.equal(wage2026.value, pesos(1_750_905));
   assert.equal(wage2026.standing, 'official');
 
-  // A year with nothing published borrows the latest one, and says so.
+  // 2027 is not decreed: the scenario Jose works with, said to be an estimate.
   const wage2027 = minimumWageFor(2027);
-  assert.equal(wage2027.value, pesos(1_750_905));
-  assert.equal(wage2027.standing, 'reference');
-  assert.equal(wage2027.fromYear, 2026);
+  assert.equal(wage2027.value, pesos(1_869_441));
+  assert.equal(wage2027.standing, 'estimate');
+  assert.equal(wage2027.fromYear, 2027);
+  // A year with nothing at all borrows the latest one, and says so.
+  assert.equal(minimumWageFor(2028).standing, 'reference');
+  assert.equal(minimumWageFor(2028).fromYear, 2027);
   assert.equal(uvtFor(2027).standing, 'estimate', 'the DIAN draft of November 2026');
   assert.equal(uvtFor(2028).standing, 'reference');
 

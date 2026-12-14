@@ -3321,6 +3321,8 @@ export const UI_ES = {
   'tour.tax.8.text': "Con salario ordinario, Rentas de trabajo suma la prima de servicios, las cesantías que te consignaron este año y sus intereses. La app los calcula con tu salario; si tus certificados dicen otra cifra, escríbela. Las cesantías quedan exentas según tu salario promedio.",
   'tour.tax.9.title': "Los topes de cada deducción",
   'tour.tax.9.text': "El 25 % exento de tus ingresos de trabajo se calcula después de restar tus deducciones y tus otras rentas exentas, como pide la ley. Además, cada deducción respeta su propio tope: intereses de vivienda, aportes voluntarios y dependientes.",
+  'tour.tax.10.title': 'Retención de cada mes y cesantías del año anterior',
+  'tour.tax.10.text': 'La app calcula la retención en la fuente de cada mes por su cuenta, con media prima en junio y diciembre y los intereses de cesantías en enero. Si tu desprendible dice otra cifra, escríbela. Las cesantías que recibes este año dependen de tu salario del año anterior: elige cuál tuviste.',
   'tour.review.1.title': "Movimientos por revisar",
   'tour.review.1.text': "Movimientos que la app leyó de un extracto o de los mensajes de tus bancos. Nada se guarda hasta que tú lo confirmes.",
   'tour.review.2.title': "Cada extracto o banco, en una fila",

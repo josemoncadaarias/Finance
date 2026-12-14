@@ -1,0 +1,297 @@
+// The tax simulator's rules of 2026-12-14 (Jose): cesantías of the year
+// before, the 2027 reform as a switch with the dependents inside the cap, and
+// payroll withholding worked out month by month (procedimiento 1).
+//
+//   node --import ./tools/db/register-ts.mjs --test tools/db/tax-withholding.test.mjs
+//
+// Cases A to F are Jose's own, with the figures he worked out by hand: two
+// dependents, prepaid health 497.022,40 a month, UVT 55.673, minimum wage
+// 1.869.441. Every other figure is invented.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { benefitsOf, simulate, withholdingOf } from '../../src/app/core/tax/cedula-general.ts';
+import { defaultInputs, minimumWageFor, withDefaults } from '../../src/app/core/tax/defaults.ts';
+import { RATE_BANDS_REFORM, withReform } from '../../src/app/core/tax/law.ts';
+import { taxSheet, sheetValue, effectiveInput } from '../../src/app/core/tax/tax-workbook.ts';
+import { formWithCaps, taxWords } from '../../src/app/core/tax/tax-words.ts';
+import { rowApplies } from '../../src/app/core/tax/tax-form.ts';
+
+const TODAY = new Date(2027, 0, 15);
+const pesos = value => Math.round(value * 100);
+
+const year2027 = (reform, extra) => withReform({
+  ...defaultInputs(2027, TODAY),
+  uvtMinor: pesos(55_673), minimumWageMinor: pesos(1_869_441),
+  dependents: 2, healthPolicyMinor: pesos(497_022.40 * 12),
+  ...extra,
+}, reform);
+const ordinary = { employment: 'ordinary', monthlySalaryMinor: pesos(19_345_000) };
+const withSeverance = { ...ordinary, severanceMinor: pesos(19_345_000), severanceInterestMinor: pesos(2_321_400) };
+const integral = { employment: 'integral', monthlySalaryMinor: pesos(22_761_765) };
+
+/** Jose's figures: tax, withholding, and the balance (+ to pay, - in favour). */
+const CASES = {
+  'A) ordinary, no reform, no cesantías': [year2027(false, { ...ordinary, severanceMinor: 0 }), 21_918_038, 22_962_463, -1_044_425],
+  'B) ordinary, reform, no cesantías': [year2027(true, { ...ordinary, severanceMinor: 0 }), 24_993_181, 20_437_223, 4_555_958],
+  'C) ordinary with cesantías and interest, reform': [year2027(true, withSeverance), 31_059_772, 21_079_588, 9_980_184],
+  'D) ordinary with cesantías and interest, no reform': [year2027(false, withSeverance), 27_066_944, 23_612_455, 3_454_489],
+  'E) integral, no reform': [year2027(false, integral), 29_082_267, 29_990_850, -908_583],
+  'F) integral, reform': [year2027(true, integral), 33_151_308, 28_384_782, 4_766_526],
+};
+
+/** Jose rounds to the peso; the app keeps the cents. */
+const toThePeso = (minor, want, what) =>
+  assert.ok(Math.abs(minor / 100 - want) <= 1, `${what}: ${minor / 100} against ${want}`);
+
+for (const [story, [inputs, tax, withheld, balance]] of Object.entries(CASES)) {
+  test(`Jose's case ${story}`, () => {
+    const result = simulate(inputs);
+    toThePeso(result.taxMinor, tax, 'tax');
+    assert.equal(result.monthlyWithheldMinor, pesos(withheld), 'withholding, the twelve months added');
+    toThePeso(result.toPayMinor - result.inFavourMinor, balance, 'balance');
+  });
+
+  test(`the spreadsheet works case ${story} out the same, and its switch flips it`, () => {
+    const sheet = taxSheet(inputs, TODAY);
+    assert.ok(sheet.reformCell, '2027 carries the switch');
+    const check = (expected, overrides, what) => {
+      const { value } = evaluator(sheet.spec, overrides);
+      for (const [key, { ref, format }] of Object.entries(sheet.resultCells)) {
+        const want = sheetValue(expected[key], format);
+        assert.ok(Math.abs(value(ref) - want) <= (format === 'money' ? 0.05 : 1e-6),
+          `${what}: ${key} in ${ref} is ${value(ref)}, the app says ${want}`);
+      }
+    };
+    check(simulate(inputs), new Map(), 'as exported');
+    // The switch turned in Excel: the other scenario, caps and health with it.
+    const other = withReform(inputs, !(inputs.reform ?? true));
+    check(simulate(other), new Map([[sheet.reformCell, other.reform ? 1 : 0]]), 'switch flipped');
+  });
+}
+
+test('case B month by month: January to March, April on, June and December with the prima', () => {
+  const [inputs] = CASES['B) ordinary, reform, no cesantías'];
+  const months = withholdingOf(inputs).map(month => month.withheldMinor / 100);
+  assert.deepEqual(months, [
+    1_274_298, 1_274_298, 1_274_298, 1_241_799, 1_241_799, 3_960_868,
+    1_241_799, 1_241_799, 1_241_799, 1_241_799, 1_241_799, 3_960_868,
+  ]);
+  const [june] = withholdingOf(inputs).slice(5);
+  assert.equal(june.primaMinor, pesos(19_345_000 / 2), 'half the prima in June');
+});
+
+test('the cesantías\' interest is paid in January and withheld on; the cesantías carry none', () => {
+  const [inputs] = CASES['C) ordinary with cesantías and interest, reform'];
+  const months = withholdingOf(inputs);
+  assert.equal(months[0].interestMinor, pesos(2_321_400));
+  assert.equal(months[1].interestMinor, 0);
+  assert.equal(months[0].withheldMinor - pesos(1_274_298), pesos(642_365), 'January carries the interest');
+  assert.ok(months.every(month => month.incomeMinor < pesos(30_000_000)), 'no month holds the cesantías');
+});
+
+test('a month typed from the payslip counts as typed; the rest are worked out', () => {
+  const [inputs] = CASES['B) ordinary, reform, no cesantías'];
+  const typed = { ...inputs, monthlyWithholdingMinor: [pesos(1_000_000), ...Array(11).fill(null)] };
+  assert.equal(simulate(typed).monthlyWithheldMinor, pesos(20_437_223 - 1_274_298 + 1_000_000));
+  const sheet = taxSheet(typed, TODAY);
+  assert.ok(!sheet.followingCells.includes(sheet.monthCells[0]), 'January is a figure');
+  assert.ok(sheet.followingCells.includes(sheet.monthCells[1]), 'February follows the formula');
+});
+
+test('cesantías come from LAST year\'s salary, and only after an ordinary year', () => {
+  const base = year2027(true, { ...ordinary, previousEmployment: 'ordinary', previousMonthlySalaryMinor: pesos(19_345_000) });
+  const benefits = benefitsOf(base);
+  assert.equal(benefits.severanceMinor, pesos(19_345_000));
+  assert.equal(benefits.severanceInterestMinor, pesos(2_321_400));
+  toThePeso(simulate(base).taxMinor, 31_059_772, 'the same as case C, worked out');
+
+  for (const before of ['integral', 'independent', 'none']) {
+    const none = benefitsOf({ ...base, previousEmployment: before, severanceMinor: pesos(5_000_000) });
+    assert.equal(none.severanceMinor + none.severanceInterestMinor, 0, `after ${before}, nothing - even typed`);
+  }
+  // Integral this year after an ordinary year: no prima, but the cesantías arrive.
+  const changed = benefitsOf(year2027(true, { ...integral, previousEmployment: 'ordinary', previousMonthlySalaryMinor: pesos(15_000_000) }));
+  assert.equal(changed.primaMinor, 0);
+  assert.equal(changed.severanceMinor, pesos(15_000_000));
+  assert.equal(rowApplies('severance', { ...defaultInputs(2027), employment: 'integral', previousEmployment: 'ordinary' }), true);
+  assert.equal(rowApplies('severance', { ...defaultInputs(2027), employment: 'ordinary', previousEmployment: 'none' }), false);
+});
+
+test('in the spreadsheet the cesantías follow last year\'s salary', () => {
+  const inputs = year2027(true, { ...ordinary, previousEmployment: 'ordinary', previousMonthlySalaryMinor: pesos(10_000_000) });
+  const sheet = taxSheet(inputs, TODAY);
+  const salary = sheet.inputCells.previousMonthlySalaryMinor.ref;
+  const raised = { ...inputs, previousMonthlySalaryMinor: pesos(19_345_000) };
+  const { value } = evaluator(sheet.spec, new Map([[salary, 19_345_000]]));
+  assert.equal(value(sheet.inputCells.severanceMinor.ref), 19_345_000);
+  assert.equal(value(sheet.inputCells.severanceInterestMinor.ref), 2_321_400);
+  assert.ok(Math.abs(value(sheet.resultCells.taxMinor.ref) - simulate(raised).taxMinor / 100) < 0.05);
+  assert.equal(effectiveInput(inputs, 'previousMonthlySalaryMinor'), pesos(10_000_000));
+});
+
+test('under the reform the 72 UVT per dependent stay, inside the cap', () => {
+  const [on] = CASES['B) ordinary, reform, no cesantías'];
+  const result = simulate(on);
+  assert.equal(on.dependentUvt, 72);
+  assert.equal(result.dependentsInCapMinor, 2 * 72 * pesos(55_673));
+  assert.equal(result.dependentsMinor, 0, 'nothing outside the cap');
+  const [off] = CASES['A) ordinary, no reform, no cesantías'];
+  assert.equal(simulate(off).dependentsInCapMinor, 0);
+  assert.equal(simulate(off).dependentsMinor, 2 * 72 * pesos(55_673));
+});
+
+test('the reform\'s table: 9% from 720 to 1,090 UVT, then today\'s plus 33.3 UVT', () => {
+  assert.deepEqual(RATE_BANDS_REFORM.map(band => [band.fromUvt, band.rateScaled / 10_000, band.plusUvt]), [
+    [0, 0, 0], [720, 9, 0], [1090, 19, 33.3], [1700, 28, 149.3], [4100, 33, 821.3],
+    [8670, 35, 2329.3], [18970, 37, 5934.3], [31000, 39, 10385.3],
+  ]);
+});
+
+test('the form says the caps it really uses', () => {
+  const form = inputs => formWithCaps(taxWords('es').form, inputs);
+  const capped = inputs => form(inputs).find(section => section.id === 'capped');
+  assert.equal(capped(defaultInputs(2027, TODAY)).subtitle, 'Con límite del 40% o 1.180 UVT · Casillas 35 a 41');
+  assert.equal(capped(withReform(defaultInputs(2027, TODAY), false)).subtitle, 'Con límite del 40% o 1.340 UVT · Casillas 35 a 41');
+  const exempt = capped(defaultInputs(2027, TODAY)).rows.find(row => row.key === 'labourExemptMinor');
+  assert.match(exempt.hint, /630 UVT/);
+  for (const section of form(defaultInputs(2027, TODAY))) {
+    assert.ok(!JSON.stringify(section).includes('{globalCap}'), `${section.id} has no placeholder left`);
+  }
+});
+
+test('2027: UVT 55.673 and a minimum wage of 1.869.441, both estimates', () => {
+  const inputs = defaultInputs(2027, TODAY);
+  assert.equal(inputs.uvtMinor, pesos(55_673));
+  assert.equal(inputs.minimumWageMinor, pesos(1_869_441));
+  assert.equal(minimumWageFor(2027).standing, 'estimate');
+});
+
+test('a saved simulation keeps a typed withholding; twelve zeros become the app\'s figure', () => {
+  const typed = withDefaults(2026, { monthlyWithholdingMinor: [pesos(100), 0, 0] });
+  assert.deepEqual(typed.monthlyWithholdingMinor.slice(0, 4), [pesos(100), 0, 0, null]);
+  const never = withDefaults(2026, { monthlyWithholdingMinor: Array(12).fill(0) });
+  assert.ok(never.monthlyWithholdingMinor.every(month => month === null));
+  // A 2027 simulation saved when the reform took the 72 UVT away gets them back.
+  assert.equal(withDefaults(2027, { reform: true, dependentUvt: 0 }).dependentUvt, 72);
+  assert.equal(withDefaults(2027, { reform: false, dependentUvt: 0 }).dependentUvt, 0, 'off, a 0 was typed');
+});
+
+test('on a 2027 sheet only what a person types is unlocked, formulas only where they follow something', async () => {
+  const { TAX_SHEET_STYLES } = await import('../../src/app/core/tax/tax-workbook.ts');
+  const [inputs] = CASES['C) ordinary with cesantías and interest, reform'];
+  const sheet = taxSheet({ ...inputs, severanceMinor: undefined, severanceInterestMinor: undefined,
+    previousEmployment: 'ordinary' }, TODAY);
+  const open = new Set([
+    ...Object.values(sheet.inputCells).map(cell => cell.ref), ...sheet.monthCells, ...sheet.extraCells,
+    ...sheet.salaryMonthCells, sheet.reformCell,
+  ]);
+  const following = new Set(sheet.followingCells);
+  for (const ref of ['severanceMinor', 'severanceInterestMinor', 'labourExemptCapUvt', 'globalCapUvt', 'healthScaled']) {
+    assert.ok(following.has(sheet.inputCells[ref].ref), `${ref} follows`);
+  }
+  for (const cell of sheet.spec.cells) {
+    const ref = `${columnName(cell.col)}${cell.row}`;
+    const unlocked = TAX_SHEET_STYLES[cell.style]?.unlocked === true;
+    assert.equal(unlocked, open.has(ref), `${ref} is ${unlocked ? 'unlocked' : 'locked'}`);
+    if (cell.content && 'formula' in cell.content && unlocked) assert.ok(following.has(ref), `${ref} follows something`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// The evaluator of tax-workbook.test.mjs, for the functions the sheet uses.
+
+function columnName(col) {
+  let n = col + 1; let name = '';
+  while (n > 0) { const rest = (n - 1) % 26; name = String.fromCharCode(65 + rest) + name; n = Math.floor((n - 1) / 26); }
+  return name;
+}
+
+function excelRound(value, digits) {
+  const factor = 10 ** digits;
+  return Math.sign(value) * Math.round(Number((Math.abs(value) * factor).toPrecision(15))) / factor;
+}
+
+function evaluator(spec, overrides = new Map()) {
+  const cells = new Map(spec.cells.map(cell => [`${columnName(cell.col)}${cell.row}`, cell]));
+  const memo = new Map();
+  const value = ref => {
+    if (overrides.has(ref)) return overrides.get(ref);
+    if (memo.has(ref)) return memo.get(ref);
+    const content = cells.get(ref)?.content;
+    let result = 0;
+    if (content && 'number' in content) result = content.number;
+    else if (content && 'text' in content) result = content.text;
+    else if (content && 'formula' in content) result = evaluate(content.formula);
+    memo.set(ref, result);
+    return result;
+  };
+  const range = (from, to) => {
+    const [, col, first] = from.match(/^([A-Z]+)(\d+)$/);
+    const [, , last] = to.match(/^([A-Z]+)(\d+)$/);
+    const values = [];
+    for (let row = Number(first); row <= Number(last); row++) values.push(value(`${col}${row}`));
+    return values;
+  };
+  const call = (name, args) => {
+    const flat = args.flat();
+    switch (name) {
+      case 'IF': return args[0] ? args[1] : args[2];
+      case 'MIN': return Math.min(...flat);
+      case 'MAX': return Math.max(...flat);
+      case 'SUM': return flat.reduce((sum, one) => sum + one, 0);
+      case 'ROUND': return excelRound(args[0], args[1]);
+      case 'HYPERLINK': return args[1];
+      default: throw new Error(`The evaluator does not know ${name}`);
+    }
+  };
+  function evaluate(source) {
+    const pattern = /\s*(?:(\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)|"((?:[^"]|"")*)"|([A-Z]+)\(|([A-Z]+\d+)|(<=|>=|<>|[-+*/(),:<>=]))/y;
+    const tokens = [];
+    while (pattern.lastIndex < source.length) {
+      const match = pattern.exec(source);
+      if (!match) break;
+      if (match[1] !== undefined) tokens.push({ kind: 'number', value: Number(match[1]) });
+      else if (match[2] !== undefined) tokens.push({ kind: 'string', value: match[2] });
+      else if (match[3] !== undefined) tokens.push({ kind: 'function', value: match[3] });
+      else if (match[4] !== undefined) tokens.push({ kind: 'ref', value: match[4] });
+      else tokens.push({ kind: 'op', value: match[5] });
+    }
+    let at = 0;
+    const peek = () => tokens[at];
+    const isOp = (...ops) => peek()?.kind === 'op' && ops.includes(peek().value);
+    const take = () => tokens[at++];
+    const comparison = () => {
+      const left = additive();
+      if (!isOp('<', '<=', '>', '>=', '=', '<>')) return left;
+      const op = take().value; const right = additive();
+      return { '<': left < right, '<=': left <= right, '>': left > right, '>=': left >= right, '=': left === right, '<>': left !== right }[op];
+    };
+    const additive = () => {
+      let result = term();
+      while (isOp('+', '-')) { const op = take().value; const right = term(); result = op === '+' ? result + right : result - right; }
+      return result;
+    };
+    const term = () => {
+      let result = unary();
+      while (isOp('*', '/')) { const op = take().value; const right = unary(); result = op === '*' ? result * right : result / right; }
+      return result;
+    };
+    const unary = () => (isOp('-') ? (take(), -unary()) : primary());
+    const primary = () => {
+      const token = take();
+      if (token.kind === 'number' || token.kind === 'string') return token.value;
+      if (token.kind === 'ref') return isOp(':') ? (take(), range(token.value, take().value)) : value(token.value);
+      if (token.kind === 'function') {
+        const args = [];
+        if (!isOp(')')) { args.push(comparison()); while (isOp(',')) { take(); args.push(comparison()); } }
+        take();
+        return call(token.value, args);
+      }
+      const inner = comparison(); take(); return inner;
+    };
+    return comparison();
+  }
+  return { value };
+}

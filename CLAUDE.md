@@ -349,7 +349,8 @@ next run's) and keep this table up to date:
 | 1.0.1229 | `fc7f300` (2026-12-13) | #388, #389 (a habit of the "+" keeps its accounts on an account's products page) |
 | 1.0.1230 | `cfd4e87` (2026-12-14) | #390 (the tax simulator's 2027 reform, `law.ts`) |
 | 1.0.1231 | `46e41c7` (2026-12-14) | #391 (the prima, the cesantías and their interest of an ordinary salary in the tax simulator) |
-| next (1.0.1232) | - | the tax simulator's section 5 in the DIAN's order: the 25 % after the deductions, each deduction to its own limit, dependents |
+| 1.0.1232 | `a7f0dc1` (2026-12-14) | #392 (the tax simulator's section 5 in the DIAN's order: the 25 % after the deductions, each deduction to its own limit, dependents) |
+| next (1.0.1233) | - | the tax simulator: withholding month by month, cesantías of the year before, the reform as a switch with dependents inside the cap |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -974,7 +975,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1393 on 2026-12-14, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1416 on 2026-12-14, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -2815,14 +2816,17 @@ Pro's App Store products in RevenueCat.
    engine (`cedula-general.ts`), the spreadsheet (`tax-workbook.ts`) and the
    screen read it, never a copy. `TaxInputs.reform` (absent = on) applies only
    from 2027 (`underReform`). Under it:
-   - art. 241: 0 to 720 UVT, 9 % to 1,090 (+0), 19 % (+33.3), 28 % from 1,700
-     (+149.2), 33 % from 4,100 (+821.2), 39 % from 8,670 (+2,329.3) - the
-     `plus` figures worked out by the app, the bill's own rounding not seen;
-   - caps 630 UVT (25 % renta exenta), 1,180 UVT (global), 0 UVT per
-     dependent (the 72 UVT removed; the 10 % of art. 387 stays) - they are
-     inputs, so `withReform` moves a cap still at one law's figure to the
-     other's when the switch changes, and a 2027 simulation saved before
-     moves its caps on opening (`withDefaults`);
+   - art. 241: 0 to 720 UVT, 9 % from 720 to 1,090, and from 1,090 UVT
+     today's table with 33.3 UVT more in every band (149.3 at 1,700, 821.3,
+     2,329.3, 5,934.3, 10,385.3) - Jose's reading of the first-debate text,
+     2026-12-14, replacing the press's "39 % from 8,670";
+   - caps 630 UVT (25 % renta exenta), 1,180 UVT (global); the 72 UVT per
+     dependent STAY but count INSIDE the global cap (`dependentsInsideCap`,
+     result `dependentsInCapMinor`; `dependentsMinor`, outside, is 0) - Jose,
+     2026-12-14, replacing "removed". Caps are inputs, so `withReform` moves
+     a cap still at one law's figure to the other's, a 2027 simulation saved
+     before moves its caps on opening, and one saved with the old reform's
+     `dependentUvt` 0 gets 72 back (`withDefaults`);
    - health by steps of the month's IBC in minimum wages (`usualHealthRate`):
      employee 4 % (to 2), 4.5 (3), 5 (4), 6 (5), 7 (10), 8 (15), 8.5 (20),
      9 %; independent 12.5 (2), 13 (4), 13.5 (5), 14 (10), 14.5 (15), 15
@@ -2831,7 +2835,21 @@ Pro's App Store products in RevenueCat.
    - Fondo de Solidaridad Pensional by Ley 2381 de 2024 from April 2027
      (`PENSION_REFORM_FROM_MONTH`), 1.5 % (4 to under 7), 1.8 (to under 11),
      2.5 (to under 19), 2.8 (19 to 20), 3 % above; January to March keep
-     Ley 797's steps; 2028 is Ley 2381 all year.
+     Ley 797's steps; 2028 is Ley 2381 all year. **Ley 2381 is law, so it
+     does NOT follow the switch** (2026-12-14): reform on or off, from April.
+   **The spreadsheet carries the switch** (2026-12-14, Jose: "no valores fijos
+   en fórmulas"): a 2027+ sheet has "Calcular con la reforma de 2027 (1 = sí,
+   0 = no)" in Parámetros (`reformCell`), and the table of art. 241, health by
+   steps, the dependents inside or outside the cap all read it (`byReform` in
+   `tax-workbook.ts`); the two caps still at their law's figure and the health
+   box are grey formulas following it (`followsOf`, `followingCells`). Tested
+   by flipping the cell and comparing with `simulate(withReform(...))`.
+   **Labels say the cap really used**: `{globalCap}` and `{exemptCap}` in the
+   form's words are filled by `formWithCaps` (`tax-words.ts`) on the screen
+   and the sheet (it said 1.340 while 2027 used 1.180).
+   **2027 parameters**: UVT 55.673 (DIAN draft) and a minimum wage of
+   1.869.441 (Jose's scenario, not decreed; `draft`, said "Estimado"),
+   editable in Parámetros.
    Sources, read 2026-12-14 from search results only (camara.gov.co and the
    press were not reachable from the session): the Ley de Rescate Económico,
    PL 477/2026 Cámara - 328/2026 Senado, approved in first debate on 3-4 Dec
@@ -2865,7 +2883,43 @@ Pro's App Store products in RevenueCat.
    - `severanceInterestMinor`: 12% of them (Ley 52 de 1975), paid by 31 Jan.
    - `severanceAverageSalaryMinor`: the usual salary, for art. 206 num. 4.
    All three are casilla 32 and none is part of the IBC (contributions do not
-   move). Exempt by art. 206 num. 4, by the average monthly salary of the last
+   move).
+   **The cesantías received are LAST year's** (Jose, 2026-12-14, art. 27
+   E.T.): consigned in February, their interest paid in January. Two inputs,
+   "Tu salario del año anterior" (`previousEmployment`: ordinary, integral,
+   independent or 'none'; absent = this year's kind; a sheet with four
+   choices) and "Salario mensual del año anterior"
+   (`previousMonthlySalaryMinor`, absent = this year's salary part,
+   `previousSalaryOf`). After an integral year, independent work or no work,
+   cesantías and interest are 0, even typed (`receivesSeverance`; rows
+   `when: 'severance'`); the prima still follows THIS year's kind. In the
+   sheet the cesantías box follows last year's salary and the interest 12 %
+   of it while untyped.
+   **Payroll withholding is worked out month by month** (Jose, 2026-12-14,
+   procedimiento 1, art. 383 E.T.; `withholdingOf` in `cedula-general.ts`):
+   each month's income is its pay, half the prima in June and December
+   (June rounded, December the rest) and the cesantías' interest in January
+   (the cesantías carry none); less that month's own contributions; less the
+   10 % for a dependent (to 32 UVT), prepaid health (to 16 UVT), housing (to
+   100 UVT), payroll voluntary contributions (to 30 % and 3,800/12 UVT); the
+   25 % on what is left to 790/12 UVT; all of it to 40 % of the month's net
+   and 1,340/12 UVT - the SAME caps with or without the reform
+   (`WITHHOLDING_CAPS`, Jose's rule); the base through the art. 383 table
+   (`WITHHOLDING_BANDS`), to the peso. `monthlyWithholdingMinor` entries are
+   now `number | null`: null is the app's figure, a number the payslip's;
+   the screen shows the app's figure dashed with "Calculada por la app", a
+   typed one "Escrita por ti" with its X. A saved list of twelve zeros
+   becomes twelve nulls on opening (never typed); any other list stays.
+   The sheet works each month out beside it (income, less contributions,
+   exempt and deductions capped, base in UVT) as grey formulas open to a
+   payslip's figure. Independents get the same procedure (assumed).
+   **Jose's six cases (2 dependents, prepaid 497.022,40 a month, UVT 55.673,
+   minimum wage 1.869.441)** are `tax-withholding.test.mjs`: A-F tax within a
+   peso (the app keeps cents), withholding exact (B month by month 1.274.298 /
+   1.241.799 / 3.960.868), each also through the sheet with its switch flipped.
+   Tax tour step `since: 9`. Checked in a browser at 393 px (case B: tax
+   24.993.180,50, withholding 20.437.223, a month typed, the previous-year
+   sheet). Not on the phone. Exempt by art. 206 num. 4, by the average monthly salary of the last
    six months in UVT: 100 % up to 350 (inclusive), 90 % to 410, 80 % to 470,
    60 % to 530, 40 % to 590, 20 % to 650, 0 above, on the whole amount
    (`SEVERANCE_EXEMPT_STEPS`, `severanceExemptShare`); a renta exenta inside

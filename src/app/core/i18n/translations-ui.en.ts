@@ -3317,6 +3317,8 @@ export const UI_EN: Record<keyof typeof UI_ES, string> = {
   'tour.tax.8.text': "With an ordinary salary, Rentas de trabajo adds the prima de servicios, the cesantías deposited this year and their interest. The app works them out from your salary; if your certificates say another figure, type it. The cesantías are exempt depending on your average salary.",
   'tour.tax.9.title': "The limit of each deduction",
   'tour.tax.9.text': "The 25% exempt part of your employment income is worked out after taking off your deductions and your other exempt income, as the law requires. Each deduction also keeps to its own limit: mortgage interest, voluntary contributions and dependants.",
+  'tour.tax.10.title': "Each month's withholding and last year's cesantías",
+  'tour.tax.10.text': "The app works out each month's withholding by itself, with half the prima in June and December and the cesantías' interest in January. If your payslip says another figure, type it. The cesantías you receive this year depend on last year's salary: choose which one you had.",
   'tour.review.1.title': "Movements to review",
   'tour.review.1.text': "Movements the app read from a statement or your banks' messages. Nothing is saved until you confirm it.",
   'tour.review.2.title': "Each statement or bank, on one row",
