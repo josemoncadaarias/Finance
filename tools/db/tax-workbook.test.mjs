@@ -61,6 +61,15 @@ const OTHER_CASES = {
     monthlySalaryMinor: pesos(9_000_000), monthsWorked: 10,
     monthlySalaryOverridesMinor: [0, 0, null, pesos(1_000_000), null, null, null, null, null, null, pesos(9_000_000), pesos(9_000_000)],
   }),
+  'an ordinary salary of 25 million: cesantías 60% exempt, a prima typed, dependents': () => ({
+    ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(25_000_000), dependents: 1, servicePrimaMinor: pesos(24_100_000),
+    severanceMinor: pesos(23_000_000), voluntaryOwnMinor: pesos(10_000_000),
+  }),
+  'an ordinary salary whose average for the cesantías was typed above 650 UVT': () => ({
+    ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(9_000_000), severanceAverageSalaryMinor: pesos(40_000_000),
+  }),
   'working independently with the 40% cap already full, so the UVT per dependent win': () => ({
     ...jose(),
     employment: 'independent', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
@@ -215,9 +224,18 @@ function assertFormulasMatch(sheet, expected, overrides, story) {
 // ---------------------------------------------------------------------------
 
 test('every figure the app works out has a cell of its own', () => {
+  // An integral salary has no prima nor cesantías, so neither has its sheet.
+  const ordinaryOnly = ['severanceExemptScaled', 'severanceExemptMinor'];
   const sheet = taxSheet(jose(), TODAY);
   const missing = Object.keys(simulate(jose())).filter(key => !sheet.resultCells[key]);
-  assert.deepEqual(missing, []);
+  assert.deepEqual(missing, ordinaryOnly);
+
+  const ordinary = { ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined };
+  const its = taxSheet(ordinary, TODAY);
+  assert.deepEqual(Object.keys(simulate(ordinary)).filter(key => !its.resultCells[key]), []);
+  for (const key of ['servicePrimaMinor', 'severanceMinor', 'severanceInterestMinor', 'severanceAverageSalaryMinor']) {
+    assert.ok(its.inputCells[key], `an ordinary salary's sheet has a box for ${key}`);
+  }
 });
 
 test('the file opens showing exactly the figures the app shows', () => {

@@ -51,7 +51,7 @@ export type SpecialRow =
  * out", they are simply not part of the form that person is filling in. The
  * spreadsheet leaves them out for the same reason.
  */
-export type RowWhen = 'inflationary.worked' | 'inflationary.typed' | 'employee';
+export type RowWhen = 'inflationary.worked' | 'inflationary.typed' | 'employee' | 'ordinary';
 
 /**
  * `gloss` is only ever set by a translation: what the Spanish label of a box
@@ -77,6 +77,8 @@ export function rowApplies(
   if (!when) return true;
   // Only an employee's pay is split into salary and non-salary payments.
   if (when === 'employee') return inputs.employment !== 'independent';
+  // The prima and the cesantías: an integral salary already holds them.
+  if (when === 'ordinary') return inputs.employment === 'ordinary';
   const typed = inputs.capitalNonTaxableTyped === true;
   return when === 'inflationary.typed' ? typed : !typed;
 }
@@ -337,7 +339,22 @@ export const TAX_FORM: readonly FormSection[] = [
       {
         kind: 'input', key: 'otherLabourIncomeMinor', format: 'money',
         label: 'Otros ingresos laborales del año',
-        hint: 'Bonos, comisiones, primas extralegales.',
+        hint: 'Bonos, comisiones, primas extralegales, vacaciones pagadas en dinero y el auxilio de transporte. La prima de servicios y las cesantías no van aquí: tienen su propia casilla.',
+      },
+      {
+        kind: 'input', key: 'servicePrimaMinor', format: 'money', when: 'ordinary',
+        label: 'Prima de servicios del año',
+        hint: 'Medio salario en junio y medio en diciembre (CST art. 306). Es ingreso de trabajo y paga impuesto como el salario, pero no cuenta para el IBC. La app la calcula con tu salario de cada mes; si tu desprendible dice otra cifra, escríbela. Borra la cifra para que la app la calcule de nuevo.',
+      },
+      {
+        kind: 'input', key: 'severanceMinor', format: 'money', when: 'ordinary',
+        label: 'Cesantías consignadas o pagadas este año',
+        hint: 'Se declaran en el año en que el empleador las consigna al fondo o te las paga (art. 27 num. 3 E.T.). Las que consignan en febrero son las del año anterior, así que la app pone un mes de tu salario actual como estimado: la cifra exacta está en el certificado de tu fondo. Las del año en curso se declaran el año siguiente, salvo que te las paguen al terminar el contrato. Borra la cifra para que la app la calcule de nuevo.',
+      },
+      {
+        kind: 'input', key: 'severanceInterestMinor', format: 'money', when: 'ordinary',
+        label: 'Intereses sobre cesantías pagados este año',
+        hint: 'El 12% de las cesantías, que el empleador paga a más tardar el 31 de enero (Ley 52 de 1975). Se declaran en el año en que te los pagan. Borra la cifra para que la app la calcule de nuevo.',
       },
       { kind: 'computed', key: 'grossLabourMinor', format: 'money', label: 'Total ingresos brutos de trabajo', box: '32', total: true },
 
@@ -498,7 +515,21 @@ export const TAX_FORM: readonly FormSection[] = [
       { kind: 'input', key: 'voluntaryOwnMinor', format: 'money', label: 'Aportes voluntarios propios', hint: 'Lo que tú aportas por fuera de la nómina.' },
       { kind: 'computed', key: 'voluntaryMinor', format: 'money', label: 'Total aportes voluntarios', box: '35' },
       { kind: 'input', key: 'housingInterestMinor', format: 'money', box: '38', label: 'Intereses de vivienda o ICETEX' },
-      { kind: 'computed', key: 'labourExemptMinor', format: 'money', box: '36', label: 'Renta exenta de trabajo', hint: '25% de la renta de trabajo, con tope de 790 UVT.' },
+      {
+        kind: 'input', key: 'severanceAverageSalaryMinor', format: 'money', when: 'ordinary',
+        label: 'Salario mensual promedio de los últimos 6 meses',
+        hint: 'Decide qué parte de las cesantías y sus intereses queda exenta (art. 206 num. 4 E.T.): todo hasta 350 UVT al mes; 90% hasta 410; 80% hasta 470; 60% hasta 530; 40% hasta 590; 20% hasta 650; nada desde ahí. La app pone tu salario mensual; si cambió en esos meses, escribe el promedio. Borra la cifra para que la app la calcule de nuevo.',
+      },
+      {
+        kind: 'computed', key: 'severanceExemptScaled', format: 'percent', when: 'ordinary',
+        label: '% exento de las cesantías',
+      },
+      {
+        kind: 'computed', key: 'severanceExemptMinor', format: 'money', box: '36', when: 'ordinary',
+        label: 'Cesantías e intereses exentos',
+        hint: 'Renta exenta del art. 206 num. 4 E.T. Cuenta dentro del límite del 40% (DIAN, Concepto 17371 de 2025). No paga retención en la fuente.',
+      },
+      { kind: 'computed', key: 'labourExemptMinor', format: 'money', box: '36', label: 'Renta exenta de trabajo', hint: '25% de la renta de trabajo, sin las cesantías exentas, con tope de 790 UVT (630 con la reforma de 2027).' },
       { kind: 'computed', key: 'dependentDeductionMinor', format: 'money', box: '39', label: 'Deducción por dependiente', hint: '10% de los ingresos de trabajo, con tope de 32 UVT al mes. Solo con al menos un dependiente; como independiente, solo si te conviene más que los 72 UVT.' },
       { kind: 'input', key: 'healthPolicyMinor', format: 'money', label: 'Pagos de medicina prepagada o pólizas de salud', hint: 'Solo lo que pagaste en el año, tuyo, de tu cónyuge o de tus hijos.' },
       { kind: 'computed', key: 'healthPolicyMinor', format: 'money', box: '39', label: 'Deducción por salud', hint: 'Con tope de 16 UVT al mes.' },

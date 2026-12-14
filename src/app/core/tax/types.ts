@@ -96,6 +96,27 @@ export interface TaxInputs {
    */
   nonSalaryMonthlyMinor?: number;
 
+  /**
+   * What an ordinary salary carries beside the monthly pay, and an integral
+   * salary does not (its 30% factor prestacional already holds them, CST art.
+   * 132). Each one absent is worked out by the app (`benefitsOf`); a figure
+   * typed is used as it is. Only for `ordinary`. Jose, 2026-12-14.
+   *
+   * - The prima de servicios of the year: half a month's salary in June and
+   *   in December (CST art. 306). Taxable pay, not part of the IBC.
+   * - The cesantías the employer consigned to the fund (or paid) this year,
+   *   which are the previous year's: they are income when consigned or paid
+   *   (art. 27 num. 3 E.T.), and exempt by art. 206 num. 4 depending on the
+   *   average monthly salary of the last six months.
+   * - The intereses sobre cesantías paid this year (12% a year, by 31
+   *   January, Ley 52 de 1975): income, with the same exemption.
+   */
+  servicePrimaMinor?: number;
+  severanceMinor?: number;
+  severanceInterestMinor?: number;
+  /** The average monthly salary of the last six months, which sets the share of art. 206 num. 4. */
+  severanceAverageSalaryMinor?: number;
+
   /** Overrides for what this kind of work contributes on, and at what rates. */
   baseShareScaled?: number;
   healthScaled?: number;
@@ -204,6 +225,10 @@ export interface TaxResult {
   solidarityMinor: number;
   contributionsMinor: number;
   labourNetMinor: number;
+  /** Of the cesantías and their interest, the share art. 206 num. 4 leaves exempt. */
+  severanceExemptScaled: number;
+  /** Cesantías and interest exempt: a renta exenta inside the 40% / UVT cap. */
+  severanceExemptMinor: number;
   /** Casilla 46. */
   feeNetMinor: number;
   capitalNetMinor: number;
