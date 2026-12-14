@@ -3313,6 +3313,8 @@ export const UI_ES = {
   'tour.tax.5.text': "Descarga la simulación con sus fórmulas.",
   'tour.tax.6.title': "Salario y aportes de cada mes",
   'tour.tax.6.text': "En Rentas de trabajo, toca «Salario y aportes de cada mes» para abrirlo. Cada mes tiene su tarjeta: el salario de ese mes, que puedes tocar y cambiar, y lo que pagas a salud, pensión y fondo de solidaridad, cada uno con su porcentaje. Al final está el total del año.",
+  'tour.tax.7.title': "Reforma de 2027",
+  'tour.tax.7.text': "Desde el año gravable 2027 el simulador calcula con la reforma que está en el Congreso: nueva tabla de tarifas, topes más bajos y salud por escalas. Arriba del formulario hay un interruptor para comparar con las normas de hoy, y la (i) explica cada cambio.",
   'tour.review.1.title': "Movimientos por revisar",
   'tour.review.1.text': "Movimientos que la app leyó de un extracto o de los mensajes de tus bancos. Nada se guarda hasta que tú lo confirmes.",
   'tour.review.2.title': "Cada extracto o banco, en una fila",

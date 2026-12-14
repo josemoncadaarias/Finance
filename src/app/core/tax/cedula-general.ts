@@ -31,6 +31,10 @@
  * edit away and never buried in the code.
  */
 
+import {
+  RATE_BANDS_CURRENT, SOLIDARITY_CURRENT, healthStepsOf, rateBandsOf, solidarityOf, stepRate,
+  type WageSteps,
+} from './law';
 import type { EmploymentKind, TaxInputs, TaxResult, UvtBand } from './types';
 
 /** Rates and caps are scaled integers: 0.04 is 40_000. Money stays in cents. */
@@ -42,21 +46,14 @@ export function applyRate(amountMinor: number, rateScaled: number): number {
 }
 
 /**
- * The progressive table of art. 241 E.T., in UVT.
+ * The progressive table of art. 241 E.T., in UVT, as the law stands today.
+ * A year under the 2027 reform reads `rateBandsOf` instead (`law.ts`).
  *
  * `plus` is the tax already accumulated by the bands below this one, which the
  * article states rather than leaving to be re-derived — and stating it is what
  * makes each band checkable against the law on its own.
  */
-export const RATE_BANDS: readonly UvtBand[] = [
-  { fromUvt: 0, rateScaled: 0, plusUvt: 0 },
-  { fromUvt: 1090, rateScaled: 190_000, plusUvt: 0 },
-  { fromUvt: 1700, rateScaled: 280_000, plusUvt: 116 },
-  { fromUvt: 4100, rateScaled: 330_000, plusUvt: 788 },
-  { fromUvt: 8670, rateScaled: 350_000, plusUvt: 2296 },
-  { fromUvt: 18970, rateScaled: 370_000, plusUvt: 5901 },
-  { fromUvt: 31000, rateScaled: 390_000, plusUvt: 10352 },
-];
+export const RATE_BANDS: readonly UvtBand[] = RATE_BANDS_CURRENT;
 
 /**
  * What each kind of work contributes on, and at what rates.
@@ -95,14 +92,10 @@ export function solidarityRateScaled(
   monthlyBaseMinor: number,
   minimumWageMinor: number,
   typedScaled: number,
+  table: WageSteps = SOLIDARITY_CURRENT,
 ): number {
   if (minimumWageMinor <= 0) return typedScaled;
-
-  const wages = monthlyBaseMinor / minimumWageMinor;
-  for (const step of SOLIDARITY_STEPS) {
-    if (wages < step.belowWages) return step.rateScaled;
-  }
-  return SOLIDARITY_TOP_RATE_SCALED;
+  return stepRate(monthlyBaseMinor / minimumWageMinor, table);
 }
 
 /**
@@ -141,15 +134,9 @@ export function contributionBase(
  * The solidarity-fund steps, Ley 797 de 2003 art. 8: below each number of
  * minimum wages, the rate that applies. At or above the last, the top rate.
  */
-export const SOLIDARITY_STEPS: readonly { belowWages: number; rateScaled: number }[] = [
-  { belowWages: 4, rateScaled: 0 },
-  { belowWages: 16, rateScaled: 10_000 },
-  { belowWages: 17, rateScaled: 12_000 },
-  { belowWages: 18, rateScaled: 14_000 },
-  { belowWages: 19, rateScaled: 16_000 },
-  { belowWages: 20, rateScaled: 18_000 },
-];
-export const SOLIDARITY_TOP_RATE_SCALED = 20_000;
+export const SOLIDARITY_STEPS: readonly { belowWages: number; rateScaled: number }[] =
+  SOLIDARITY_CURRENT.steps.map(step => ({ belowWages: step.limit, rateScaled: step.rateScaled }));
+export const SOLIDARITY_TOP_RATE_SCALED = SOLIDARITY_CURRENT.topScaled;
 
 /** A contribution base never goes above twenty-five minimum wages. */
 export const CONTRIBUTION_CEILING_WAGES = 25;
@@ -170,9 +157,9 @@ export const E_INVOICE_SHARE_SCALED = 10_000;
 export const MAX_DEPENDENTS = 4;
 
 /** The tax owed on a base expressed in UVT, by the table of art. 241. */
-export function taxInUvt(baseUvt: number): number {
+export function taxInUvt(baseUvt: number, bands: readonly UvtBand[] = RATE_BANDS): number {
   let owed = 0;
-  for (const band of RATE_BANDS) {
+  for (const band of bands) {
     if (baseUvt <= band.fromUvt) break;
     owed = ((baseUvt - band.fromUvt) * band.rateScaled) / RATE_SCALE + band.plusUvt;
   }
@@ -198,6 +185,18 @@ export interface MonthOfPay {
   pensionMinor: number;
   solidarityMinor: number;
   contributionsMinor: number;
+}
+
+/**
+ * The health rate a month's IBC carries when nothing was typed: the kind of
+ * work's flat rate, or, under the 2027 reform, its step of the IBC in minimum
+ * wages (with no minimum wage on record, the first step).
+ */
+export function usualHealthRate(input: TaxInputs, baseMinor: number): number {
+  const steps = healthStepsOf(input, input.employment);
+  if (!steps) return EMPLOYMENT_DEFAULTS[input.employment].healthScaled;
+  if (input.minimumWageMinor <= 0) return steps.steps[0]?.rateScaled ?? steps.topScaled;
+  return stepRate(baseMinor / input.minimumWageMinor, steps);
 }
 
 /** What a month paid `payMinor` contributes, by the rules of the kind of work. */
@@ -231,8 +230,9 @@ export function monthOfPay(
   const pensionTyped = typed(input.monthlyPensionOverridesScaled);
   const solidarityTyped = typed(input.monthlySolidarityOverridesScaled);
   const solidarityScaled = solidarityTyped
-    ?? solidarityRateScaled(baseMinor, input.minimumWageMinor, input.solidarityScaled);
-  const healthRateScaled = healthTyped ?? input.healthScaled ?? rules.healthScaled;
+    ?? solidarityRateScaled(baseMinor, input.minimumWageMinor, input.solidarityScaled,
+      solidarityOf(input, month));
+  const healthRateScaled = healthTyped ?? input.healthScaled ?? usualHealthRate(input, baseMinor);
   const pensionRateScaled = pensionTyped ?? input.pensionScaled ?? rules.pensionScaled;
   const healthMinor = applyRate(baseMinor, healthRateScaled);
   const pensionMinor = applyRate(baseMinor, pensionRateScaled);
@@ -394,7 +394,7 @@ export function simulate(input: TaxInputs): TaxResult {
 
   const taxableMinor = generalNetMinor - deductionsMinor;
   const taxableUvt = uvt === 0 ? 0 : taxableMinor / uvt;
-  const taxMinor = Math.round(taxInUvt(taxableUvt) * uvt) + input.occasionalTaxMinor;
+  const taxMinor = Math.round(taxInUvt(taxableUvt, rateBandsOf(input)) * uvt) + input.occasionalTaxMinor;
 
   // ---- Withholding and what is left to pay --------------------------------
 

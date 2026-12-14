@@ -69,6 +69,26 @@
       </span>
     </section>
 
+    <!-- 2027 on: the reform still going through Congress, on by default,
+         one switch to compare with today's rules (law.ts). -->
+    @if (reformYear()) {
+      <div class="ui-card reform" [class.on]="reformOn()">
+        <div class="reform-top">
+          <ion-icon [name]="reformOn() ? 'construct-outline' : 'document-text-outline'"></ion-icon>
+          <b class="wrap">{{ text.reformTitle }}</b>
+          <span class="ui-info" role="button" (click)="info.set(text.reformDetail)"
+                [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span>
+        </div>
+        <p class="wrap">{{ reformOn() ? text.reformOn : text.reformOff }}</p>
+        <div class="reform-switch">
+          <span>{{ text.reformSwitch }}</span>
+          <button type="button" class="ui-switch" [class.on]="reformOn()" role="switch"
+                  [attr.aria-checked]="reformOn()" [attr.aria-label]="text.reformSwitch"
+                  (click)="toggleReform()"></button>
+        </div>
+      </div>
+    }
+
     @if (inputs().uvtMinor === 0) {
       <div class="ui-banner warn missing">
         <ion-icon name="alert-circle-outline"></ion-icon>
@@ -303,7 +323,7 @@
                       <div class="bands">
                         <span class="ui-lab">{{ text.rateTableTitle }}</span>
                         <div class="table">
-                          @for (band of bands; track band.fromUvt; let i = $index) {
+                          @for (band of bandsOf(); track band.fromUvt; let i = $index) {
                             <div class="band" [class.on]="activeBand() === i">
                               <span>{{ fill(text.rateBand, { from: band.fromUvt.toLocaleString('es-CO') }) }}</span>
                               <b>{{ band.rateScaled / 10000 }}%</b>

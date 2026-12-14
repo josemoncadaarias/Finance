@@ -38,6 +38,12 @@ export interface UvtBand {
 export interface TaxInputs {
   year: number;
   /**
+   * Whether the year is worked out under the reform coming in 2027 (the Ley
+   * de Rescate Económico, still a bill, and Ley 2381's solidarity steps).
+   * Absent means yes from 2027 on; earlier years ignore it. See `law.ts`.
+   */
+  reform?: boolean;
+  /**
    * Which layout of the form this simulation was saved under. Absent on
    * anything saved before revision 2, which placed the expected yields in
    * rentas no laborales - see `withDefaults`.

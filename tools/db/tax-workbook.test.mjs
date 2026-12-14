@@ -481,3 +481,41 @@ test('the English sheet speaks English and keeps the DIAN\'s terms', () => {
   assert.ok(texts.includes('Csl. 58'), 'a box keeps its number');
   assert.ok(!texts.includes('Salario mensual bruto'), 'the app\'s own words are English');
 });
+
+// ---------------------------------------------------------------------------
+// 2027 under the reform (law.ts): the new table of art. 241, health by steps
+// of the IBC, Ley 2381's solidarity steps from April. Invented figures.
+// ---------------------------------------------------------------------------
+
+const REFORM_CASES = {
+  'an employee whose IBC crosses several health and solidarity steps': () => ({
+    ...defaultInputs(2027, TODAY), employment: 'ordinary', monthlySalaryMinor: pesos(12_000_000), dependents: 2,
+    monthlySalaryOverridesMinor: [null, pesos(30_000_000), null, pesos(30_000_000), null, null,
+      pesos(3_000_000), null, null, null, null, pesos(60_000_000)],
+    capitalIncomeMinor: pesos(8_000_000), financialYieldMinor: pesos(8_000_000),
+  }),
+  'someone independent at five minimum wages of base': () => ({
+    ...defaultInputs(2027, TODAY), employment: 'independent', monthlySalaryMinor: pesos(22_000_000), dependents: 1,
+  }),
+  'a small salary, taxed only by the new 9% band': () => ({
+    ...defaultInputs(2027, TODAY), employment: 'ordinary', monthlySalaryMinor: pesos(5_200_000),
+  }),
+  'the reform turned off for 2027': () => ({
+    ...defaultInputs(2027, TODAY), reform: false, employment: 'ordinary', monthlySalaryMinor: pesos(18_000_000),
+    labourExemptCapUvt: 790, globalCapUvt: 1340, dependentUvt: 72, dependents: 1,
+  }),
+};
+
+for (const [story, make] of Object.entries(REFORM_CASES)) {
+  test(`2027: the file's formulas are the app's figures - ${story}`, () => {
+    const inputs = make();
+    const sheet = taxSheet(inputs, TODAY);
+    assertFormulasMatch(sheet, simulate(inputs), new Map(), story);
+    const { value } = evaluatorFor(sheet.spec);
+    const { health, solidarity } = sheet.contributionMonthCells;
+    monthsOfPay(inputs).forEach((month, at) => {
+      assert.ok(Math.abs(value(health[at]) - month.healthMinor / 100) < 0.005, `${story}: health ${at + 1}`);
+      assert.ok(Math.abs(value(solidarity[at]) - month.solidarityMinor / 100) < 0.005, `${story}: solidarity ${at + 1}`);
+    });
+  });
+}

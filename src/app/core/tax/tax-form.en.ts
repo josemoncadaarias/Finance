@@ -101,6 +101,12 @@ export const TAX_TEXT_EN: TaxText = {
   nextYear: 'Next year',
   yearLabel: 'Tax year {year}',
 
+  reformTitle: '2027 reform (still going through Congress)',
+  reformOn: 'This year is worked out with the changes coming: a new rate table, lower caps, and health and the Fondo de Solidaridad Pensional (pension solidarity fund) by steps. Some of them are not law yet.',
+  reformOff: 'This year is worked out with the rules in force today, without the reform.',
+  reformSwitch: 'Work it out with the reform',
+  reformDetail: 'What changes with the 2027 reform:\n• Rate table (art. 241 E.T.): tax starts at 720 UVT at 9%, and the top rate (39%) applies from 8,670 UVT.\n• 25% renta exenta (exempt employment income): a cap of 630 UVT a year, was 790.\n• Overall limit on exempt income and deductions: 1,180 UVT a year, was 1,340.\n• The 72 UVT deduction per dependant: removed. The 10% one (art. 387) stays.\n• An employee\'s health contribution: 4% to 9% by the IBC in minimum wages. Self-employed: 12.5% to 15.5%.\n• Fondo de Solidaridad Pensional: from April 2027, 1.5% to 3% (Ley 2381 de 2024).\n\nWhere it comes from: the Ley de Rescate Económico (bill 477 of 2026, House), approved in first debate on 4 December 2026 and waiting for the plenaries; and the pension reform, Ley 2381 de 2024, in force from 1 April 2027 according to Sentencia C-264 de 2026. If Congress changes anything, the app will be updated. Turn the switch off to see the year under today\'s rules.',
+
   uvtMissing: 'The {year} UVT is missing. Without it no cap can be worked out: type it in under This year\'s parameters.',
 
   referencesIntro: 'Where this year\'s parameters come from. If one is not official yet, the best reference available is used instead of leaving it at zero.',

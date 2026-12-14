@@ -657,3 +657,40 @@ ion-content { --background: var(--app-bg); }
   .kinds { margin-top: 12px; }
   .close { width: 100%; margin-top: 12px; }
 }
+
+/* The 2027 reform, still a bill: said on top, with its switch. */
+.reform {
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--app-line, rgba(255, 255, 255, 0.08));
+
+  &.on { border-color: rgba(246, 185, 59, 0.55); }
+
+  .reform-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    ion-icon:first-child { font-size: 20px; color: #f6b93b; flex: none; }
+    b { flex: 1; font-size: 15px; }
+  }
+
+  p { margin: 6px 0 10px; font-size: 13px; line-height: 1.4; opacity: 0.85; }
+
+  .reform-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+/* A long explanation (the reform's) keeps its lines and scrolls inside. */
+.info-bubble {
+  white-space: pre-line;
+  max-height: 76vh;
+  overflow-y: auto;
+  top: 50%;
+  transform: translateY(-50%);
+}

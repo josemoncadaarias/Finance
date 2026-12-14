@@ -33,7 +33,8 @@ import { TransactionsRepository } from '../../core/database/repositories/transac
 import { YieldsRepository } from '../../core/database/repositories/yields.repository';
 import { YieldsReportService } from '../../core/report/yields-report.service';
 import { TaxSimulationsRepository } from '../../core/database/repositories/tax-simulations.repository';
-import { EMPLOYMENT_DEFAULTS, RATE_BANDS, monthsOfPay, simulate, type MonthOfPay } from '../../core/tax/cedula-general';
+import { EMPLOYMENT_DEFAULTS, monthOfPay, monthsOfPay, simulate, type MonthOfPay } from '../../core/tax/cedula-general';
+import { REFORM_FROM_YEAR, rateBandsOf, underReform, withReform } from '../../core/tax/law';
 import {
   borrowedFromLater, defaultInputs, fillGaps, parametersFor, useThisYearsParameters, type Sourced,
 } from '../../core/tax/defaults';
@@ -122,7 +123,11 @@ export class TaxPage {
   get months() { return this.words.months; }
   get employmentText() { return this.words.employment; }
 
-  readonly bands = RATE_BANDS;
+  /** The table of art. 241 the year is worked out with (the 2027 reform's, or today's). */
+  readonly bandsOf = computed(() => rateBandsOf(this.inputs()));
+  /** Whether the year can carry the 2027 reform, and whether it does. */
+  readonly reformYear = computed(() => this.inputs().year >= REFORM_FROM_YEAR);
+  readonly reformOn = computed(() => underReform(this.inputs()));
   readonly employmentKinds: EmploymentKind[] = ['ordinary', 'integral', 'independent'];
 
   readonly year = signal(new Date().getFullYear());
@@ -151,7 +156,7 @@ export class TaxPage {
   readonly activeBand = computed(() => {
     const uvt = this.result().taxableUvt;
     let at = 0;
-    this.bands.forEach((band, index) => { if (uvt > band.fromUvt) at = index; });
+    this.bandsOf().forEach((band, index) => { if (uvt > band.fromUvt) at = index; });
     return at;
   });
 
@@ -494,7 +499,9 @@ export class TaxPage {
     if (stored !== undefined) return stored;
 
     const rules = EMPLOYMENT_DEFAULTS[inputs.employment];
-    if (key === 'healthScaled') return rules.healthScaled;
+    // Under the 2027 reform health goes by steps of the IBC: the usual
+    // month's step is the one shown.
+    if (key === 'healthScaled') return monthOfPay(inputs, inputs.monthlySalaryMinor).healthRateScaled;
     if (key === 'pensionScaled') return rules.pensionScaled;
     if (key === 'baseShareScaled') return rules.baseShareScaled;
     return 0;
@@ -669,6 +676,12 @@ export class TaxPage {
   ratePlaceholder(key: RatePart, index: number): string {
     const month = this.payMonths()[index];
     return month ? this.format(this.rateOf(month, key), 'percent') : '';
+  }
+
+  /** Turns the 2027 reform on or off; a cap still at one law's figure moves to the other's. */
+  toggleReform(): void {
+    this.inputs.update(inputs => withReform(inputs, !underReform(inputs)));
+    this.schedule();
   }
 
   /** Typing a rate makes it that month's own; emptying the box gives back the law's. */

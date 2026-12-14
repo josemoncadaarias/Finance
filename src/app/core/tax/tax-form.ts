@@ -152,6 +152,12 @@ export const TAX_TEXT = {
   nextYear: 'Año siguiente',
   yearLabel: 'Año gravable {year}',
 
+  reformTitle: 'Reforma de 2027 (aún en trámite)',
+  reformOn: 'Este año se calcula con los cambios que vienen: nueva tabla de tarifas, menos topes, salud y Fondo de Solidaridad Pensional por escalas. Algunos todavía no son ley.',
+  reformOff: 'Este año se calcula con las normas vigentes hoy, sin la reforma.',
+  reformSwitch: 'Calcular con la reforma',
+  reformDetail: 'Qué cambia con la reforma de 2027:\n• Tabla de tarifas (art. 241 E.T.): el impuesto empieza en 720 UVT con 9 %, y la tarifa más alta (39 %) aplica desde 8.670 UVT.\n• Renta exenta del 25 %: tope de 630 UVT al año, antes 790.\n• Límite global de rentas exentas y deducciones: 1.180 UVT al año, antes 1.340.\n• Deducción de 72 UVT por dependiente: se elimina. La del 10 % (art. 387) sigue.\n• Salud de un empleado: del 4 % al 9 % según el IBC en salarios mínimos. Independiente: del 12,5 % al 15,5 %.\n• Fondo de Solidaridad Pensional: desde abril de 2027, del 1,5 % al 3 % (Ley 2381 de 2024).\n\nDe dónde sale: Ley de Rescate Económico (proyecto de ley 477 de 2026 Cámara), aprobada en primer debate el 4 de diciembre de 2026 y pendiente de las plenarias; y la reforma pensional, Ley 2381 de 2024, que según la Sentencia C-264 de 2026 rige desde el 1 de abril de 2027. Si algo cambia en el Congreso, la app se actualiza. Apaga el interruptor para ver el año con las normas de hoy.',
+
   uvtMissing: 'Falta la UVT de {year}. Sin ella ningún tope se puede calcular: escríbela en Parámetros del año.',
 
   referencesIntro: 'De dónde salen los parámetros de este año. Si alguno aún no es oficial, se usa la mejor referencia disponible en vez de dejarlo en cero.',
