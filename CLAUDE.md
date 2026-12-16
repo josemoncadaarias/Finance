@@ -350,7 +350,8 @@ next run's) and keep this table up to date:
 | 1.0.1230 | `cfd4e87` (2026-12-14) | #390 (the tax simulator's 2027 reform, `law.ts`) |
 | 1.0.1231 | `46e41c7` (2026-12-14) | #391 (the prima, the cesantías and their interest of an ordinary salary in the tax simulator) |
 | 1.0.1232 | `a7f0dc1` (2026-12-14) | #392 (the tax simulator's section 5 in the DIAN's order: the 25 % after the deductions, each deduction to its own limit, dependents) |
-| next (1.0.1233) | - | the tax simulator: withholding month by month, cesantías of the year before, the reform as a switch with dependents inside the cap |
+| 1.0.1233 | `70b782a` (2026-12-14) | #393 (the tax simulator: withholding month by month, cesantías of the year before, the reform as a switch with dependents inside the cap) |
+| next (1.0.1234) | - | the tax simulator: the prima withheld apart, no withholding on cesantías or their interest, each month's figure and what was received shown |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -975,7 +976,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1416 on 2026-12-14, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1417 on 2026-12-16, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -2896,30 +2897,50 @@ Pro's App Store products in RevenueCat.
    sheet the cesantías box follows last year's salary and the interest 12 %
    of it while untyped.
    **Payroll withholding is worked out month by month** (Jose, 2026-12-14,
-   procedimiento 1, art. 383 E.T.; `withholdingOf` in `cedula-general.ts`):
-   each month's income is its pay, half the prima in June and December
-   (June rounded, December the rest) and the cesantías' interest in January
-   (the cesantías carry none); less that month's own contributions; less the
-   10 % for a dependent (to 32 UVT), prepaid health (to 16 UVT), housing (to
-   100 UVT), payroll voluntary contributions (to 30 % and 3,800/12 UVT); the
-   25 % on what is left to 790/12 UVT; all of it to 40 % of the month's net
-   and 1,340/12 UVT - the SAME caps with or without the reform
-   (`WITHHOLDING_CAPS`, Jose's rule); the base through the art. 383 table
-   (`WITHHOLDING_BANDS`), to the peso. `monthlyWithholdingMinor` entries are
-   now `number | null`: null is the app's figure, a number the payslip's;
-   the screen shows the app's figure dashed with "Calculada por la app", a
-   typed one "Escrita por ti" with its X. A saved list of twelve zeros
-   becomes twelve nulls on opening (never typed); any other list stays.
-   The sheet works each month out beside it (income, less contributions,
-   exempt and deductions capped, base in UVT) as grey formulas open to a
-   payslip's figure. Independents get the same procedure (assumed).
+   corrected 2026-12-16 from the decree itself; `withholdingOf` in
+   `cedula-general.ts`). Procedimiento 1 (art. 385 E.T., art. 1.2.4.1.3 DUR
+   1625, read on normograma.dian.gov.co): the month's table is applied to the
+   month's PAY alone - less that month's own contributions; less the 10 %
+   for a dependent (to 32 UVT), prepaid health (to 16 UVT), housing (to 100
+   UVT), payroll voluntary contributions (to 30 % and 3,800/12 UVT); the 25 %
+   on what is left to 790/12 UVT; all of it to 40 % of the month's net and
+   1,340/12 UVT - the SAME caps with or without the reform
+   (`WITHHOLDING_CAPS`); the base through the art. 383 table
+   (`WITHHOLDING_BANDS`), to the peso. **The legal prima is withheld APART**
+   in June and December (half each, June rounded): "el valor a retener es el
+   que figure frente al intervalo al cual corresponda la respectiva prima"
+   (art. 385, last paragraph; DIAN Oficio 68294 de 2013: with its 25 %
+   exempt), its 25 % within what the pay left of the month's 790/12 UVT and
+   1,340/12 UVT (one limit per month, shared, pay first - an assumption
+   consistent with the annual 790 UVT; `primaExemptMinor`), then the same
+   table on the prima alone (`primaWorkedMinor`). **The cesantías and their
+   interest carry NO withholding** ("en ningún caso", art. 1.2.4.1.11 DUR,
+   Ley 100 art. 135 par. 3): they are shown in January (interest) and
+   February (cesantías to the fund) as money received only. Jose's spec of
+   2026-12-14 had added the prima to the month and the interest to January;
+   he asked on 2026-12-16 to apply the law, so cases A-D withhold less than
+   his hand figures. `monthlyWithholdingMinor` entries are `number | null`:
+   null is the app's figure, a number the payslip's. **The screen shows every
+   month's figure IN its box** (the app's, dashed, "Calculada por la app";
+   typed over, "Escrita por ti" with its X) and under it what was received
+   and what each part withholds: "Salario X · retención Y", "Prima X ·
+   retención aparte Y", "Intereses de cesantías X · sin retención",
+   "Cesantías al fondo X · sin retención". A saved list of twelve zeros
+   becomes twelve nulls on opening; any other list stays. The sheet works
+   each month out beside it: F pay, G less contributions, H exempt and
+   deductions capped, I base in UVT, J the pay's 25 %, K the prima, L the
+   prima's base in UVT, M the cesantías and interest (no withholding); the
+   month's value = table(I) + table(L), grey, open to a payslip's figure.
+   Independents get the same procedure (assumed).
    **Jose's six cases (2 dependents, prepaid 497.022,40 a month, UVT 55.673,
    minimum wage 1.869.441)** are `tax-withholding.test.mjs`: A-F tax within a
-   peso (the app keeps cents), withholding exact (B month by month 1.274.298 /
-   1.241.799 / 3.960.868), each also through the sheet with its switch flipped.
-   Tax tour step `since: 9`. Checked in a browser at 393 px (case B: tax
-   24.993.180,50, withholding 20.437.223, a month typed, the previous-year
-   sheet). Not on the phone. Exempt by art. 206 num. 4, by the average monthly salary of the last
+   peso (the app keeps cents); withholding by the law: A and D 19.263.551,
+   B and C 16.815.691 (B: 1.274.298 January-March, 1.241.799 after, plus
+   the prima's 908.303 apart in June and December, each worked by hand in the
+   test), E 29.990.850 and F 28.384.782 (his, exact); each also through the
+   sheet with its switch flipped. Tax tour step `since: 10`. Checked in a
+   browser at 393 px (case C: each month's lines, June 2.150.102, a month
+   typed). Not on the phone. Exempt by art. 206 num. 4, by the average monthly salary of the last
    six months in UVT: 100 % up to 350 (inclusive), 90 % to 410, 80 % to 470,
    60 % to 530, 40 % to 590, 20 % to 650, 0 above, on the whole amount
    (`SEVERANCE_EXEMPT_STEPS`, `severanceExemptShare`); a renta exenta inside
