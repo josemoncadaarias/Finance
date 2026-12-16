@@ -260,25 +260,40 @@ export function benefitsOf(input: TaxInputs, months: readonly MonthOfPay[] = mon
   };
 }
 
-/** One month of payroll withholding, procedimiento 1 (art. 383 E.T.), as the app works it out. */
+/**
+ * One month of payroll withholding, procedimiento 1 (art. 385 E.T., art.
+ * 1.2.4.1.3 DUR 1625 de 2016), as the app works it out.
+ */
 export interface MonthWithholding {
-  /** The month's labour payments: pay, half the prima in June and December, the cesantías' interest in January. */
+  /** The month's pay: the salary of that month, the only figure the month's table is applied to. */
   incomeMinor: number;
+  /** Half the legal prima, in June and December: withheld apart from the pay. */
   primaMinor: number;
+  /** The cesantías' interest, paid in January: no withholding (art. 1.2.4.1.11 DUR). */
   interestMinor: number;
+  /** The cesantías consigned to the fund in February: no withholding either. */
+  severanceMinor: number;
   contributionsMinor: number;
-  /** Income less the contributions (ingresos no constitutivos de renta). */
+  /** Pay less the contributions (ingresos no constitutivos de renta). */
   netMinor: number;
   dependentMinor: number;
   healthPolicyMinor: number;
   housingMinor: number;
   voluntaryMinor: number;
   labourExemptMinor: number;
-  /** Deductions and exempt income, after the 40% and 1,340/12 UVT cap. */
+  /** Deductions and exempt income of the pay, after the 40% and 1,340/12 UVT cap. */
   cappedMinor: number;
   baseMinor: number;
   baseUvt: number;
-  /** What the app works out for the month, to the peso. */
+  /** The pay's withholding, by the table of art. 383. */
+  salaryWorkedMinor: number;
+  /** The prima's 25% exempt, within what the pay left of the month's 790/12 UVT. */
+  primaExemptMinor: number;
+  primaBaseMinor: number;
+  primaBaseUvt: number;
+  /** The prima's own withholding, by the same table applied to the prima alone. */
+  primaWorkedMinor: number;
+  /** What the app works out for the month (pay and prima), to the peso. */
   workedMinor: number;
   /** What counts: the figure typed for the month, else the app's. */
   withheldMinor: number;
@@ -286,27 +301,39 @@ export interface MonthWithholding {
 }
 
 /** The half of the prima paid in June (5) and December (11): June's rounded, December the rest. */
-function primaOfMonth(primaMinor: number, month: number): number {
+export function primaOfMonth(primaMinor: number, month: number): number {
   const june = Math.round(primaMinor / 2);
   return month === 5 ? june : month === 11 ? primaMinor - june : 0;
 }
 
+/** What the table of art. 383 withholds on a base in pesos, to the peso. */
+function tableOf(baseMinor: number, uvt: number): number {
+  if (baseMinor <= 0 || uvt === 0) return 0;
+  return Math.round(taxInUvt(baseMinor / uvt, WITHHOLDING_BANDS) * uvt / 100) * 100;
+}
+
 /**
- * The payroll withholding of each month, worked out month by month by
- * procedimiento 1 (arts. 383, 387 and 388 E.T.), as Jose set it out
- * (2026-12-14):
- * - the month's income is its pay, half the prima in June and in December,
- *   and in January the cesantías' interest paid that year; the cesantías
- *   themselves carry no withholding;
- * - less that month's own contributions (health by the scenario, the
+ * The payroll withholding of each month, by procedimiento 1 (arts. 383,
+ * 385, 387 and 388 E.T.; arts. 1.2.4.1.3, 1.2.4.1.6 and 1.2.4.1.11 DUR 1625
+ * de 2016), read from the decree on 2026-12-16:
+ * - the month's table is applied to the month's PAY alone. The legal prima,
+ *   the cesantías and their interest are left out of it (art. 385);
+ * - the pay less that month's own contributions (health by the scenario, the
  *   solidarity fund by the month's law);
- * - deductions of the month: 10% for a dependent to 32 UVT, prepaid health
- *   to 16 UVT, housing interest to 100 UVT, a twelfth of each year's figure;
- *   the voluntary contributions made through payroll, exempt to 30% of the
- *   month's income and 3,800/12 UVT;
- * - the 25% on what is left, to 790/12 UVT;
- * - all of it to 40% of the month's net and 1,340/12 UVT;
- * - the base in UVT through the table of art. 383, to the peso.
+ * - deductions of the month: 10% of the pay for a dependent to 32 UVT,
+ *   prepaid health to 16 UVT, housing interest to 100 UVT, a twelfth of each
+ *   year's figure; voluntary contributions through payroll, to 30% of the
+ *   month's pay and 3,800/12 UVT;
+ * - the 25% on what is left, to 790/12 UVT; all of it to 40% of the month's
+ *   net and 1,340/12 UVT; the base through the table, to the peso;
+ * - the prima, in June and in December, is withheld APART: "el valor a
+ *   retener es el que figure frente al intervalo al cual corresponda la
+ *   respectiva prima" (art. 385, last paragraph), its 25% exempt (DIAN Oficio
+ *   68294 de 2013) within what the pay left of the month's 790/12 UVT and
+ *   1,340/12 UVT (the limits are one per month, shared);
+ * - the cesantías and their interest carry no withholding at all ("en ningún
+ *   caso ... estarán sujetos a retención en la fuente", art. 1.2.4.1.11 DUR):
+ *   they are shown in their month only as money received.
  * The same caps with or without the reform (`WITHHOLDING_CAPS`).
  */
 export function withholdingOf(
@@ -319,7 +346,8 @@ export function withholdingOf(
   return months.map((month, at) => {
     const primaMinor = primaOfMonth(benefits.primaMinor, at);
     const interestMinor = at === 0 ? benefits.severanceInterestMinor : 0;
-    const incomeMinor = month.payMinor + primaMinor + interestMinor;
+    const severanceMinor = at === 1 ? benefits.severanceMinor : 0;
+    const incomeMinor = month.payMinor;
     const contributionsMinor = month.contributionsMinor;
     const netMinor = incomeMinor - contributionsMinor;
     const dependentMinor = input.dependents > 0
@@ -344,14 +372,26 @@ export function withholdingOf(
     );
     const baseMinor = Math.max(netMinor - cappedMinor, 0);
     const baseUvt = uvt === 0 ? 0 : baseMinor / uvt;
-    const workedMinor = incomeMinor <= 0 || uvt === 0 ? 0
-      : Math.round(taxInUvt(baseUvt, WITHHOLDING_BANDS) * uvt / 100) * 100;
+    const salaryWorkedMinor = incomeMinor <= 0 ? 0 : tableOf(baseMinor, uvt);
+
+    const primaExemptMinor = primaMinor <= 0 ? 0 : Math.max(Math.min(
+      applyRate(primaMinor, input.labourExemptScaled),
+      applyRate(primaMinor, input.globalCapScaled),
+      monthlyCap(WITHHOLDING_CAPS.labourExemptCapUvt) - labourExemptMinor,
+      monthlyCap(WITHHOLDING_CAPS.globalCapUvt) - cappedMinor,
+    ), 0);
+    const primaBaseMinor = Math.max(primaMinor - primaExemptMinor, 0);
+    const primaBaseUvt = uvt === 0 ? 0 : primaBaseMinor / uvt;
+    const primaWorkedMinor = tableOf(primaBaseMinor, uvt);
+
+    const workedMinor = salaryWorkedMinor + primaWorkedMinor;
     const typedMinor = input.monthlyWithholdingMinor[at];
     const typed = typedMinor !== null && typedMinor !== undefined;
     return {
-      incomeMinor, primaMinor, interestMinor, contributionsMinor, netMinor, dependentMinor,
+      incomeMinor, primaMinor, interestMinor, severanceMinor, contributionsMinor, netMinor, dependentMinor,
       healthPolicyMinor, housingMinor, voluntaryMinor, labourExemptMinor, cappedMinor, baseMinor,
-      baseUvt, workedMinor, withheldMinor: typed ? typedMinor : workedMinor, typed,
+      baseUvt, salaryWorkedMinor, primaExemptMinor, primaBaseMinor, primaBaseUvt, primaWorkedMinor,
+      workedMinor, withheldMinor: typed ? typedMinor : workedMinor, typed,
     };
   });
 }

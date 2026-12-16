@@ -439,14 +439,28 @@
                     @case ('monthlyWithholding') {
                       <div class="months">
                         @for (name of months; track name; let i = $index) {
+                          @let month = withholding()[i];
                           <label class="month" [class.auto]="!monthTyped(i)">
-                            <span>{{ name }}</span>
-                            <input type="text" inputmode="decimal"
-                                   [value]="monthText(i)"
-                                   [placeholder]="monthWorked(i)"
-                                   (focus)="takeOver($event.target)"
-                                   (input)="onMonth(i, typed($event.target, 'money'))"
-                                   (blur)="endDraft('month' + i)">
+                            <div class="month-top">
+                              <span>{{ name }}</span>
+                              <input type="text" inputmode="decimal"
+                                     [value]="monthText(i)"
+                                     (focus)="takeOver($event.target)"
+                                     (input)="onMonth(i, typed($event.target, 'money'))"
+                                     (blur)="endDraft('month' + i)">
+                            </div>
+                            <div class="month-parts">
+                              <small>{{ fill(text.withholdingSalary, { amount: money(month.incomeMinor), withheld: money(month.salaryWorkedMinor) }) }}</small>
+                              @if (month.primaMinor > 0) {
+                                <small>{{ fill(text.withholdingPrima, { amount: money(month.primaMinor) }) }} · {{ fill(text.withholdingApart, { amount: money(month.primaWorkedMinor) }) }}</small>
+                              }
+                              @if (month.interestMinor > 0) {
+                                <small>{{ fill(text.withholdingInterest, { amount: money(month.interestMinor) }) }} · {{ text.withholdingNone }}</small>
+                              }
+                              @if (month.severanceMinor > 0) {
+                                <small>{{ fill(text.withholdingSeverance, { amount: money(month.severanceMinor) }) }} · {{ text.withholdingNone }}</small>
+                              }
+                            </div>
                             @if (monthTyped(i)) {
                               <button type="button" class="month-reset" (click)="resetMonth(i)"
                                       [attr.aria-label]="fill(text.withholdingReset, { month: name })">

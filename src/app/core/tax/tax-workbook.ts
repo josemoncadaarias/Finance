@@ -102,6 +102,11 @@ const HEALTH_COL = 5;
 const PENSION_COL = 6;
 const SOLIDARITY_COL = 7;
 const CONTRIB_COL = 8;
+/** Beside each month's withholding: the pay's 25% exempt, the prima, its base, the cesantías. */
+const EXEMPT_COL = 9;
+const PRIMA_COL = 10;
+const PRIMA_BASE_COL = 11;
+const SEVERANCE_COL = 12;
 
 // ---------------------------------------------------------------------------
 // Figures as the sheet holds them
@@ -779,10 +784,13 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
 
             case 'monthlyWithholding': {
               // Procedimiento 1 month by month, as `withholdingOf`: beside
-              // each month its income, its income less contributions, what
-              // the deductions and exempt income take (capped) and the base
-              // in UVT. A month typed in the app is its figure; the rest
-              // hold the formula, grey, open to a payslip's figure.
+              // each month its pay, the pay less contributions, what the
+              // deductions and exempt income take (capped), the base in UVT
+              // and the pay's 25% exempt; then the prima, withheld apart with
+              // what is left of the month's caps, and the cesantías and their
+              // interest, which carry no withholding. A month typed in the
+              // app is its figure; the rest hold the formula, grey, open to a
+              // payslip's figure.
               const worked = withholdingOf(inputs);
               const head = next();
               put(head, LABEL, 'labelBold', { text: text.sheetWithholdingHead });
@@ -791,6 +799,10 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
               put(head, PENSION_COL, 'labelBold', { text: text.sheetWithholdingNet });
               put(head, SOLIDARITY_COL, 'labelBold', { text: text.sheetWithholdingCapped });
               put(head, CONTRIB_COL, 'labelBold', { text: text.sheetWithholdingBase });
+              put(head, EXEMPT_COL, 'labelBold', { text: text.sheetWithholdingExempt });
+              put(head, PRIMA_COL, 'labelBold', { text: text.sheetWithholdingPrima });
+              put(head, PRIMA_BASE_COL, 'labelBold', { text: text.sheetWithholdingPrimaBase });
+              put(head, SEVERANCE_COL, 'labelBold', { text: text.sheetWithholdingSeverance });
               words.months.forEach((name, at) => {
                 const month = worked[at];
                 const line = next();
@@ -800,42 +812,59 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
                 const net = cellRef(line, PENSION_COL);
                 const capped = cellRef(line, SOLIDARITY_COL);
                 const base = cellRef(line, CONTRIB_COL);
+                const exemptRef = cellRef(line, EXEMPT_COL);
+                const primaRef = cellRef(line, PRIMA_COL);
+                const primaBase = cellRef(line, PRIMA_BASE_COL);
                 const uvt = () => i('uvtMinor');
+                const monthly = (uvts: number | string) => cents(`${uvts}*${uvt()}/12`);
                 const helper = (col: number, style: string, build: () => string, cached: number) =>
                   formulas.push({ cell: put(line, col, style), build, cached });
 
-                helper(HEALTH_COL, 'computedMoney', () => {
-                  const prima = ordinary(inputs) && at === 5 ? `+${cents(`${i('servicePrimaMinor')}/2`)}`
-                    : ordinary(inputs) && at === 11 ? `+${i('servicePrimaMinor')}-${cents(`${i('servicePrimaMinor')}/2`)}` : '';
-                  const interest = severance(inputs) && at === 0 ? `+${i('severanceInterestMinor')}` : '';
-                  return `${ranges.pay[at]}${prima}${interest}`;
-                }, sheetValue(month.incomeMinor, 'money'));
+                helper(HEALTH_COL, 'computedMoney', () => ranges.pay[at], sheetValue(month.incomeMinor, 'money'));
                 helper(PENSION_COL, 'computedMoney', () => `${income}-${contribMonthCells[at]}`,
                   sheetValue(month.netMinor, 'money'));
-                helper(SOLIDARITY_COL, 'computedMoney', () => {
-                  const positive = `MAX(${income},0)`;
-                  const dependent = `IF(${i('dependents')}>0,MIN(${cents(`${positive}*${rate(DEPENDENT_DEDUCTION_SHARE_SCALED)}`)},`
-                    + `${i('dependentMonthlyCapUvt')}*${uvt()}),0)`;
-                  const policy = `MIN(${cents(`${i('healthPolicyMinor')}/12`)},${i('healthPolicyCapUvt')}*${uvt()})`;
-                  const housing = `MIN(${cents(`${i('housingInterestMinor')}/12`)},${WITHHOLDING_CAPS.housingMonthlyUvt}*${uvt()})`;
-                  const voluntary = `MIN(${cents(`${i('voluntaryPayrollMinor')}/12`)},`
-                    + `${cents(`${positive}*${i('voluntaryIncomeShareScaled')}`)},${cents(`${i('voluntaryCapUvt')}*${uvt()}/12`)})`;
-                  const deductions = `(${dependent}+${policy}+${housing})`;
-                  const exempt = `MIN(${cents(`MAX(${net}-${deductions}-${voluntary},0)*${i('labourExemptScaled')}`)},`
-                    + `${cents(`${WITHHOLDING_CAPS.labourExemptCapUvt}*${uvt()}/12`)})`;
-                  return `MIN(${deductions}+${voluntary}+${exempt},${cents(`MAX(${net},0)*${i('globalCapScaled')}`)},`
-                    + `${cents(`${WITHHOLDING_CAPS.globalCapUvt}*${uvt()}/12`)})`;
-                }, sheetValue(month.cappedMinor, 'money'));
+                const positive = `MAX(${income},0)`;
+                const dependent = `IF(${i('dependents')}>0,MIN(${cents(`${positive}*${rate(DEPENDENT_DEDUCTION_SHARE_SCALED)}`)},`
+                  + `${i('dependentMonthlyCapUvt')}*${uvt()}),0)`;
+                const policy = `MIN(${cents(`${i('healthPolicyMinor')}/12`)},${i('healthPolicyCapUvt')}*${uvt()})`;
+                const housing = `MIN(${cents(`${i('housingInterestMinor')}/12`)},${WITHHOLDING_CAPS.housingMonthlyUvt}*${uvt()})`;
+                const voluntary = `MIN(${cents(`${i('voluntaryPayrollMinor')}/12`)},`
+                  + `${cents(`${positive}*${i('voluntaryIncomeShareScaled')}`)},${monthly(i('voluntaryCapUvt'))})`;
+                const deductions = `(${dependent}+${policy}+${housing})`;
+                helper(EXEMPT_COL, 'computedMoney', () =>
+                  `MIN(${cents(`MAX(${net}-${deductions}-${voluntary},0)*${i('labourExemptScaled')}`)},`
+                  + `${monthly(WITHHOLDING_CAPS.labourExemptCapUvt)})`,
+                  sheetValue(month.labourExemptMinor, 'money'));
+                helper(SOLIDARITY_COL, 'computedMoney', () =>
+                  `MIN(${deductions}+${voluntary}+${exemptRef},${cents(`MAX(${net},0)*${i('globalCapScaled')}`)},`
+                  + `${monthly(WITHHOLDING_CAPS.globalCapUvt)})`,
+                  sheetValue(month.cappedMinor, 'money'));
                 helper(CONTRIB_COL, 'computedUvt', () => `IF(${uvt()}=0,0,MAX(${net}-${capped},0)/${uvt()})`,
                   month.baseUvt);
+
+                // The legal prima, half in June and half in December, withheld apart.
+                const halfPrima = () => cents(`${i('servicePrimaMinor')}/2`);
+                helper(PRIMA_COL, 'computedMoney', () => !ordinary(inputs) ? '0'
+                  : at === 5 ? halfPrima() : at === 11 ? `${i('servicePrimaMinor')}-${halfPrima()}` : '0',
+                sheetValue(month.primaMinor, 'money'));
+                helper(PRIMA_BASE_COL, 'computedUvt', () => {
+                  const exempt = `MAX(MIN(${cents(`${primaRef}*${i('labourExemptScaled')}`)},`
+                    + `${cents(`${primaRef}*${i('globalCapScaled')}`)},`
+                    + `${monthly(WITHHOLDING_CAPS.labourExemptCapUvt)}-${exemptRef},`
+                    + `${monthly(WITHHOLDING_CAPS.globalCapUvt)}-${capped}),0)`;
+                  return `IF(${uvt()}=0,0,IF(${primaRef}<=0,0,MAX(${primaRef}-${exempt},0)/${uvt()}))`;
+                }, month.primaBaseUvt);
+                helper(SEVERANCE_COL, 'computedMoney', () => !severance(inputs) ? '0'
+                  : at === 0 ? i('severanceInterestMinor') : at === 1 ? i('severanceMinor') : '0',
+                sheetValue(month.interestMinor + month.severanceMinor, 'money'));
 
                 if (month.typed) {
                   put(line, VALUE, 'inputMoney', { number: sheetValue(month.withheldMinor, 'money') });
                 } else {
+                  const table = (uvtsRef: string) => `ROUND((${bandsFormula(uvtsRef, WITHHOLDING_BANDS)})*${uvt()},0)`;
                   formulas.push({
                     cell: put(line, VALUE, 'inputMoneyFollows'),
-                    build: () => `IF(${income}<=0,0,IF(${uvt()}=0,0,`
-                      + `ROUND((${bandsFormula(base, WITHHOLDING_BANDS)})*${uvt()},0)))`,
+                    build: () => `IF(${uvt()}=0,0,IF(${income}<=0,0,${table(base)})+IF(${primaRef}<=0,0,${table(primaBase)}))`,
                     cached: sheetValue(month.workedMinor, 'money'),
                   });
                   followingCells.push(ref);
@@ -904,8 +933,9 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
     spec: {
       name: fill(text.sheetName, { year: inputs.year }),
       // C carries the casilla, and beside each month its IBC; F to I, each
-      // month's health, pension, solidarity and their sum.
-      columnWidths: [62, 20, 18, 2, 100, 16, 16, 20, 22],
+      // month's health, pension, solidarity and their sum; J to M, the
+      // withholding's exempt part, the prima, its base and the cesantías.
+      columnWidths: [62, 20, 18, 2, 100, 16, 16, 20, 22, 18, 16, 18, 22],
       cells,
       merges,
       rowHeights,

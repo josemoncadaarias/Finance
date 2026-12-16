@@ -712,13 +712,30 @@ ion-content { --background: var(--app-bg); }
   transform: translateY(-50%);
 }
 
-// A month's withholding left to the app: its figure as the placeholder, in
-// grey, under "Calculada por la app"; a typed one says so, with its X back.
+// Each month's withholding, one per row: the month and its figure (the app's,
+// dashed, or the one typed), what was received that month and what each part
+// withholds, and whether the figure is the app's or typed (with its X back).
+.months:has(.month-top) {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
 .months .month {
+  .month-top {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    span { flex: 0 0 auto; font-size: 13px; color: var(--app-tx); font-weight: 600; }
+    input { flex: 1 1 auto; text-align: right; }
+  }
+  .month-parts {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    small { font-size: 11px; color: var(--app-mu); line-height: 1.35; font-variant-numeric: tabular-nums; }
+  }
   &.auto {
     border-style: dashed;
     background: transparent;
-    input::placeholder { color: var(--app-tx); opacity: 0.6; }
   }
   .month-auto, .month-reset small { font-size: 10px; color: var(--app-mu); line-height: 1.3; }
   .month-reset {

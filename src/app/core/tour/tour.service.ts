@@ -309,7 +309,7 @@ const TOUR_LIST = {
       { title: 'tour.tax.7.title', text: 'tour.tax.7.text', since: 6 },
       { title: 'tour.tax.8.title', text: 'tour.tax.8.text', since: 7 },
       { title: 'tour.tax.9.title', text: 'tour.tax.9.text', since: 8 },
-      { title: 'tour.tax.10.title', text: 'tour.tax.10.text', since: 9 },
+      { title: 'tour.tax.10.title', text: 'tour.tax.10.text', since: 10 },
     ],
   },
   review: {

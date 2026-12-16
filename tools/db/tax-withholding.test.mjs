@@ -1,6 +1,7 @@
 // The tax simulator's rules of 2026-12-14 (Jose): cesantías of the year
 // before, the 2027 reform as a switch with the dependents inside the cap, and
-// payroll withholding worked out month by month (procedimiento 1).
+// payroll withholding worked out month by month (procedimiento 1), the
+// prima withheld apart and the cesantías with none (2026-12-16).
 //
 //   node --import ./tools/db/register-ts.mjs --test tools/db/tax-withholding.test.mjs
 //
@@ -31,12 +32,22 @@ const ordinary = { employment: 'ordinary', monthlySalaryMinor: pesos(19_345_000)
 const withSeverance = { ...ordinary, severanceMinor: pesos(19_345_000), severanceInterestMinor: pesos(2_321_400) };
 const integral = { employment: 'integral', monthlySalaryMinor: pesos(22_761_765) };
 
-/** Jose's figures: tax, withholding, and the balance (+ to pay, - in favour). */
+/**
+ * Jose's figures: tax, withholding, and the balance (+ to pay, - in favour).
+ * His tax stands. His withholding added the prima to June's and December's
+ * pay and the cesantías' interest to January's; the decree says otherwise
+ * (2026-12-16, read on normograma.dian.gov.co): procedimiento 1 withholds
+ * the legal prima APART from the pay (art. 385 E.T., art. 1.2.4.1.3 DUR 1625;
+ * DIAN Oficio 68294 de 2013), and the cesantías and their interest carry no
+ * withholding at all (art. 1.2.4.1.11 DUR 1625). So cases A to D withhold
+ * less than his hand-worked figures; E and F, with no prima or cesantías,
+ * are his to the peso. Each month is worked out by hand in the tests below.
+ */
 const CASES = {
-  'A) ordinary, no reform, no cesantías': [year2027(false, { ...ordinary, severanceMinor: 0 }), 21_918_038, 22_962_463, -1_044_425],
-  'B) ordinary, reform, no cesantías': [year2027(true, { ...ordinary, severanceMinor: 0 }), 24_993_181, 20_437_223, 4_555_958],
-  'C) ordinary with cesantías and interest, reform': [year2027(true, withSeverance), 31_059_772, 21_079_588, 9_980_184],
-  'D) ordinary with cesantías and interest, no reform': [year2027(false, withSeverance), 27_066_944, 23_612_455, 3_454_489],
+  'A) ordinary, no reform, no cesantías': [year2027(false, { ...ordinary, severanceMinor: 0 }), 21_918_038, 19_263_551, 2_654_487],
+  'B) ordinary, reform, no cesantías': [year2027(true, { ...ordinary, severanceMinor: 0 }), 24_993_181, 16_815_691, 8_177_490],
+  'C) ordinary with cesantías and interest, reform': [year2027(true, withSeverance), 31_059_772, 16_815_691, 14_244_082],
+  'D) ordinary with cesantías and interest, no reform': [year2027(false, withSeverance), 27_066_944, 19_263_551, 7_803_393],
   'E) integral, no reform': [year2027(false, integral), 29_082_267, 29_990_850, -908_583],
   'F) integral, reform': [year2027(true, integral), 33_151_308, 28_384_782, 4_766_526],
 };
@@ -71,30 +82,48 @@ for (const [story, [inputs, tax, withheld, balance]] of Object.entries(CASES)) {
   });
 }
 
-test('case B month by month: January to March, April on, June and December with the prima', () => {
+test('case B month by month: the pay through the table, the prima apart in June and December', () => {
   const [inputs] = CASES['B) ordinary, reform, no cesantías'];
-  const months = withholdingOf(inputs).map(month => month.withheldMinor / 100);
-  assert.deepEqual(months, [
-    1_274_298, 1_274_298, 1_274_298, 1_241_799, 1_241_799, 3_960_868,
-    1_241_799, 1_241_799, 1_241_799, 1_241_799, 1_241_799, 3_960_868,
-  ]);
-  const [june] = withholdingOf(inputs).slice(5);
+  const months = withholdingOf(inputs);
+  assert.deepEqual(months.map(month => month.salaryWorkedMinor / 100), [
+    1_274_298, 1_274_298, 1_274_298, 1_241_799, 1_241_799, 1_241_799,
+    1_241_799, 1_241_799, 1_241_799, 1_241_799, 1_241_799, 1_241_799,
+  ], 'June and December withhold on their pay as any month');
+  const june = months[5];
   assert.equal(june.primaMinor, pesos(19_345_000 / 2), 'half the prima in June');
+  assert.equal(june.incomeMinor, pesos(19_345_000), 'the prima is not added to the pay');
+  // The pay's 25% took 3.599.207,90 of the month's 790/12 UVT (3.665.139,17):
+  // the prima's 25% gets what is left, 65.931,27.
+  assert.equal(june.primaExemptMinor, pesos(3_665_139.17) - pesos(3_599_207.90));
+  // 9.606.568,73 / 55.673 = 172,553 UVT; (172,553 - 150) x 28% + 10 = 16,3149 UVT.
+  assert.equal(june.primaWorkedMinor, pesos(908_303));
+  assert.equal(june.withheldMinor, pesos(1_241_799 + 908_303));
+  assert.equal(months[6].primaMinor, 0);
 });
 
-test('the cesantías\' interest is paid in January and withheld on; the cesantías carry none', () => {
+test('case A: the pay used the whole month\'s 25%, so the prima has none left', () => {
+  const [inputs] = CASES['A) ordinary, no reform, no cesantías'];
+  const june = withholdingOf(inputs)[5];
+  assert.equal(june.labourExemptMinor, pesos(3_665_139.17));
+  assert.equal(june.primaExemptMinor, 0);
+  // 9.672.500 / 55.673 = 173,738 UVT; (173,738 - 150) x 28% + 10 = 16,6466 UVT.
+  assert.equal(june.primaWorkedMinor, pesos(926_764));
+});
+
+test('the cesantías and their interest are received, and carry no withholding', () => {
   const [inputs] = CASES['C) ordinary with cesantías and interest, reform'];
   const months = withholdingOf(inputs);
-  assert.equal(months[0].interestMinor, pesos(2_321_400));
-  assert.equal(months[1].interestMinor, 0);
-  assert.equal(months[0].withheldMinor - pesos(1_274_298), pesos(642_365), 'January carries the interest');
-  assert.ok(months.every(month => month.incomeMinor < pesos(30_000_000)), 'no month holds the cesantías');
+  assert.equal(months[0].interestMinor, pesos(2_321_400), 'the interest in January');
+  assert.equal(months[1].severanceMinor, pesos(19_345_000), 'the cesantías in February');
+  const [noSeverance] = CASES['B) ordinary, reform, no cesantías'];
+  assert.deepEqual(months.map(month => month.withheldMinor),
+    withholdingOf(noSeverance).map(month => month.withheldMinor), 'the same withholding as without them');
 });
 
 test('a month typed from the payslip counts as typed; the rest are worked out', () => {
   const [inputs] = CASES['B) ordinary, reform, no cesantías'];
   const typed = { ...inputs, monthlyWithholdingMinor: [pesos(1_000_000), ...Array(11).fill(null)] };
-  assert.equal(simulate(typed).monthlyWithheldMinor, pesos(20_437_223 - 1_274_298 + 1_000_000));
+  assert.equal(simulate(typed).monthlyWithheldMinor, pesos(16_815_691 - 1_274_298 + 1_000_000));
   const sheet = taxSheet(typed, TODAY);
   assert.ok(!sheet.followingCells.includes(sheet.monthCells[0]), 'January is a figure');
   assert.ok(sheet.followingCells.includes(sheet.monthCells[1]), 'February follows the formula');

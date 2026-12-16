@@ -3322,7 +3322,7 @@ export const UI_ES = {
   'tour.tax.9.title': "Los topes de cada deducción",
   'tour.tax.9.text': "El 25 % exento de tus ingresos de trabajo se calcula después de restar tus deducciones y tus otras rentas exentas, como pide la ley. Además, cada deducción respeta su propio tope: intereses de vivienda, aportes voluntarios y dependientes.",
   'tour.tax.10.title': 'Retención de cada mes y cesantías del año anterior',
-  'tour.tax.10.text': 'La app calcula la retención en la fuente de cada mes por su cuenta, con media prima en junio y diciembre y los intereses de cesantías en enero. Si tu desprendible dice otra cifra, escríbela. Las cesantías que recibes este año dependen de tu salario del año anterior: elige cuál tuviste.',
+  'tour.tax.10.text': 'Cada mes muestra la retención en la fuente que calcula la app y lo que recibes ese mes. La prima de junio y de diciembre tiene su propia retención, calculada aparte, como dice la ley. Las cesantías y sus intereses no tienen retención. Si tu desprendible dice otra cifra, escríbela encima. Las cesantías que recibes este año dependen de tu salario del año anterior: elige cuál tuviste.',
   'tour.review.1.title': "Movimientos por revisar",
   'tour.review.1.text': "Movimientos que la app leyó de un extracto o de los mensajes de tus bancos. Nada se guarda hasta que tú lo confirmes.",
   'tour.review.2.title': "Cada extracto o banco, en una fila",

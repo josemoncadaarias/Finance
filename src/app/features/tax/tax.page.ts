@@ -786,16 +786,11 @@ export class TaxPage {
     return typed !== null && typed !== undefined;
   }
 
-  /** A month typed shows its figure; one left to the app shows the app's as its placeholder. */
+  /** Every month shows its figure: the one typed, else the app's own, ready to be typed over. */
   monthText(index: number): string {
     const draft = this.drafts().get(`month${index}`);
     if (draft !== undefined) return draft;
-    const typed = this.inputs().monthlyWithholdingMinor[index];
-    return typed === null || typed === undefined ? '' : this.format(typed, 'money');
-  }
-
-  monthWorked(index: number): string {
-    return this.format(this.withholding()[index]?.workedMinor ?? 0, 'money');
+    return this.format(this.withholding()[index]?.withheldMinor ?? 0, 'money');
   }
 
   /** Typing a figure makes the month the payslip's; emptying the box gives it back to the app. */
