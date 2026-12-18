@@ -25,6 +25,7 @@ import { AskButtonComponent } from '../../shared/ui/ask-button.component';
 import { PaywallService } from '../../core/paywall/paywall.service';
 import { TourService } from '../../core/tour/tour.service';
 import { DateFieldComponent } from '../../shared/ui/date-field.component';
+import { TodayService } from '../../core/time/today.service';
 import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { DEVICE } from '../../core/device/device';
@@ -1137,8 +1138,9 @@ export class ProductsPage {
   readonly movementsRangeSide = signal<'from' | 'to'>('from');
   readonly movementsRangeStart = signal<string | null>(null);
   readonly movementsRangeEnd = signal<string | null>(null);
-  /** Today, so a date picker opens somewhere useful. */
-  readonly todayDay = today();
+  /** Today, so a date picker opens somewhere useful; follows the clock with the app left open. */
+  private readonly day = inject(TodayService);
+  get todayDay(): IsoDate { return this.day.today(); }
   /** The date pickers' language, following the app's. */
   readonly dateLocale = computed(() => this.i18n.dateLocale());
 
