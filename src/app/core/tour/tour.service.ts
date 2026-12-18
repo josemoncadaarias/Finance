@@ -95,6 +95,8 @@ const TOUR_LIST = {
       { target: 'yields-add-product', title: 'tour.yields.add.title', text: 'tour.yields.add.text', since: 4 },
       // 2026-12-11: moving the interest into the balance, from Intereses.
       { target: 'yields-tabs', title: 'tour.yields.cashIn.title', text: 'tour.yields.cashIn.text', since: 5 },
+      // 2026-12-03: an account's movements can be ordered by date or by amount.
+      { title: 'tour.yields.order.title', text: 'tour.yields.order.text', since: 6 },
     ],
   },
   // Every other screen, the first time it is opened (Jose, 2026-10-12:

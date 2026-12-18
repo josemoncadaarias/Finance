@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { productMovements, movementTouches } from '../../src/app/core/yields/product-movements.ts';
+import { productMovements, movementTouches, orderMovements } from '../../src/app/core/yields/product-movements.ts';
 
 const products = [
   { id: 1, name: 'Ahorros', source: 'manual', is_default: 1 },
@@ -63,4 +63,24 @@ test('a withdrawal whose movement is gone is still in the history', () => {
   assert.equal(movements.length, 1);
   assert.equal(movements[0].amountMinor, -700);
   assert.equal(movements[0].productId, 1);
+});
+
+test('a day is ordered by when each movement was recorded, never by its key as text', () => {
+  const movements = productMovements({
+    accountId: 10, products, startDays: new Map(),
+    transactions: [
+      row({ id: 99, occurred_on: '2026-09-10', amount_minor: -500, created_at: '2026-09-10T08:00:00Z' }),
+      row({ id: 100, occurred_on: '2026-09-10', amount_minor: -9000, created_at: '2026-09-10T20:00:00Z' }),
+      row({ id: 101, occurred_on: '2026-09-09', amount_minor: 2000, created_at: '2026-09-11T09:00:00Z' }),
+    ],
+    entries: [
+      { id: 3, on_date: '2026-09-10', amount_minor: 150, kind: 'cashback', product_id: 1, note: null, transaction_id: null, created_at: '2026-09-10T12:00:00Z' },
+    ],
+    withdrawals: [],
+  });
+  assert.deepEqual(movements.map(m => m.key), ['t:100', 'a:3', 't:99', 't:101'],
+    'newest day first, and inside it the last recorded first, whatever its kind; the old text order put t:99 above t:100');
+  assert.deepEqual(orderMovements(movements, 'oldest').map(m => m.key), ['t:101', 't:99', 'a:3', 't:100']);
+  assert.deepEqual(orderMovements(movements, 'largest').map(m => m.key), ['t:100', 't:101', 't:99', 'a:3']);
+  assert.deepEqual(orderMovements(movements, 'smallest').map(m => m.key), ['a:3', 't:99', 't:101', 't:100']);
 });

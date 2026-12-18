@@ -42,6 +42,8 @@ export interface MovementEntry {
   transfer_id?: number | null;
   transfer_leg?: 'from' | 'to' | null;
   other_account_name?: string | null;
+  /** When it was recorded: orders movements of one day. */
+  created_at?: string;
 }
 
 export interface MovementWithdrawal {
@@ -51,6 +53,7 @@ export interface MovementWithdrawal {
   product_id: number | null;
   note: string | null;
   transaction_id: number | null;
+  created_at?: string;
 }
 
 export type ProductMovement =
@@ -150,7 +153,44 @@ export function productMovements(input: {
     });
   }
 
-  return out.sort((a, b) => (a.on === b.on ? b.key.localeCompare(a.key) : b.on.localeCompare(a.on)));
+  return orderMovements(out, 'newest');
+}
+
+/** How a history of movements can be ordered on screen. */
+export type MovementOrder = 'newest' | 'oldest' | 'largest' | 'smallest';
+
+/** When a movement was recorded, to order the movements of one day. */
+function recordedAt(movement: ProductMovement): string {
+  switch (movement.type) {
+    case 'entry': return movement.entry.created_at ?? '';
+    case 'withdrawal': return movement.withdrawal.created_at ?? '';
+    default: return movement.transaction.created_at ?? '';
+  }
+}
+
+/** The number in a movement's key ("t:100" -> 100): never compared as text. */
+function idOf(movement: ProductMovement): number {
+  return Number(movement.key.slice(movement.key.indexOf(':') + 1)) || 0;
+}
+
+/**
+ * Orders a history. By date: the day, then the moment it was recorded, then
+ * its id as a number - comparing keys as text put "t:99" after "t:100" and
+ * every kind of movement in a block of its own inside a day (Jose,
+ * 2026-12-03). By amount: its size, whichever way the money went, ties newest
+ * first. Never changes the list it is given.
+ */
+export function orderMovements(list: readonly ProductMovement[], order: MovementOrder): ProductMovement[] {
+  const newest = (a: ProductMovement, b: ProductMovement) =>
+    b.on.localeCompare(a.on) || recordedAt(b).localeCompare(recordedAt(a)) || idOf(b) - idOf(a);
+  const size = (movement: ProductMovement) => Math.abs(movement.amountMinor);
+  const compare = {
+    newest,
+    oldest: (a: ProductMovement, b: ProductMovement) => -newest(a, b),
+    largest: (a: ProductMovement, b: ProductMovement) => size(b) - size(a) || newest(a, b),
+    smallest: (a: ProductMovement, b: ProductMovement) => size(a) - size(b) || newest(a, b),
+  }[order];
+  return [...list].sort(compare);
 }
 
 /** Whether a movement touches a product: its own, or either end of a transfer. */
