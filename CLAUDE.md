@@ -973,7 +973,10 @@ could not prove.
   follows the finger; a quick flick counts (`thrown`: 70px aside, 30 up, or
   at least 25px faster than 0.4 px/ms); and when Android takes the touch away
   mid-swipe (its back gesture starts at the screen's edge, assumed to be the
-  rest of the cause) a swipe already past 50px still throws it away. Note
+  rest of the cause) a swipe already past 50px still throws it away. The
+  rule is pure in `core/ui/swipe.ts` (`thrown`, `cancelledFarEnough`,
+  `swipe.test.mjs`), and every notice (`ToastService`'s toast, which had the
+  same catch with its action's button) follows it too (2026-12-18). Note
   (`clearNote` in `entry.component.ts`): the X stays (invisible) under the
   finger 700 ms after the press (`noteClearing`), so the tap's click lands on
   it and focuses the note again inside the tap, where Android surely raises
@@ -992,7 +995,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1417 on 2026-12-16, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1420 on 2026-12-18, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say

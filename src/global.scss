@@ -1784,6 +1784,8 @@ ion-router-outlet > .ion-page > ion-content .ui-page-end { height: 0; }
     animation: toast-run linear forwards;
   }
 }
+/* Following the finger: no easing, or it trails behind on a phone. */
+.ui-toast.dragging { transition: none; }
 @keyframes toast-run { from { width: 100%; } to { width: 0; } }
 
 /* A progress bar. */

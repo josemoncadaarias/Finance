@@ -11,6 +11,7 @@ import { IonIcon } from '@ionic/angular';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import type { TranslationKey } from '../../core/i18n/translations';
 import { SAVED_BANNER_MS, SavedBannerService } from '../../core/ui/saved-banner.service';
+import { cancelledFarEnough, thrown } from '../../core/ui/swipe';
 
 @Component({
   selector: 'app-saved-banner',
@@ -226,7 +227,7 @@ export class SavedBannerComponent {
     const dx = this.lastX, dy = this.lastY;
     const going = this.moved;
     this.reset();
-    if (going && (dy < -30 || Math.abs(dx) > 50)) this.banner.close();
+    if (going && cancelledFarEnough(dx, dy)) this.banner.close();
   }
 
   /** "Deshacer" - unless the finger was swiping the banner away from it. */
@@ -249,13 +250,3 @@ export class SavedBannerComponent {
   }
 }
 
-/**
- * Let go far enough - 70px aside or 30 up - or flicked: a quick short swipe
- * (over 0.4 px a millisecond, at least 25px) counts too, as on a phone's own
- * notices.
- */
-export function thrown(dx: number, dy: number, ms: number): boolean {
-  if (dy < -30 || Math.abs(dx) > 70) return true;
-  const fast = (d: number) => Math.abs(d) >= 25 && Math.abs(d) / ms > 0.4;
-  return Math.abs(dx) > Math.abs(dy) ? fast(dx) : dy < 0 && fast(dy);
-}
