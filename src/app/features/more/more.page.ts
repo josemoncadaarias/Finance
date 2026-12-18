@@ -29,6 +29,7 @@ import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
 import { FirstStepsService } from '../../core/ui/first-steps.service';
 import { DEVICE } from '../../core/device/device';
+import { TodayService } from '../../core/time/today.service';
 import { IonContent, IonIcon, IonModal } from '@ionic/angular';
 
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -194,7 +195,9 @@ export class MorePage {
   readonly tour = inject(TourService);
   private readonly toast = inject(ToastService);
 
-  readonly year = new Date().getFullYear();
+  private readonly day = inject(TodayService);
+  /** This year, read from the clock that follows midnight. */
+  get year(): number { return Number(this.day.today().slice(0, 4)); }
   /** The installed version, as Android names it ("1.0.1118"): which Store bundle the phone runs. */
   readonly version = signal<string | null>(null);
 

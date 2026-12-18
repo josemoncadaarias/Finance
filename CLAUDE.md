@@ -953,7 +953,10 @@ could not prove.
   stays). **Rule: a screen never keeps "today" in a plain field; it reads
   `TodayService.today()`.** Checked in a browser with Playwright's clock on
   the sample data (3 Dec 23:58 -> past midnight: the headings moved; 30 Nov
-  -> 1 Dec: the period moved); not on the phone.
+  -> 1 Dec: the period moved); not on the phone. On 2026-12-18 two more
+  kept it in a plain field and read it now too: the products screen's
+  date pickers (`todayDay`, their latest day) and Más's tax simulator row
+  (`year`, the year it names).
 - **The note's X puts the cursor in the note** (Jose, 2026-11-22: clearing
   the note to write another one left the cursor in the amount, the number
   keyboard came up and the note had to be scrolled to again). The X answers
@@ -976,7 +979,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1417 on 2026-12-16, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1417 on 2026-12-18, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
