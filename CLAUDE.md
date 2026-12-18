@@ -1037,7 +1037,7 @@ could not prove.
   data (both steps, a product saved with an end: "del 2 dic al 31 mar"); not
   on the phone.
 - **An account's movements on Productos y rendimientos are ordered, and the
-  order is chosen** (Jose, 2026-12-03: "horriblemente ordenado"). Inside a day
+  order is chosen** (#397; Jose, 2026-12-03: "horriblemente ordenado"). Inside a day
   they were sorted by their key AS TEXT ("t:99" after "t:100") with each kind
   - movement, transfer between products, product entry - in a block of its
   own. Now `orderMovements` (`core/yields/product-movements.ts`, tested in
