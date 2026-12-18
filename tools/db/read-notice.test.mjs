@@ -178,3 +178,16 @@ test('a sign printed against the amount decides', () => {
   // A sign apart from the amount is a separator, not a sign.
   assert.equal(readNotice('Recibiste - $50.000 de Ana', '', ON).direction, 'in');
 });
+
+test('a transfer told by its state is a movement, "se encuentra" is no advert (2026-12-03)', () => {
+  // Invented bank; the shape of a message that was taken for an advert.
+  const text = 'Banco Faro: La transferencia por un valor de $42.300,00 desde tu cuenta terminada en *1234 se encuentra en '
+    + 'tramite y el dinero sera depositado en la cuenta destino a mas tardar al dia siguiente habil. 03/12/2026 08:55 AM';
+  const got = readNotice(text, '', ON);
+  assert.equal(got.kind, 'movement');
+  assert.equal(got.direction, 'out');
+  assert.equal(got.amountMinor, P(42300));
+  assert.equal(readNotice('Tu pago por $120.000 fue procesado desde tu cuenta *9876', '', ON).kind, 'movement');
+  // An advert that tells the person to find something is still an advert.
+  assert.equal(readNotice('Encuéntralo a $22.900 en la app. Pide ya', '', ON).kind, 'none');
+});

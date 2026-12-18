@@ -10,13 +10,14 @@ import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { PrivacyService } from './core/ui/privacy.service';
 import { DRAWN_ICONS } from './core/icons/drawn-icons';
-import * as allIcons from 'ionicons/icons';
+import { USED_ICONS } from './core/icons/used-icons.generated';
 import { ThemeService } from './core/theme/theme.service';
 import { AccentService } from './core/theme/accent.service';
 import { DatabaseService } from './core/database/database.service';
 import { GoogleAccountService } from './core/cloud/google-account.service';
 import { CloudBackupService } from './core/cloud/cloud-backup.service';
 import { ForeignConversionService } from './core/rates/foreign-conversion.service';
+import { InflationService } from './core/inflation/inflation.service';
 import { CustomIconsService } from './core/icons/custom-icons.service';
 import { NoticeInboxService } from './core/notices/notice-inbox.service';
 import { CardDueService } from './core/cards/card-due.service';
@@ -113,6 +114,7 @@ export class AppComponent {
   private readonly layout = inject(LayoutService);
   /** Only the iOS simulator's screenshot run: every screen, one after another. */
   private readonly screenshotWalk = inject(ScreenshotWalkService);
+  private readonly inflation = inject(InflationService);
 
   /**
    * A sheet never outlives the screen it was opened on (Jose, 2026-09-28:
@@ -139,8 +141,12 @@ export class AppComponent {
 
   constructor() {
     this.marquee.start();
-    // Every icon, once, for the whole app: see the note above the class.
-    addIcons(allIcons as unknown as Record<string, string>);
+    // Every icon the app's code names, once, for the whole app.
+    // Only those (tools/icons/build-used-icons.mjs): the whole
+    // set was ~800 KB of the first file the phone reads. Every icon a picker
+    // ever offered, in the whole history of the catalogs, is among them
+    // (checked 2026-12-10), so no database holds a name left out.
+    addIcons(USED_ICONS);
     // The ones drawn here, because Ionicons has none like them.
     addIcons(DRAWN_ICONS);
 
@@ -156,6 +162,16 @@ export class AppComponent {
     effect(() => {
       this.database.dataVersion();
       if (this.database.status() === 'ready') void this.customIcons.load();
+    });
+
+    // The DANE's newest month and the DTF's week, once the opening rush is
+    // over: the tax simulator and the yields summary read them, and they
+    // must follow the DANE without an update of the app.
+    let marketAsked = false;
+    effect(() => {
+      if (this.database.status() !== 'ready' || marketAsked) return;
+      marketAsked = true;
+      setTimeout(() => void this.inflation.refreshOnOpening(), 8000);
     });
   }
 }

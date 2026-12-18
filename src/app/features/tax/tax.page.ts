@@ -33,7 +33,11 @@ import { TransactionsRepository } from '../../core/database/repositories/transac
 import { YieldsRepository } from '../../core/database/repositories/yields.repository';
 import { YieldsReportService } from '../../core/report/yields-report.service';
 import { TaxSimulationsRepository } from '../../core/database/repositories/tax-simulations.repository';
-import { EMPLOYMENT_DEFAULTS, RATE_BANDS, simulate } from '../../core/tax/cedula-general';
+import {
+  BENEFIT_KEYS, EMPLOYMENT_DEFAULTS, benefitsOf, monthOfPay, monthsOfPay, previousEmploymentOf, previousSalaryOf, simulate,
+  withholdingOf, type MonthOfPay,
+} from '../../core/tax/cedula-general';
+import { REFORM_FROM_YEAR, rateBandsOf, underReform, withReform } from '../../core/tax/law';
 import {
   borrowedFromLater, defaultInputs, fillGaps, parametersFor, useThisYearsParameters, type Sourced,
 } from '../../core/tax/defaults';
@@ -41,10 +45,12 @@ import {
   TAX_FORM, rowApplies,
   type FieldFormat, type FormRow, type InputKey, type ResultKey,
 } from '../../core/tax/tax-form';
-import { sourceIn, taxWords } from '../../core/tax/tax-words';
+import { formWithCaps, sourceIn, taxWords } from '../../core/tax/tax-words';
 import type { EmploymentKind, TaxInputs } from '../../core/tax/types';
 import { taxWorkbook, XLSX_MIME } from '../../core/tax/tax-workbook';
 import { saveFile } from '../../core/files/save-file';
+import { InflationService } from '../../core/inflation/inflation.service';
+import type { DepositWeek, InflationMonth } from '../../core/inflation/inflation';
 import { BusyOverlayComponent } from '../../shared/busy-overlay.component';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { JumpComponent } from '../../shared/ui/jump.component';
@@ -101,6 +107,10 @@ export class TaxPage {
   private readonly i18n = inject(I18nService);
   private readonly location = inject(Location);
   private readonly yieldsReport = inject(YieldsReportService);
+  private readonly inflation = inject(InflationService);
+  /** The DANE's months the app holds: the inflationary estimate reads its newest one. */
+  private readonly ipcMonths = signal<readonly InflationMonth[]>([]);
+  private readonly dtfWeeks = signal<readonly DepositWeek[]>([]);
 
   /**
    * The words of the screen, in the language it is being read in.
@@ -112,18 +122,30 @@ export class TaxPage {
   private get words() { return taxWords(this.i18n.language()); }
   get text() { return this.words.text; }
   get sources() { return this.words.sources; }
-  get sections() { return this.words.form; }
+  get sections() { return this.form(); }
   get months() { return this.words.months; }
   get employmentText() { return this.words.employment; }
 
-  readonly bands = RATE_BANDS;
+  /** The table of art. 241 the year is worked out with (the 2027 reform's, or today's). */
+  readonly bandsOf = computed(() => rateBandsOf(this.inputs()));
+  /** Whether the year can carry the 2027 reform, and whether it does. */
+  readonly reformYear = computed(() => this.inputs().year >= REFORM_FROM_YEAR);
+  readonly reformOn = computed(() => underReform(this.inputs()));
   readonly employmentKinds: EmploymentKind[] = ['ordinary', 'integral', 'independent'];
+  readonly previousKinds: (EmploymentKind | 'none')[] = ['ordinary', 'integral', 'independent', 'none'];
 
   readonly year = signal(new Date().getFullYear());
   readonly inputs = signal<TaxInputs>(defaultInputs(new Date().getFullYear()));
+  /** The caps the form's words name, so a label says the UVT really used. */
+  private readonly capsShown = computed(() => `${this.inputs().globalCapUvt}|${this.inputs().labourExemptCapUvt}`);
+  /** The form in the screen's language, with those caps written in. */
+  readonly form = computed(() => {
+    const [globalCapUvt, labourExemptCapUvt] = this.capsShown().split('|').map(Number);
+    return formWithCaps(taxWords(this.i18n.language()).form, { globalCapUvt, labourExemptCapUvt });
+  });
 
   /** The year's UVT, minimum wage and inflationary component, with their standing. */
-  readonly parameters = computed(() => parametersFor(this.year()));
+  readonly parameters = computed(() => parametersFor(this.year(), new Date(), this.ipcMonths(), this.dtfWeeks()));
 
   /** The same three, ready to print: what each is, its figure, and where it came from. */
   readonly references = computed(() => {
@@ -145,13 +167,15 @@ export class TaxPage {
   readonly activeBand = computed(() => {
     const uvt = this.result().taxableUvt;
     let at = 0;
-    this.bands.forEach((band, index) => { if (uvt > band.fromUvt) at = index; });
+    this.bandsOf().forEach((band, index) => { if (uvt > band.fromUvt) at = index; });
     return at;
   });
 
   readonly saveState = signal<'idle' | 'saving' | 'saved'>('idle');
   readonly salarySheet = signal(false);
   readonly employmentSheet = signal(false);
+  /** "Tu salario del año anterior", which decides the cesantías. */
+  readonly previousSheet = signal(false);
   /** The (i) bubble on show, if any. */
   readonly info = signal<string | null>(null);
   /** A short notice that goes by itself: the spreadsheet saved. */
@@ -219,10 +243,11 @@ export class TaxPage {
    */
   private async load(year: number): Promise<void> {
     const repo = this.simulations();
+    const { months, weeks } = await this.readMarket();
     let inputs = (await repo.get(year)) ?? defaultInputs(year);
 
     if (!(await repo.gapsFilled(year))) {
-      const p = parametersFor(year);
+      const p = parametersFor(year, new Date(), months, weeks);
       const references: Partial<TaxInputs> = {
         uvtMinor: p.uvt.value,
         minimumWageMinor: p.minimumWage.value,
@@ -230,16 +255,20 @@ export class TaxPage {
       };
 
       inputs = fillGaps(inputs, references);
+      if (inputs.inflationaryScaled === p.inflationary.value) inputs = { ...inputs, inflationaryGiven: p.inflationary.value };
       await repo.save(year, inputs);
       await repo.markGapsFilled(year);
     }
 
     // A year opened before the module knew one year from another was filled
     // with the current year's UVT and minimum wage. Its own go back in.
-    const corrected = useThisYearsParameters(inputs);
+    // And the inflationary component the app gave follows the newest month.
+    const corrected = useThisYearsParameters(inputs, new Date(), months, weeks);
     if (corrected !== inputs
         && (corrected.uvtMinor !== inputs.uvtMinor
-            || corrected.minimumWageMinor !== inputs.minimumWageMinor)) {
+            || corrected.minimumWageMinor !== inputs.minimumWageMinor
+            || corrected.inflationaryScaled !== inputs.inflationaryScaled
+            || corrected.inflationaryGiven !== inputs.inflationaryGiven)) {
       inputs = corrected;
       await repo.save(year, inputs);
     }
@@ -251,6 +280,44 @@ export class TaxPage {
     this.beforeYields.set(null);
     this.saveState.set('idle');
     this.remeasure();
+  }
+
+  /**
+   * The DANE's months and the DTF's weeks on record. Newer ones are asked for
+   * on the side (on the phone, at most once a day) without waiting; when one
+   * arrives, the parameters follow at once, and so does the box while it
+   * holds the app's own figure.
+   */
+  private async readMarket(): Promise<{ months: readonly InflationMonth[]; weeks: readonly DepositWeek[] }> {
+    try {
+      const months = await this.inflation.months();
+      const weeks = await this.inflation.dtfWeeks();
+      this.ipcMonths.set(months);
+      this.dtfWeeks.set(weeks);
+      void this.inflation.refreshIfDue(months)
+        .then(() => this.marketArrived(months, weeks))
+        .catch(() => undefined);
+      return { months, weeks };
+    } catch {
+      return { months: this.ipcMonths(), weeks: this.dtfWeeks() };
+    }
+  }
+
+  private async marketArrived(
+    before: readonly InflationMonth[], beforeWeeks: readonly DepositWeek[],
+  ): Promise<void> {
+    const months = await this.inflation.months();
+    const weeks = await this.inflation.dtfWeeks();
+    if (months.at(-1)?.month === before.at(-1)?.month && weeks.at(-1)?.date === beforeWeeks.at(-1)?.date) return;
+    this.ipcMonths.set(months);
+    this.dtfWeeks.set(weeks);
+    const inputs = this.inputs();
+    const corrected = useThisYearsParameters(inputs, new Date(), months, weeks);
+    if (corrected.inflationaryScaled !== inputs.inflationaryScaled
+        || corrected.inflationaryGiven !== inputs.inflationaryGiven) {
+      this.inputs.set(corrected);
+      await this.simulations().save(corrected.year, corrected);
+    }
   }
 
   /** Written a moment after the typing stops, for the year it was typed in. */
@@ -445,10 +512,43 @@ export class TaxPage {
     if (stored !== undefined) return stored;
 
     const rules = EMPLOYMENT_DEFAULTS[inputs.employment];
-    if (key === 'healthScaled') return rules.healthScaled;
+    // Under the 2027 reform health goes by steps of the IBC: the usual
+    // month's step is the one shown.
+    if (key === 'healthScaled') return monthOfPay(inputs, inputs.monthlySalaryMinor).healthRateScaled;
     if (key === 'pensionScaled') return rules.pensionScaled;
     if (key === 'baseShareScaled') return rules.baseShareScaled;
+    if (key === 'servicePrimaMinor') return this.benefits().primaMinor;
+    if (key === 'severanceMinor') return this.benefits().severanceMinor;
+    if (key === 'severanceInterestMinor') return this.benefits().severanceInterestMinor;
+    if (key === 'severanceAverageSalaryMinor') return this.benefits().averageSalaryMinor;
+    if (key === 'previousMonthlySalaryMinor') return previousSalaryOf(inputs);
     return 0;
+  }
+
+  /** The prima, the cesantías and their interest, typed or worked out. */
+  readonly benefits = computed(() => benefitsOf(this.inputs()));
+
+  /** A box the app fills by itself while nobody has typed it. */
+  isAuto(row: FormRow): boolean {
+    return row.kind === 'input' && (BENEFIT_KEYS as readonly string[]).includes(row.key);
+  }
+
+  /** Whether such a box still holds the app's own figure. */
+  worksItself(row: FormRow): boolean {
+    if (row.kind !== 'input') return false;
+    return (this.inputs() as unknown as Record<string, unknown>)[row.key] === undefined;
+  }
+
+  /** Back to the app's own figure. */
+  workOut(row: FormRow): void {
+    if (row.kind !== 'input') return;
+    this.endDraft(row.key);
+    this.inputs.update(inputs => {
+      const next = { ...inputs } as Record<string, unknown>;
+      delete next[row.key];
+      return next as unknown as TaxInputs;
+    });
+    this.schedule();
   }
 
   fieldText(row: FormRow): string {
@@ -459,6 +559,17 @@ export class TaxPage {
   onField(row: FormRow, raw: string): void {
     if (row.kind !== 'input') return;
     this.draft(row.key, raw);
+
+    // A box the app fills by itself, emptied, goes back to the app's figure.
+    if (raw.trim() === '' && this.isAuto(row)) {
+      this.inputs.update(inputs => {
+        const next = { ...inputs } as Record<string, unknown>;
+        delete next[row.key];
+        return next as unknown as TaxInputs;
+      });
+      this.schedule();
+      return;
+    }
 
     const parsed = this.parse(raw, row.format);
     if (parsed === null) return;
@@ -513,6 +624,18 @@ export class TaxPage {
     return rowApplies(row.when, this.inputs());
   }
 
+  /** Last year's kind of work: as chosen, else this year's. */
+  readonly previousKind = computed(() => previousEmploymentOf(this.inputs()));
+
+  previousTitleOf(kind: EmploymentKind | 'none'): string {
+    return kind === 'none' ? this.text.previousNone : this.employmentText[kind].title;
+  }
+
+  setPrevious(kind: EmploymentKind | 'none'): void {
+    this.inputs.update(inputs => ({ ...inputs, previousEmployment: kind }));
+    this.schedule();
+  }
+
   setEmployment(kind: EmploymentKind): void {
     this.inputs.update(inputs => ({
       ...inputs,
@@ -526,22 +649,167 @@ export class TaxPage {
   }
 
   // ---------------------------------------------------------------------------
+  // The salary of each month
+  // ---------------------------------------------------------------------------
+
+  /** "Salario de cada mes", folded until tapped. */
+  readonly payOpen = signal(false);
+
+  /** Each month's pay and contributions, as the engine counts them. */
+  readonly payMonths = computed(() => monthsOfPay(this.inputs()));
+
+  /** The folded line: every month the usual one, or how many differ. */
+  readonly payLine = computed(() => {
+    const changed = this.payMonths().filter(month => month.overridden).length;
+    if (changed === 0) return this.text.paySame;
+    return changed === 1 ? this.text.payOneChanged : fill(this.text.payManyChanged, { count: changed });
+  });
+
+  /** A month typed apart shows its figure; the usual one shows nothing typed, only its hint. */
+  payText(index: number): string {
+    const draft = this.drafts().get(`pay${index}`);
+    if (draft !== undefined) return draft;
+    const month = this.payMonths()[index];
+    return month?.overridden ? this.format(month.payMinor, 'money') : '';
+  }
+
+  /** What the usual month is paid, written where nothing is typed. */
+  payPlaceholder(index: number): string {
+    const month = this.payMonths()[index];
+    return month && month.payMinor > 0 ? this.format(month.payMinor, 'money') : this.text.payNotWorked;
+  }
+
+  /** Typing a figure makes the month different; emptying the box makes it usual again. */
+  onPay(index: number, raw: string): void {
+    this.draft(`pay${index}`, raw);
+    const parsed = raw.trim() === '' ? null : this.parse(raw, 'money');
+    if (parsed === null && raw.trim() !== '') return;
+    this.setPay(index, parsed);
+  }
+
+  resetPay(index: number): void {
+    this.endDraft(`pay${index}`);
+    for (const part of this.rateParts) this.endDraft(`${part.key}${index}`);
+    this.inputs.update(inputs => {
+      const cleared = (list?: readonly (number | null)[]) => {
+        const months = Array.from({ length: 12 }, (_, at) => list?.[at] ?? null);
+        months[index] = null;
+        return months;
+      };
+      return {
+        ...inputs,
+        monthlySalaryOverridesMinor: cleared(inputs.monthlySalaryOverridesMinor),
+        monthlyHealthOverridesScaled: cleared(inputs.monthlyHealthOverridesScaled),
+        monthlyPensionOverridesScaled: cleared(inputs.monthlyPensionOverridesScaled),
+        monthlySolidarityOverridesScaled: cleared(inputs.monthlySolidarityOverridesScaled),
+      };
+    });
+    this.schedule();
+  }
+
+  /** The three rates of a month's card, each typed apart or left as the law gives it. */
+  readonly rateParts = [
+    { key: 'health', label: 'payHealth', list: 'monthlyHealthOverridesScaled' },
+    { key: 'pension', label: 'payPension', list: 'monthlyPensionOverridesScaled' },
+    { key: 'solidarity', label: 'paySolidarity', list: 'monthlySolidarityOverridesScaled' },
+  ] as const;
+
+  monthChanged(month: MonthOfPay): boolean {
+    return month.overridden || month.healthTyped || month.pensionTyped || month.solidarityTyped;
+  }
+
+  rateTyped(month: MonthOfPay, key: RatePart): boolean {
+    return key === 'health' ? month.healthTyped : key === 'pension' ? month.pensionTyped : month.solidarityTyped;
+  }
+
+  private rateOf(month: MonthOfPay, key: RatePart): number {
+    return key === 'health' ? month.healthRateScaled
+      : key === 'pension' ? month.pensionRateScaled : month.solidarityRateScaled;
+  }
+
+  partMinor(month: MonthOfPay, key: RatePart): number {
+    return key === 'health' ? month.healthMinor : key === 'pension' ? month.pensionMinor : month.solidarityMinor;
+  }
+
+  /** A rate typed for the month shows its figure; the usual one shows only as the hint. */
+  rateText(key: RatePart, index: number): string {
+    const draft = this.drafts().get(`${key}${index}`);
+    if (draft !== undefined) return draft;
+    const month = this.payMonths()[index];
+    return month && this.rateTyped(month, key) ? this.format(this.rateOf(month, key), 'percent') : '';
+  }
+
+  /** The rate the law and the kind of work give that month. */
+  ratePlaceholder(key: RatePart, index: number): string {
+    const month = this.payMonths()[index];
+    return month ? this.format(this.rateOf(month, key), 'percent') : '';
+  }
+
+  /** Turns the 2027 reform on or off; a cap still at one law's figure moves to the other's. */
+  toggleReform(): void {
+    this.inputs.update(inputs => withReform(inputs, !underReform(inputs)));
+    this.schedule();
+  }
+
+  /** Typing a rate makes it that month's own; emptying the box gives back the law's. */
+  onRate(key: RatePart, index: number, raw: string): void {
+    this.draft(`${key}${index}`, raw);
+    const parsed = raw.trim() === '' ? null : this.parse(raw, 'percent');
+    if (parsed === null && raw.trim() !== '') return;
+    const list = this.rateParts.find(part => part.key === key)!.list;
+    this.inputs.update(inputs => {
+      const months = Array.from({ length: 12 }, (_, at) => inputs[list]?.[at] ?? null);
+      months[index] = parsed;
+      return { ...inputs, [list]: months };
+    });
+    this.schedule();
+  }
+
+  private setPay(index: number, value: number | null): void {
+    this.inputs.update(inputs => {
+      const months = Array.from({ length: 12 }, (_, at) => inputs.monthlySalaryOverridesMinor?.[at] ?? null);
+      months[index] = value;
+      return { ...inputs, monthlySalaryOverridesMinor: months };
+    });
+    this.schedule();
+  }
+
+  // ---------------------------------------------------------------------------
   // Monthly and extra withholding
   // ---------------------------------------------------------------------------
 
-  monthText(index: number): string {
-    return this.drafts().get(`month${index}`)
-      ?? this.format(this.inputs().monthlyWithholdingMinor[index] ?? 0, 'money');
+  /** Each month's withholding as procedimiento 1 works it out. */
+  readonly withholding = computed(() => withholdingOf(this.inputs()));
+
+  monthTyped(index: number): boolean {
+    const typed = this.inputs().monthlyWithholdingMinor[index];
+    return typed !== null && typed !== undefined;
   }
 
+  /** Every month shows its figure: the one typed, else the app's own, ready to be typed over. */
+  monthText(index: number): string {
+    const draft = this.drafts().get(`month${index}`);
+    if (draft !== undefined) return draft;
+    return this.format(this.withholding()[index]?.withheldMinor ?? 0, 'money');
+  }
+
+  /** Typing a figure makes the month the payslip's; emptying the box gives it back to the app. */
   onMonth(index: number, raw: string): void {
     this.draft(`month${index}`, raw);
-    const parsed = this.parse(raw, 'money');
-    if (parsed === null) return;
+    const parsed = raw.trim() === '' ? null : this.parse(raw, 'money');
+    if (parsed === null && raw.trim() !== '') return;
+    this.setMonth(index, parsed);
+  }
 
+  resetMonth(index: number): void {
+    this.endDraft(`month${index}`);
+    this.setMonth(index, null);
+  }
+
+  private setMonth(index: number, value: number | null): void {
     this.inputs.update(inputs => {
-      const months = [...inputs.monthlyWithholdingMinor];
-      months[index] = parsed;
+      const months = Array.from({ length: 12 }, (_, at) => inputs.monthlyWithholdingMinor[at] ?? null);
+      months[index] = value;
       return { ...inputs, monthlyWithholdingMinor: months };
     });
     this.schedule();
@@ -930,6 +1198,8 @@ export class TaxPage {
     return format === 'count' && whole > 99 ? 99 : whole;
   }
 }
+
+type RatePart = 'health' | 'pension' | 'solidarity';
 
 function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (whole, name: string) =>

@@ -17,7 +17,7 @@ import { DatabaseService } from '../../core/database/database.service';
 import { TransactionsRepository, type DetailedTransaction } from '../../core/database/repositories/transactions.repository';
 import type { AccountBalance } from '../../core/database/types';
 import { monthBefore, monthlyCloses, thisMonthFlows, type MonthClose } from '../../core/accounts/balance-months';
-import { todayIso } from '../../core/yields/days';
+import { TodayService } from '../../core/time/today.service';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { MoneyPipe } from '../../shared/money.pipe';
 import { MOVE_COLOR } from '../../core/theme/palette';
@@ -123,11 +123,13 @@ export class AccountDetailComponent {
   readonly edit = output<void>();
 
   private readonly moved = signal<DetailedTransaction[]>([]);
-  private readonly today = todayIso();
+  private readonly day = inject(TodayService);
+  private get today(): string { return this.day.today(); }
 
   private readonly load = effect(() => {
     const id = this.balance().account.id;
     this.database.dataVersion();
+    this.day.today();
     untracked(() => void this.read(id));
   });
 

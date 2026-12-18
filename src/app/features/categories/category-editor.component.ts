@@ -13,8 +13,6 @@ import {
   Component, HostListener, computed, inject, input, output, signal, type OnInit,
 } from '@angular/core';
 import { IonIcon, IonModal } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import * as allIcons from 'ionicons/icons';
 
 import { DatabaseService } from '../../core/database/database.service';
 import { PaywallService } from '../../core/paywall/paywall.service';
@@ -100,7 +98,6 @@ export class CategoryEditorComponent implements OnInit {
   readonly canSave = computed(() => this.missing() === null);
 
   constructor() {
-    addIcons(allIcons as unknown as Record<string, string>);
   }
 
   ngOnInit(): void {

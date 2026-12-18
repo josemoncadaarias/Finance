@@ -164,7 +164,7 @@ const NOT_A_MOVEMENT = [
 const ADVERT = [
   'pide ya', 'pidelo', 'compra ya', 'compralo', 'aprovecha', 'solo hoy', 'solo por hoy', 'no te lo pierdas', 'por tiempo limitado',
   'llevate', 'descuento', 'descuentazo', 'dcto', '% off', 'envio gratis', 'domicilio gratis', 'cupon', 'black friday', 'cyber',
-  'hot sale', 'oferta', 'promo', 'pre-aprobad', 'preaprobad', 'sorteo', 'participa', 'descubre', 'encuentra',
+  'hot sale', 'oferta', 'promo', 'pre-aprobad', 'preaprobad', 'sorteo', 'participa', 'descubre', 'encuentralo', 'encuentrala', 'encuentralos', 'encuentralas', 'encuentra aqui', 'encuentra lo que', 'encuentra tu ', 'encuentra tus',
   'shop now', 'order now', 'buy now', 'limited time', 'discount', 'free shipping', 'coupon',
   // Credit offers and their small print (Jose, 2026-10-29: "Paga a 0% de
   // interés hasta 6 cuotas ... Aplican T&C" rang as a movement of $ 0).
@@ -189,6 +189,12 @@ const HAPPENED = [
   // A purchase told as done: "Tu compra en ... fue exitosa" (Jose, 2026-10-29).
   'fue exitos', 'fue aprobad', 'compra exitosa', 'pago exitoso', 'transaccion exitosa', 'compra aprobada', 'pago aprobado',
   'transaccion aprobada', 'realizada con exito', 'realizado con exito', 'was successful', 'was approved',
+  // A transfer or payment told by its state (Jose, 2026-12-03: "La transferencia
+  // por un valor de $X desde tu cuenta ... se encuentra en tramite" was taken
+  // for an advert, read from "encuentra").
+  'la transferencia por', 'tu transferencia por', 'el pago por', 'tu pago por', 'en tramite', 'esta en proceso',
+  'se encuentra en proceso', 'fue enviad', 'fue realizad', 'fue procesad', 'fue depositad', 'fue abonad',
+  'sera depositad', 'sera abonad', 'se realizo',
 ];
 
 /**

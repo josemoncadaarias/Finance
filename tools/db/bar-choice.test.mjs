@@ -8,7 +8,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { BAR_SCREENS, DEFAULT_BAR, barOf, buttonFor, leftTheBar, movedBar, startRoute, withChoice } from '../../src/app/core/ui/bar-choice.ts';
-import { SPANISH as es, ENGLISH as en } from '../../src/app/core/i18n/translations.ts';
+import { SPANISH as es } from '../../src/app/core/i18n/translations.ts';
+import { ENGLISH as en } from '../../src/app/core/i18n/translations-en.ts';
 
 test('the bar comes as Inicio, Cuentas, Reporte and opens on Inicio', () => {
   assert.deepEqual(barOf(undefined), ['home', 'accounts', 'report']);

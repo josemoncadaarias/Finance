@@ -10,9 +10,10 @@
  * for an account and the shape of a sentence under `assistant.learned`.
  */
 
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, untracked } from '@angular/core';
 
 import { DatabaseService } from '../database/database.service';
+import { SharedRead } from '../perf/shared-read';
 import { AccountsRepository } from '../database/repositories/accounts.repository';
 import { CategoriesRepository } from '../database/repositories/categories.repository';
 import { ProposalsRepository } from '../database/repositories/proposals.repository';
@@ -244,7 +245,20 @@ export class AssistantService {
   // The picture: what is free, and why
   // -------------------------------------------------------------------------
 
-  async picture(): Promise<Picture> {
+  /** One picture for everybody asking about the same data at once. */
+  private readonly sharedPicture = new SharedRead<Picture>();
+
+  /**
+   * The money's whole picture. Asked by several places on every change
+   * ("Puedes gastar hoy", the widget...): those asking about the same data
+   * within a few seconds share one reading (`SharedRead`).
+   */
+  picture(): Promise<Picture> {
+    const key = `${untracked(this.database.dataVersion)}|${isoDay(new Date())}`;
+    return this.sharedPicture.get(key, () => this.readPicture());
+  }
+
+  private async readPicture(): Promise<Picture> {
     const db = this.db;
     const today = isoDay(new Date());
     const month = monthOf(today);
@@ -294,8 +308,9 @@ export class AssistantService {
     }
     payments.sort((a, b) => a.dueOn.localeCompare(b.dueOn));
 
-    // The goals: what they hold, and what this month would want.
-    await this.goals.load();
+    // The goals: what they hold, and what this month would want. The goals'
+    // own reading of this same data, when it already has one.
+    await this.goals.fresh();
     const live = this.goals.live();
     const lastMonthEnd = `${shiftMonth(month, -1)}-${String(daysInMonth(shiftMonth(month, -1))).padStart(2, '0')}`;
     const before = await savedOn(goalsRepo, live.map(g => g.terms), lastMonthEnd, rates);

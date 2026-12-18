@@ -14,7 +14,7 @@
 
 import { Injectable, computed, signal } from '@angular/core';
 
-import { DICTIONARIES, LANGUAGES, SPANISH, type Language, type TranslationKey } from './translations';
+import { LANGUAGES, SPANISH, type Language, type TranslationKey } from './translations';
 
 const STORAGE_KEY = 'finance.language';
 
@@ -23,7 +23,7 @@ const DEFAULT: Language = 'es';
 
 @Injectable({ providedIn: 'root' })
 export class I18nService {
-  readonly language = signal<Language>(readStored());
+  readonly language = signal<Language>(readStored() === 'en' && loadedEnglish ? 'en' : 'es');
 
   readonly languages = LANGUAGES;
 
@@ -40,7 +40,16 @@ export class I18nService {
    */
   readonly dateLocale = computed(() => (this.language() === 'en' ? 'en-GB' : 'es-CO'));
 
+  /**
+   * Switches language. English lives in a chunk of its own (most people never
+   * use it, and it was half of the first file the phone reads), so it is read
+   * first and the words change once it is here, all at once.
+   */
   set(language: Language): void {
+    if (language === 'en' && !loadedEnglish) {
+      void loadEnglish().then(() => this.set('en'));
+      return;
+    }
     this.language.set(language);
     try {
       localStorage.setItem(STORAGE_KEY, language);
@@ -67,16 +76,34 @@ export class I18nService {
    */
   t(key: TranslationKey, values?: Record<string, string | number>): string {
     const singular = values?.['count'] === 1 ? (`${key}.one` as TranslationKey) : null;
-    const chosen = singular !== null && (DICTIONARIES[this.language()]?.[singular] ?? SPANISH[singular])
+    const words = this.language() === 'en' ? loadedEnglish : null;
+    const chosen = singular !== null && (words?.[singular] ?? SPANISH[singular])
       ? singular
       : key;
 
-    const phrase = DICTIONARIES[this.language()]?.[chosen] ?? SPANISH[chosen] ?? key;
+    const phrase = words?.[chosen] ?? SPANISH[chosen] ?? key;
     if (!values) return phrase;
 
     return phrase.replace(/\{(\w+)\}/g, (whole, name: string) =>
       name in values ? String(values[name]) : whole);
   }
+}
+
+/** English once read: null until `loadEnglish` brought its chunk in. */
+let loadedEnglish: Record<TranslationKey, string> | null = null;
+
+/** Reads English's chunk; resolves at once when it is already here. */
+export async function loadEnglish(): Promise<void> {
+  if (loadedEnglish) return;
+  loadedEnglish = (await import('./translations-en')).ENGLISH;
+}
+
+/**
+ * Before the app starts: a person who chose English gets English from the
+ * first screen, never a flash of Spanish. Nothing to wait for otherwise.
+ */
+export async function loadStoredLanguage(): Promise<void> {
+  if (readStored() === 'en') await loadEnglish().catch(() => undefined);
 }
 
 function readStored(): Language {

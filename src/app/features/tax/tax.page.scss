@@ -222,6 +222,23 @@ ion-content { --background: var(--app-bg); }
     }
     .gloss { color: var(--app-mu); font-weight: 400; font-size: 12.5px; }
     .ui-info { margin-left: 3px; }
+    .auto {
+      display: block;
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--app-mu);
+    }
+    .again {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0;
+      background: none;
+      border: 0;
+      color: var(--ion-color-primary);
+      font-weight: 600;
+      ion-icon { font-size: 14px; }
+    }
   }
 
   .box, &.total .box { font-weight: 600; }
@@ -455,6 +472,152 @@ ion-content { --background: var(--app-bg); }
   }
 }
 
+.by-month {
+  .by-month-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0 10px;
+    border: 0;
+    background: none;
+    color: var(--app-tx);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    .ui-tx b { font-size: 15px; font-weight: 600; margin-top: 1px; }
+  }
+
+  // One card per month: its salary to type, then what it pays.
+  .pay-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 0 10px;
+  }
+
+  .pay-card {
+    border: 1px dashed var(--app-line, rgba(140, 150, 175, 0.45));
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    &.changed {
+      border: 1.5px solid #d4b24c;
+      background: rgba(212, 178, 76, 0.06);
+    }
+    &.year {
+      border: 0;
+      .pay-name { text-transform: none; }
+      background: var(--app-card2, rgba(140, 150, 175, 0.12));
+    }
+  }
+
+  .pay-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    .pay-name { font-size: 16px; font-weight: 700; text-transform: capitalize; flex: 1; }
+  }
+  .pay-tag {
+    font-size: 11.5px;
+    color: var(--app-mu);
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--app-card2, rgba(140, 150, 175, 0.12));
+    white-space: nowrap;
+    &.on { color: #d4b24c; background: rgba(212, 178, 76, 0.16); font-weight: 700; }
+  }
+  .reset {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(212, 178, 76, 0.18);
+    color: var(--app-tx);
+    padding: 0;
+    ion-icon { font-size: 18px; }
+  }
+
+  .pay-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    small { font-size: 12px; color: var(--app-mu); }
+  }
+  .pay-input {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1.5px solid #d4b24c;
+    background: rgba(212, 178, 76, 0.06);
+    border-radius: 11px;
+    padding: 10px 12px;
+    .cur { color: var(--app-mu); font-weight: 600; }
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: none;
+      color: var(--app-tx);
+      font: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      outline: none;
+      padding: 0;
+      font-variant-numeric: tabular-nums;
+      &::placeholder { color: var(--app-mu); font-weight: 600; opacity: 1; }
+    }
+    ion-icon { color: #d4b24c; font-size: 18px; flex: none; }
+  }
+
+  .pay-parts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+
+    > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    small { font-size: 12px; color: var(--app-mu); }
+    b { font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--app-tx); }
+    b.mu { color: var(--app-mu); font-weight: 500; }
+    .total b { font-weight: 800; }
+  }
+  .rate-in {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    align-self: flex-start;
+    border: 1.5px solid rgba(212, 178, 76, 0.45);
+    background: rgba(212, 178, 76, 0.05);
+    border-radius: 8px;
+    padding: 2px 7px;
+    margin: 1px 0 2px;
+
+    input {
+      width: 4.2em;
+      border: 0;
+      background: transparent;
+      color: var(--app-tx);
+      font: inherit;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      padding: 0;
+      outline: none;
+      &::placeholder { color: var(--app-mu); opacity: 1; }
+    }
+    > span { font-size: 12px; color: var(--app-mu); }
+    &.on { border-color: #d4b24c; background: rgba(212, 178, 76, 0.12); }
+    &:focus-within { border-color: #d4b24c; }
+  }
+  .pay-ibc { font-size: 12px; color: var(--app-mu); }
+}
+
 .extras {
   display: flex;
   flex-direction: column;
@@ -511,3 +674,81 @@ ion-content { --background: var(--app-bg); }
   .kinds { margin-top: 12px; }
   .close { width: 100%; margin-top: 12px; }
 }
+
+/* The 2027 reform, still a bill: said on top, with its switch. */
+.reform {
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--app-line, rgba(255, 255, 255, 0.08));
+
+  &.on { border-color: rgba(246, 185, 59, 0.55); }
+
+  .reform-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    ion-icon:first-child { font-size: 20px; color: #f6b93b; flex: none; }
+    b { flex: 1; font-size: 15px; }
+  }
+
+  p { margin: 6px 0 10px; font-size: 13px; line-height: 1.4; opacity: 0.85; }
+
+  .reform-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+/* A long explanation (the reform's) keeps its lines and scrolls inside. */
+.info-bubble {
+  white-space: pre-line;
+  max-height: 76vh;
+  overflow-y: auto;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+// Each month's withholding, one per row: the month and its figure (the app's,
+// dashed, or the one typed), what was received that month and what each part
+// withholds, and whether the figure is the app's or typed (with its X back).
+.months:has(.month-top) {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.months .month {
+  .month-top {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    span { flex: 0 0 auto; font-size: 13px; color: var(--app-tx); font-weight: 600; }
+    input { flex: 1 1 auto; text-align: right; }
+  }
+  .month-parts {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    small { font-size: 11px; color: var(--app-mu); line-height: 1.35; font-variant-numeric: tabular-nums; }
+  }
+  &.auto {
+    border-style: dashed;
+    background: transparent;
+  }
+  .month-auto, .month-reset small { font-size: 10px; color: var(--app-mu); line-height: 1.3; }
+  .month-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--app-mu);
+    cursor: pointer;
+    ion-icon { font-size: 14px; }
+  }
+}
+
+.sheet-hint { margin: 0 4px 10px; font-size: 13px; color: var(--app-mu); text-align: center; }

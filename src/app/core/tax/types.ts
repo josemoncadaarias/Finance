@@ -38,6 +38,12 @@ export interface UvtBand {
 export interface TaxInputs {
   year: number;
   /**
+   * Whether the year is worked out under the reform coming in 2027 (the Ley
+   * de Rescate Económico, still a bill, and Ley 2381's solidarity steps).
+   * Absent means yes from 2027 on; earlier years ignore it. See `law.ts`.
+   */
+  reform?: boolean;
+  /**
    * Which layout of the form this simulation was saved under. Absent on
    * anything saved before revision 2, which placed the expected yields in
    * rentas no laborales - see `withDefaults`.
@@ -60,6 +66,27 @@ export interface TaxInputs {
 
   monthlySalaryMinor: number;
   monthsWorked: number;
+  /**
+   * The salary of a month that was not the usual one, by month (January
+   * first). Null, or absent, is "the usual": `monthlySalaryMinor` while the
+   * month is within `monthsWorked`, counted from January, else nothing.
+   *
+   * A month's pay can differ - office equipment handed over in the person's
+   * name and taxed as pay, a raise, a month not worked - and the contributions
+   * of that month follow it, since the IBC is a monthly figure. Jose,
+   * 2026-12-08.
+   */
+  monthlySalaryOverridesMinor?: readonly (number | null)[];
+  /**
+   * The health, pension and solidarity-fund rates of a month typed apart
+   * from what the law and the kind of work give, by month (January first).
+   * Null, or absent, is the usual rate: `healthScaled` / `pensionScaled` or
+   * the kind of work's, and the solidarity step of that month's IBC. Jose,
+   * 2026-12-09.
+   */
+  monthlyHealthOverridesScaled?: readonly (number | null)[];
+  monthlyPensionOverridesScaled?: readonly (number | null)[];
+  monthlySolidarityOverridesScaled?: readonly (number | null)[];
   otherLabourIncomeMinor: number;
   /**
    * Of the monthly salary, what is paid but agreed as NOT salary - bonuses,
@@ -68,6 +95,38 @@ export interface TaxInputs {
    * the contribution base (Ley 1393 de 2010 art. 30). Jose, 2026-09-25.
    */
   nonSalaryMonthlyMinor?: number;
+
+  /**
+   * What an ordinary salary carries beside the monthly pay, and an integral
+   * salary does not (its 30% factor prestacional already holds them, CST art.
+   * 132). Each one absent is worked out by the app (`benefitsOf`); a figure
+   * typed is used as it is. Only for `ordinary`. Jose, 2026-12-14.
+   *
+   * - The prima de servicios of the year: half a month's salary in June and
+   *   in December (CST art. 306). Taxable pay, not part of the IBC.
+   * - The cesantías the employer consigned to the fund (or paid) this year,
+   *   which are the previous year's: they are income when consigned or paid
+   *   (art. 27 num. 3 E.T.), and exempt by art. 206 num. 4 depending on the
+   *   average monthly salary of the last six months.
+   * - The intereses sobre cesantías paid this year (12% a year, by 31
+   *   January, Ley 52 de 1975): income, with the same exemption.
+   */
+  servicePrimaMinor?: number;
+  severanceMinor?: number;
+  severanceInterestMinor?: number;
+  /** The average monthly salary of the last six months, which sets the share of art. 206 num. 4. */
+  severanceAverageSalaryMinor?: number;
+  /**
+   * The kind of work of the year BEFORE, which decides whether cesantías and
+   * their interest arrive this year: they are consigned in February and paid
+   * in January for the year before (art. 27 E.T.), so only an ordinary salary
+   * last year brings them; an integral one, independent work or no work
+   * ('none') brings nothing. Absent means the same kind as this year.
+   * Jose, 2026-12-14.
+   */
+  previousEmployment?: EmploymentKind | 'none';
+  /** Last year's monthly salary, which the cesantías received this year are. Absent: this year's. */
+  previousMonthlySalaryMinor?: number;
 
   /** Overrides for what this kind of work contributes on, and at what rates. */
   baseShareScaled?: number;
@@ -115,6 +174,13 @@ export interface TaxInputs {
    * carry none.
    */
   financialYieldMinor: number;
+  /**
+   * The inflationary component the app itself last put in the box. While the
+   * box still holds it, the box follows the app's figure as new months of
+   * inflation come in; a figure typed by the person differs and stays.
+   * Absent on simulations saved before 2026-12-09.
+   */
+  inflationaryGiven?: number;
   inflationaryScaled: number;
 
   /**
@@ -147,8 +213,12 @@ export interface TaxInputs {
 
   occasionalTaxMinor: number;
 
-  /** Twelve figures, one per month. */
-  monthlyWithholdingMinor: readonly number[];
+  /**
+   * The payroll withholding of each month, January first. Null is "worked
+   * out by the app" (procedimiento 1, art. 383 E.T., `withholdingOf`); a
+   * figure is what the payslip said. Jose, 2026-12-14.
+   */
+  monthlyWithholdingMinor: readonly (number | null)[];
   extraWithholdingMinor: readonly number[];
   /** What each extra withholding was for. Words for the person; ignored by the arithmetic. */
   extraWithholdingLabels?: readonly string[];
@@ -170,6 +240,10 @@ export interface TaxResult {
   solidarityMinor: number;
   contributionsMinor: number;
   labourNetMinor: number;
+  /** Of the cesantías and their interest, the share art. 206 num. 4 leaves exempt. */
+  severanceExemptScaled: number;
+  /** Cesantías and interest exempt: a renta exenta inside the 40% / UVT cap. */
+  severanceExemptMinor: number;
   /** Casilla 46. */
   feeNetMinor: number;
   capitalNetMinor: number;
@@ -177,13 +251,22 @@ export interface TaxResult {
   capitalNonTaxableMinor: number;
   generalNetMinor: number;
   voluntaryMinor: number;
+  /** Casilla 35: the voluntary contributions within 30% of income and 3,800 UVT. */
+  voluntaryExemptMinor: number;
+  /** Housing interest within 1,200 UVT a year. */
+  housingDeductionMinor: number;
+  /** What the 25% of art. 206 num. 10 is worked out on. */
+  labourExemptBaseMinor: number;
   labourExemptMinor: number;
   dependentDeductionMinor: number;
   healthPolicyMinor: number;
   beforeCapMinor: number;
   capMinor: number;
   cappedMinor: number;
+  /** Casilla 139 outside the cap; nothing under the reform, which counts them inside it. */
   dependentsMinor: number;
+  /** Under the 2027 reform: the 72 UVT per dependent, counted inside the cap. */
+  dependentsInCapMinor: number;
   eInvoiceMinor: number;
   deductionsMinor: number;
   taxableMinor: number;

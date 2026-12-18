@@ -19,8 +19,6 @@ import { Router } from '@angular/router';
 import { DEVICE } from '../../core/device/device';
 import { Keyboard } from '@capacitor/keyboard';
 import { IonContent, IonHeader, IonIcon, IonModal, IonSpinner } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import * as allIcons from 'ionicons/icons';
 
 import { DatabaseService } from '../../core/database/database.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -47,7 +45,7 @@ import { CustomIconsService } from '../../core/icons/custom-icons.service';
 import { cardStatement } from '../../core/cards/statement';
 import { bankFigures, cardMovements } from '../../core/cards/card-data';
 import { cardLine } from '../debts/card-words';
-import { todayIso } from '../../core/yields/days';
+import { TodayService } from '../../core/time/today.service';
 import { LoansRepository } from '../../core/loans/loans.repository';
 import { YieldsRepository } from '../../core/database/repositories/yields.repository';
 import { ComposeService } from '../../core/ui/compose.service';
@@ -259,7 +257,9 @@ export class MovementsPage {
   readonly outlined = outlined;
 
   /** Today, so a picker opens somewhere useful rather than in 1970. */
-  readonly today = todayIso();
+  /** Today, moving at midnight and on coming back to the app: "Hoy" and "Ayer" follow it. */
+  private readonly day = inject(TodayService);
+  get today(): string { return this.day.today(); }
 
   readonly label = computed(() => {
     const text = periodLabel(this.filter.period(), this.i18n.dateLocale(), this.i18n.t('period.all'));
@@ -476,7 +476,6 @@ export class MovementsPage {
     // are needed is not known until runtime. Ionicons draws nothing for a name
     // it was never given - which is exactly why the two main buttons rendered
     // as empty circles.
-    addIcons(allIcons as unknown as Record<string, string>);
 
     // The images accounts wear. Loaded here rather than left to whichever
     // screen happens to have loaded them already: an account with a bank logo

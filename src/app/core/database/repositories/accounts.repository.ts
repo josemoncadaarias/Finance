@@ -271,6 +271,22 @@ export class AccountsRepository {
   }
 
   /**
+   * `balanceOn` for many accounts in ONE query (each query crosses the
+   * native bridge on a phone, which costs more than the query itself).
+   * An id not found is absent from the map.
+   */
+  async balancesOn(ids: readonly number[], day: IsoDate): Promise<Map<number, number>> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return new Map();
+    const rows = await this.db.query<{ id: number; total: number }>(
+      `SELECT a.id, a.opening_balance_minor + COALESCE((
+         SELECT SUM(t.amount_minor) FROM transactions t
+         WHERE t.account_id = a.id AND t.occurred_on <= ?), 0) AS total
+       FROM accounts a WHERE a.id IN (${unique.map(() => '?').join(', ')})`, [day, ...unique]);
+    return new Map(rows.map(row => [row.id, row.total]));
+  }
+
+  /**
    * Moves the opening figure so the account agrees with the bank on a day.
    *
    * The years before the first statement somebody imports are never going to

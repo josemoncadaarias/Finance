@@ -244,7 +244,10 @@ test('non-salary payments leave the base, except what passes 40% of the pay', ()
   assert.equal(paid.monthlyBaseMinor, pesos(12_000_000));
   // Still income, all of it.
   const inputs = sheetInputs({});
-  assert.equal(paid.grossLabourMinor, inputs.monthsWorked * pesos(20_000_000) + inputs.otherLabourIncomeMinor);
+  // Plus the prima, the cesantías and their interest, worked out on the 10
+  // million of salary only: the bonuses are no base for them (CST art. 128).
+  assert.equal(paid.grossLabourMinor, inputs.monthsWorked * pesos(20_000_000) + inputs.otherLabourIncomeMinor
+    + pesos(10_000_000) + pesos(10_000_000) + pesos(1_200_000));
 
   // Under 40%, none of it counts; and someone independent has no such split.
   const small = simulate(sheetInputs({
@@ -377,13 +380,16 @@ test('a simulation is kept per year, and survives the form growing', async () =>
   // the fixed-length lists come back at their length rather than short.
   const old = withDefaults(2026, { monthlySalaryMinor: 5, monthlyWithholdingMinor: [1, 2] });
   assert.equal(old.monthlyWithholdingMinor.length, 12);
-  assert.deepEqual(old.monthlyWithholdingMinor.slice(0, 3), [1, 2, 0]);
+  // A month never stored is left to the app (null): it works it out.
+  assert.deepEqual(old.monthlyWithholdingMinor.slice(0, 3), [1, 2, null]);
   assert.equal(old.voluntaryCapUvt, 3800, 'a cap added later arrives with its default');
 
   // Never zero where a reasonable figure exists: a year with no resolution yet
   // borrows the latest one, and the screen labels it as borrowed.
   assert.equal(defaultInputs(2026).uvtMinor, pesos(52_374));
-  assert.equal(defaultInputs(2027).uvtMinor, pesos(52_374), 'borrowed from 2026');
+  assert.equal(defaultInputs(2028).uvtMinor, pesos(55_673), 'borrowed from 2027');
+  // 2027 has the DIAN's draft resolution, said to be an estimate.
+  assert.equal(defaultInputs(2027).uvtMinor, pesos(55_673));
 
   await db.close();
 });
@@ -436,12 +442,16 @@ test('each parameter says whether it is official, borrowed or estimated', async 
   assert.equal(wage2026.value, pesos(1_750_905));
   assert.equal(wage2026.standing, 'official');
 
-  // A year with nothing published borrows the latest one, and says so.
+  // 2027 is not decreed: the scenario Jose works with, said to be an estimate.
   const wage2027 = minimumWageFor(2027);
-  assert.equal(wage2027.value, pesos(1_750_905));
-  assert.equal(wage2027.standing, 'reference');
-  assert.equal(wage2027.fromYear, 2026);
-  assert.equal(uvtFor(2027).standing, 'reference');
+  assert.equal(wage2027.value, pesos(1_869_441));
+  assert.equal(wage2027.standing, 'estimate');
+  assert.equal(wage2027.fromYear, 2027);
+  // A year with nothing at all borrows the latest one, and says so.
+  assert.equal(minimumWageFor(2028).standing, 'reference');
+  assert.equal(minimumWageFor(2028).fromYear, 2027);
+  assert.equal(uvtFor(2027).standing, 'estimate', 'the DIAN draft of November 2026');
+  assert.equal(uvtFor(2028).standing, 'reference');
 
   // The inflationary component. Published the year after, so for the year in
   // progress there are two answers, depending on how much of it has passed.
@@ -455,15 +465,51 @@ test('each parameter says whether it is official, borrowed or estimated', async 
   assert.equal(march.value, 554_300);
   assert.equal(march.fromYear, 2025);
 
-  // Past the first half: this year's own data. 6,24% / 10,05%.
+  // Past the first half: this year's own data. With no month on record, the
+  // inflation the app shipped with (August, 6,24%) over the latest DTF.
   const september = inflationaryFor(2026, new Date(2026, 8, 11));
   assert.equal(september.standing, 'estimate');
-  assert.equal(september.value, Math.round((6.24 / 10.05) * 1_000_000));
-  assert.ok(Math.abs(september.value / 10_000 - 62.09) < 0.01, 'about 62,09%');
+  assert.equal(september.value, Math.round((6.24 / 10.70) * 1_000_000));
+
+  // With the DANE's months on record, the newest one of the year: November,
+  // 6,62% in twelve months (index 161,92 against 151,87).
+  const months = [
+    { month: '2025-11', index_scaled: 15187 },
+    { month: '2026-08', index_scaled: 16042 },
+    { month: '2026-11', index_scaled: 16192 },
+  ];
+  const december = inflationaryFor(2026, new Date(2026, 11, 9), months);
+  assert.equal(december.standing, 'estimate');
+  assert.equal(december.value, Math.round((6.62 / 10.70) * 1_000_000));
+  assert.match(december.source ?? '', /noviembre 2026/);
 
   // July is the turn - six months have passed.
   assert.equal(inflationaryFor(2026, new Date(2026, 5, 30)).standing, 'reference', 'June is still the first half');
   assert.equal(inflationaryFor(2026, new Date(2026, 6, 1)).standing, 'estimate');
+});
+
+test('the inflationary figure follows the DANE months and never a typed one', async () => {
+  const { yearInflationSoFar, defaultInputs, useThisYearsParameters, inflationaryFor } = await import('../../src/app/core/tax/defaults.ts');
+  const months = [
+    { month: '2025-09', index_scaled: 15148 },
+    { month: '2025-11', index_scaled: 15187 },
+    { month: '2026-09', index_scaled: 16101 },
+    { month: '2026-11', index_scaled: 16192 },
+  ];
+  assert.deepEqual(yearInflationSoFar(months, 2026), { inflationPct: 6.62, month: '2026-11' });
+  assert.deepEqual(yearInflationSoFar(months.slice(0, 3), 2026), { inflationPct: 6.29, month: '2026-09' });
+  assert.equal(yearInflationSoFar(months, 2027), null);
+
+  const today = new Date(2026, 11, 9);
+  const now = inflationaryFor(2026, today, months).value;
+
+  // A box still holding the figure the app gave before (6,24% / 10,05%) moves.
+  const old = { ...defaultInputs(2026, new Date(2026, 8, 11)), inflationaryScaled: 620_896, inflationaryGiven: undefined };
+  assert.equal(useThisYearsParameters(old, today, months).inflationaryScaled, now);
+
+  // One the person typed stays.
+  const typed = { ...defaultInputs(2026, new Date(2026, 8, 11)), inflationaryScaled: 600_000 };
+  assert.equal(useThisYearsParameters(typed, today, months).inflationaryScaled, 600_000);
 });
 
 test('filling the gaps never replaces a figure someone typed', async () => {
@@ -703,4 +749,78 @@ test('a figure standing in for a year it cannot describe says so', () => {
   // estimate, never a figure from a year still to come.
   const thisYear = parametersFor(2025);
   assert.equal(borrowedFromLater(thisYear.inflationary, 2025), false);
+});
+
+// ---------------------------------------------------------------------------
+// The salary of each month (Jose, 2026-12-08): a month paid differently -
+// equipment handed over as pay, a raise, a month not worked - contributes on
+// its own pay, since the IBC is a monthly figure.
+
+test('with no month typed apart, nothing moves', () => {
+  const base = sheetInputs();
+  const same = simulate({ ...base, monthlySalaryOverridesMinor: Array(12).fill(null) });
+  assert.deepEqual(same, simulate(base));
+});
+
+test('a month paid more adds its own pay and its own contributions', () => {
+  const minimumWageMinor = pesos(1_750_905);
+  const base = sheetInputs({ employment: 'ordinary', minimumWageMinor, monthlySalaryMinor: pesos(10_000_000) });
+  const usual = simulate(base);
+  const june = simulate({ ...base, monthlySalaryOverridesMinor: [null, null, null, null, null, pesos(14_000_000)] });
+
+  // 4 million more, and the prima of that semester follows it: 4 million / 12.
+  assert.equal(june.grossLabourMinor - usual.grossLabourMinor, pesos(4_000_000) + Math.round(pesos(4_000_000) / 12));
+  // 4% health and 4% pension on 4 million more that month; the month stays
+  // in the 1% solidarity step, so 1% more of it too.
+  assert.equal(june.healthMinor - usual.healthMinor, pesos(160_000));
+  assert.equal(june.pensionMinor - usual.pensionMinor, pesos(160_000));
+  assert.equal(june.solidarityMinor - usual.solidarityMinor, pesos(40_000));
+  // The usual month the form describes stays the usual month.
+  assert.equal(june.monthlyBaseMinor, usual.monthlyBaseMinor);
+});
+
+test('a month typed apart takes its own solidarity step and ceiling', () => {
+  const minimumWageMinor = pesos(1_000_000);
+  const base = sheetInputs({ employment: 'ordinary', minimumWageMinor, monthlySalaryMinor: pesos(3_000_000) });
+  const big = simulate({ ...base, monthlySalaryOverridesMinor: [pesos(40_000_000)] });
+  const usual = simulate(base);
+  // January above the ceiling: its IBC is 25 minimum wages, at the top 2%.
+  const january = 25 * minimumWageMinor;
+  assert.equal(big.solidarityMinor - usual.solidarityMinor, applyRate(january, 20_000));
+  assert.equal(big.healthMinor - usual.healthMinor, applyRate(january, 40_000) - applyRate(pesos(3_000_000), 40_000));
+});
+
+test('a month at 0 is a month not worked, whatever the months worked say', () => {
+  const base = sheetInputs({ employment: 'ordinary', monthlySalaryMinor: pesos(5_000_000), monthsWorked: 12 });
+  const started = simulate({ ...base, monthlySalaryOverridesMinor: [0, 0] });
+  const ten = simulate({ ...base, monthsWorked: 10 });
+  assert.equal(started.grossLabourMinor, ten.grossLabourMinor);
+  assert.equal(started.contributionsMinor, ten.contributionsMinor);
+});
+
+// ---------------------------------------------------------------------------
+// The rates of each month (Jose, 2026-12-09): health, pension and the
+// solidarity fund come with the law's percentage for the kind of work, and a
+// month can take another one typed apart.
+
+test('a rate typed for one month changes only that month', () => {
+  const minimumWageMinor = pesos(1_000_000);
+  const base = sheetInputs({ employment: 'ordinary', minimumWageMinor, monthlySalaryMinor: pesos(10_000_000) });
+  const usual = simulate(base);
+  const typed = simulate({
+    ...base,
+    monthlyHealthOverridesScaled: [null, null, 50_000],
+    monthlyPensionOverridesScaled: [null, null, null, 0],
+    monthlySolidarityOverridesScaled: [null, null, null, null, 0],
+  });
+  const ibc = pesos(10_000_000);
+  // March's health at 5% instead of 4%, April with no pension, May with no solidarity.
+  assert.equal(typed.healthMinor - usual.healthMinor, applyRate(ibc, 10_000));
+  assert.equal(usual.pensionMinor - typed.pensionMinor, applyRate(ibc, 40_000));
+  assert.equal(usual.solidarityMinor - typed.solidarityMinor, applyRate(ibc, 10_000));
+  // The usual month the form describes keeps the law's rates.
+  assert.equal(typed.solidarityRateScaled, usual.solidarityRateScaled);
+  // Emptied again, nothing moves.
+  const back = simulate({ ...base, monthlyHealthOverridesScaled: Array(12).fill(null) });
+  assert.deepEqual(back, usual);
 });

@@ -3,7 +3,8 @@
  * mockups `54a`-`54h`: with one account chosen it showed the figure of all
  * of them). All accounts keep `spendRoom` (51). One account:
  *
- *   - an account income comes into (a salary account): what usually comes
+ *   - an account income mostly comes into (a salary account: its income at
+ *     least what it receives from the person's other accounts): what usually comes
  *     into it a month (its income and the transfers it receives, average of
  *     the last 3 whole months), less the savings share of its income only,
  *     less what already left it this month (spending and transfers to other
@@ -108,7 +109,13 @@ export function accountRoom(input: {
   }
 
   const free = input.holdsMinor - keptMinor - paymentsMinor;
-  if (incomeMinor > 0) {
+  // A salary account only when income is what mostly comes in. An account
+  // the person keeps refilling from their other accounts, with a little
+  // income beside it (interest, a refund), is spent from what it holds:
+  // weighed against one month's average, every refill this month read as
+  // money already gone (Jose, 2026-12-10: Leidy Plata held over 2 million
+  // and said 0 a day).
+  if (incomeMinor > 0 && incomeMinor >= receivedMinor) {
     const inflowMinor = incomeMinor + receivedMinor;
     const saveMinor = Math.round(incomeMinor * input.savePct / 100);
     const outMinor = Math.max(0, input.thisMonth.outMinor) + Math.max(0, input.thisMonth.sentMinor);

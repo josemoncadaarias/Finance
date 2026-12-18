@@ -69,6 +69,26 @@
       </span>
     </section>
 
+    <!-- 2027 on: the reform still going through Congress, on by default,
+         one switch to compare with today's rules (law.ts). -->
+    @if (reformYear()) {
+      <div class="ui-card reform" [class.on]="reformOn()">
+        <div class="reform-top">
+          <ion-icon [name]="reformOn() ? 'construct-outline' : 'document-text-outline'"></ion-icon>
+          <b class="wrap">{{ text.reformTitle }}</b>
+          <span class="ui-info" role="button" (click)="info.set(text.reformDetail)"
+                [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span>
+        </div>
+        <p class="wrap">{{ reformOn() ? text.reformOn : text.reformOff }}</p>
+        <div class="reform-switch">
+          <span>{{ text.reformSwitch }}</span>
+          <button type="button" class="ui-switch" [class.on]="reformOn()" role="switch"
+                  [attr.aria-checked]="reformOn()" [attr.aria-label]="text.reformSwitch"
+                  (click)="toggleReform()"></button>
+        </div>
+      </div>
+    }
+
     @if (inputs().uvtMinor === 0) {
       <div class="ui-banner warn missing">
         <ion-icon name="alert-circle-outline"></ion-icon>
@@ -131,6 +151,15 @@
                                 [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span>
                         }
                       </span>
+                      @if (isAuto(row)) {
+                        @if (worksItself(row)) {
+                          <small class="auto">{{ 'tax.auto.worked' | t }}</small>
+                        } @else {
+                          <button type="button" class="auto again" (click)="$event.preventDefault(); workOut(row)">
+                            <ion-icon name="refresh-outline"></ion-icon>{{ 'tax.auto.again' | t }}
+                          </button>
+                        }
+                      }
                     </span>
                     <span class="field">
                       @if ($any(row).format === 'money') { <span class="unit pre">$</span> }
@@ -246,6 +275,17 @@
                       </button>
                     }
 
+                    @case ('previousEmployment') {
+                      <button type="button" class="employment" (click)="previousSheet.set(true)">
+                        <span class="ui-tx">
+                          <small>{{ text.previousTitle }}</small>
+                          <b>{{ previousTitleOf(previousKind()) }}</b>
+                          <small class="wrap detail">{{ text.previousHint }}</small>
+                        </span>
+                        <ion-icon class="ui-chev" name="chevron-down-outline"></ion-icon>
+                      </button>
+                    }
+
                     @case ('sources') {
                       <div class="sources">
                         <span class="ui-lab">{{ 'ui.tax.sourcesCount' | t:{ count: sources.length } }}</span>
@@ -303,7 +343,7 @@
                       <div class="bands">
                         <span class="ui-lab">{{ text.rateTableTitle }}</span>
                         <div class="table">
-                          @for (band of bands; track band.fromUvt; let i = $index) {
+                          @for (band of bandsOf(); track band.fromUvt; let i = $index) {
                             <div class="band" [class.on]="activeBand() === i">
                               <span>{{ fill(text.rateBand, { from: band.fromUvt.toLocaleString('es-CO') }) }}</span>
                               <b>{{ band.rateScaled / 10000 }}%</b>
@@ -313,16 +353,122 @@
                       </div>
                     }
 
+                    @case ('monthlySalary') {
+                      <!-- The salary of each month: the usual one unless typed
+                           apart, and what that month contributes. -->
+                      <div class="by-month">
+                        <button type="button" class="by-month-head" (click)="payOpen.set(!payOpen())"
+                                [attr.aria-expanded]="payOpen()">
+                          <span class="ui-tx">
+                            <small>{{ text.payTitle }}</small>
+                            <b class="wrap">{{ payLine() }}</b>
+                          </span>
+                          <ion-icon class="ui-chev" [name]="payOpen() ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+                        </button>
+                        @if (payOpen()) {
+                          <p class="note">{{ text.payHint }}
+                            <span class="ui-info" role="button" (click)="info.set(text.payWhy)"
+                                  [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span>
+                          </p>
+                          <div class="pay-list">
+                            @for (name of months; track name; let i = $index) {
+                              @let month = payMonths()[i];
+                              <div class="pay-card" [class.changed]="monthChanged(month)">
+                                <div class="pay-top">
+                                  <b class="pay-name">{{ name }}</b>
+                                  <span class="pay-tag" [class.on]="monthChanged(month)">{{ monthChanged(month) ? text.payChanged : text.payUsual }}</span>
+                                  @if (monthChanged(month)) {
+                                    <button type="button" class="reset" (click)="resetPay(i)"
+                                            [attr.aria-label]="fill(text.payReset, { month: name })">
+                                      <ion-icon name="close-outline"></ion-icon>
+                                    </button>
+                                  }
+                                </div>
+                                <label class="pay-field">
+                                  <small>{{ text.paySalary }}</small>
+                                  <span class="pay-input">
+                                    <span class="cur">$</span>
+                                    <input type="text" inputmode="decimal"
+                                           [value]="payText(i)"
+                                           [placeholder]="payPlaceholder(i)"
+                                           (input)="onPay(i, typed($event.target, 'money'))"
+                                           (blur)="endDraft('pay' + i)">
+                                    <ion-icon name="create-outline"></ion-icon>
+                                  </span>
+                                </label>
+                                @if (month.contributionsMinor > 0) {
+                                  <div class="pay-parts">
+                                    @for (part of rateParts; track part.key) {
+                                      @let typedRate = rateTyped(month, part.key);
+                                      <span>
+                                        <small>{{ text[part.label] }}</small>
+                                        <label class="rate-in" [class.on]="typedRate">
+                                          <input type="text" inputmode="decimal"
+                                                 [value]="rateText(part.key, i)"
+                                                 [placeholder]="ratePlaceholder(part.key, i)"
+                                                 [attr.aria-label]="fill(text.payRateOf, { part: text[part.label], month: name })"
+                                                 (input)="onRate(part.key, i, typed($event.target, 'percent'))"
+                                                 (blur)="endDraft(part.key + i)">
+                                          <span>%</span>
+                                        </label>
+                                        <b [class.mu]="partMinor(month, part.key) === 0">{{ partMinor(month, part.key) > 0 ? money(partMinor(month, part.key)) : text.payNone }}</b>
+                                      </span>
+                                    }
+                                    <span class="total"><small>{{ text.payTotal }}</small><b>{{ money(month.contributionsMinor) }}</b></span>
+                                  </div>
+                                  <small class="pay-ibc">{{ fill(text.payIbc, { amount: money(month.baseMinor) }) }}</small>
+                                } @else {
+                                  <small class="pay-ibc">{{ text.payNotWorked }}</small>
+                                }
+                              </div>
+                            }
+                            <div class="pay-card year">
+                              <div class="pay-top"><b class="pay-name">{{ text.payYear }}</b></div>
+                              <div class="pay-parts">
+                                <span><small>{{ text.payHealth }}</small><b>{{ money(result().healthMinor) }}</b></span>
+                                <span><small>{{ text.payPension }}</small><b>{{ money(result().pensionMinor) }}</b></span>
+                                <span><small>{{ text.paySolidarity }}</small><b>{{ money(result().solidarityMinor) }}</b></span>
+                                <span class="total"><small>{{ text.payTotal }}</small><b>{{ money(result().contributionsMinor) }}</b></span>
+                              </div>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+
                     @case ('monthlyWithholding') {
                       <div class="months">
                         @for (name of months; track name; let i = $index) {
-                          <label class="month">
-                            <span>{{ name }}</span>
-                            <input type="text" inputmode="decimal"
-                                   [value]="monthText(i)"
-                                   (focus)="takeOver($event.target)"
-                                   (input)="onMonth(i, typed($event.target, 'money'))"
-                                   (blur)="endDraft('month' + i)">
+                          @let month = withholding()[i];
+                          <label class="month" [class.auto]="!monthTyped(i)">
+                            <div class="month-top">
+                              <span>{{ name }}</span>
+                              <input type="text" inputmode="decimal"
+                                     [value]="monthText(i)"
+                                     (focus)="takeOver($event.target)"
+                                     (input)="onMonth(i, typed($event.target, 'money'))"
+                                     (blur)="endDraft('month' + i)">
+                            </div>
+                            <div class="month-parts">
+                              <small>{{ fill(text.withholdingSalary, { amount: money(month.incomeMinor), withheld: money(month.salaryWorkedMinor) }) }}</small>
+                              @if (month.primaMinor > 0) {
+                                <small>{{ fill(text.withholdingPrima, { amount: money(month.primaMinor) }) }} · {{ fill(text.withholdingApart, { amount: money(month.primaWorkedMinor) }) }}</small>
+                              }
+                              @if (month.interestMinor > 0) {
+                                <small>{{ fill(text.withholdingInterest, { amount: money(month.interestMinor) }) }} · {{ text.withholdingNone }}</small>
+                              }
+                              @if (month.severanceMinor > 0) {
+                                <small>{{ fill(text.withholdingSeverance, { amount: money(month.severanceMinor) }) }} · {{ text.withholdingNone }}</small>
+                              }
+                            </div>
+                            @if (monthTyped(i)) {
+                              <button type="button" class="month-reset" (click)="resetMonth(i)"
+                                      [attr.aria-label]="fill(text.withholdingReset, { month: name })">
+                                <small>{{ text.withholdingTyped }}</small><ion-icon name="close-circle"></ion-icon>
+                              </button>
+                            } @else {
+                              <small class="month-auto">{{ text.withholdingAuto }}</small>
+                            }
                           </label>
                         }
                       </div>
@@ -378,6 +524,27 @@
               <small class="wrap">{{ employmentText[kind].detail }}</small>
             </span>
             @if (inputs().employment === kind) { <ion-icon class="check ui-p" name="checkmark-outline"></ion-icon> }
+          </button>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<ion-modal class="ui-sheet" [isOpen]="previousSheet()" (didDismiss)="previousSheet.set(false)"
+           [initialBreakpoint]="1" [breakpoints]="[0, 1]" [handle]="false">
+  <ng-template>
+    <div class="ui-sheet-body ion-content-scroll-host">
+      <button type="button" class="sheet-cancel" (click)="previousSheet.set(false)">{{ 'entry.cancel' | t }}</button>
+      <h2 class="center">{{ text.previousTitle }}</h2>
+      <p class="wrap sheet-hint">{{ text.previousHint }}</p>
+      <div class="ui-list kinds">
+        @for (kind of previousKinds; track kind) {
+          <button type="button" class="ui-row plain" (click)="setPrevious(kind); previousSheet.set(false)">
+            <app-badge shape="ci" [size]="38" [builtin]="kind === 'none' ? 'pause-circle-outline' : employmentIcon[kind]"
+                       [fixed]="colorOf('situation')"></app-badge>
+            <span class="ui-tx"><b>{{ previousTitleOf(kind) }}</b></span>
+            @if (previousKind() === kind) { <ion-icon class="check ui-p" name="checkmark-outline"></ion-icon> }
           </button>
         }
       </div>

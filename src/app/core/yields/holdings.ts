@@ -41,3 +41,28 @@ export async function holdingsOf(db: SqlDriver, accountId: number, on: IsoDate):
   }
   return all;
 }
+
+/**
+ * The interest an account's products hold that is not in its balance yet
+ * (rule 15): what its products hold today less the account's balance - the
+ * figure "Intereses que aún no pasan a tu saldo" shows on the products
+ * screen. Money moved into the balance ("Pasar al saldo") is already out of
+ * it: the movement raised the balance and the product stayed where it was.
+ */
+export async function interestWaiting(db: SqlDriver, accountId: number, on: IsoDate): Promise<number> {
+  const held = await holdingsOf(db, accountId, on);
+  let products = 0;
+  for (const minor of held.values()) products += minor;
+  const balance = (await new AccountsRepository(db).balance(accountId))?.balance_minor ?? 0;
+  return products - balance;
+}
+
+/**
+ * How much one "Pasar al saldo" may move (Jose, 2026-12-11: the numbers must
+ * add up exactly, and nothing stopped moving more than was waiting). What is
+ * waiting, plus - when a cash-in of this same account is being corrected -
+ * its own amount, which is already out of what is waiting. Never below 0.
+ */
+export function cashInRoom(waitingMinor: number, ownMinor = 0): number {
+  return Math.max(0, waitingMinor + Math.max(0, ownMinor));
+}
