@@ -13,7 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import jsdom from 'jsdom';
 
-import { simulate } from '../../src/app/core/tax/cedula-general.ts';
+import { monthsOfPay, simulate } from '../../src/app/core/tax/cedula-general.ts';
 import { defaultInputs, fillGaps } from '../../src/app/core/tax/defaults.ts';
 import { SPREADSHEET_2026 } from './tax-spreadsheet-2026.mjs';
 import {
@@ -51,11 +51,48 @@ const OTHER_CASES = {
     ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
     monthlySalaryMinor: pesos(20_000_000), nonSalaryMonthlyMinor: pesos(10_000_000), dependents: 0,
   }),
+  'one month paid more (equipment handed over as pay) and two not worked': () => ({
+    ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(15_000_000), nonSalaryMonthlyMinor: pesos(2_000_000), monthsWorked: 12,
+    monthlySalaryOverridesMinor: [0, 0, null, null, null, pesos(19_500_000), null, null, null, null, pesos(120_000_000), null],
+  }),
+  'an independent who started in March, with a smaller month': () => ({
+    ...jose(), employment: 'independent', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(9_000_000), monthsWorked: 10,
+    monthlySalaryOverridesMinor: [0, 0, null, pesos(1_000_000), null, null, null, null, null, null, pesos(9_000_000), pesos(9_000_000)],
+  }),
+  'an ordinary salary of 25 million: cesantías 60% exempt, a prima typed, dependents': () => ({
+    ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(25_000_000), dependents: 1, servicePrimaMinor: pesos(24_100_000),
+    severanceMinor: pesos(23_000_000), voluntaryOwnMinor: pesos(10_000_000),
+  }),
+  'an ordinary salary whose average for the cesantías was typed above 650 UVT': () => ({
+    ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(9_000_000), severanceAverageSalaryMinor: pesos(40_000_000),
+  }),
   'working independently with the 40% cap already full, so the UVT per dependent win': () => ({
     ...jose(),
     employment: 'independent', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
     monthlySalaryMinor: pesos(12_000_000), dependents: 3,
     voluntaryOwnMinor: pesos(60_000_000), housingInterestMinor: pesos(20_000_000),
+  }),
+  'working independently with two dependents and room in the cap: the 10% for one, 72 UVT for the other': () => ({
+    ...jose(),
+    employment: 'independent', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(10_000_000), dependents: 2, voluntaryOwnMinor: 0, housingInterestMinor: 0,
+    capitalIncomeMinor: 0, financialYieldMinor: 0,
+  }),
+  'an employee with deductions under the cap: the 25% after them, housing over 1,200 UVT': () => ({
+    ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(10_000_000), dependents: 1, voluntaryOwnMinor: 0,
+    housingInterestMinor: pesos(70_000_000), healthPolicyMinor: pesos(2_000_000),
+    capitalIncomeMinor: 0, financialYieldMinor: 0,
+  }),
+  'fees with no costs and no salary, four dependents on a small income': () => ({
+    ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(1_750_905), dependents: 4, voluntaryOwnMinor: pesos(30_000_000),
+    feeIncomeMinor: pesos(8_000_000), feeCostsMinor: 0,
+    capitalIncomeMinor: 0, financialYieldMinor: 0,
   }),
 };
 
@@ -205,9 +242,19 @@ function assertFormulasMatch(sheet, expected, overrides, story) {
 // ---------------------------------------------------------------------------
 
 test('every figure the app works out has a cell of its own', () => {
+  // An integral salary has no prima nor cesantías, so neither has its sheet;
+  // and 2026 has no reform, so no dependents inside the cap.
+  const ordinaryOnly = ['severanceExemptScaled', 'severanceExemptMinor', 'dependentsInCapMinor'];
   const sheet = taxSheet(jose(), TODAY);
   const missing = Object.keys(simulate(jose())).filter(key => !sheet.resultCells[key]);
-  assert.deepEqual(missing, []);
+  assert.deepEqual(missing, ordinaryOnly);
+
+  const ordinary = { ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined };
+  const its = taxSheet(ordinary, TODAY);
+  assert.deepEqual(Object.keys(simulate(ordinary)).filter(key => !its.resultCells[key]), ['dependentsInCapMinor']);
+  for (const key of ['servicePrimaMinor', 'severanceMinor', 'severanceInterestMinor', 'severanceAverageSalaryMinor']) {
+    assert.ok(its.inputCells[key], `an ordinary salary's sheet has a box for ${key}`);
+  }
 });
 
 test('the file opens showing exactly the figures the app shows', () => {
@@ -246,10 +293,67 @@ for (const [story, make] of Object.entries(OTHER_CASES)) {
     }
     other.monthlyWithholdingMinor.forEach((minor, at) => overrides.set(sheet.monthCells[at], minor / 100));
     other.extraWithholdingMinor.forEach((minor, at) => overrides.set(sheet.extraCells[at], minor / 100));
+    // A month typed apart is a figure typed over that month's grey formula.
+    (other.monthlySalaryOverridesMinor ?? []).forEach((minor, at) => {
+      if (minor !== null && minor !== undefined) overrides.set(sheet.salaryMonthCells[at], minor / 100);
+    });
 
     assertFormulasMatch(sheet, simulate(other), overrides, story);
   });
 }
+
+test('a month typed apart in the app exports as its figure, the rest follow the salary', () => {
+  const inputs = { ...jose(), monthlySalaryOverridesMinor: [null, null, null, null, null, pesos(30_000_000)] };
+  const sheet = taxSheet(inputs, TODAY);
+  const cells = new Map(sheet.spec.cells.map(cell => [`${columnName(cell.col)}${cell.row}`, cell]));
+
+  assert.equal(sheet.salaryMonthCells.length, 12);
+  assert.equal(cells.get(sheet.salaryMonthCells[5]).content.number, 30_000_000);
+  assert.match(cells.get(sheet.salaryMonthCells[0]).content.formula, /^IF\(1<=/);
+  assertFormulasMatch(sheet, simulate(inputs), new Map(), 'June typed apart');
+
+  // Changing the monthly salary in Excel moves every month but June.
+  const salary = sheet.inputCells.monthlySalaryMinor.ref;
+  const raised = { ...inputs, monthlySalaryMinor: pesos(25_000_000) };
+  assertFormulasMatch(sheet, simulate(raised), new Map([[salary, 25_000_000]]), 'salary raised in Excel');
+});
+
+test('beside each month, its health, pension and solidarity, as the app works them out', () => {
+  // June far above the rest reaches a higher solidarity step than the usual month.
+  const inputs = { ...jose(), monthlySalaryOverridesMinor: [pesos(0), null, null, null, null, pesos(40_000_000)] };
+  const sheet = taxSheet(inputs, TODAY);
+  const { value } = evaluatorFor(sheet.spec);
+  const months = monthsOfPay(inputs);
+  const { health, pension, solidarity } = sheet.contributionMonthCells;
+  assert.equal(health.length, 12);
+  months.forEach((month, at) => {
+    assert.ok(Math.abs(value(health[at]) - month.healthMinor / 100) < 0.005, `health of month ${at + 1}`);
+    assert.ok(Math.abs(value(pension[at]) - month.pensionMinor / 100) < 0.005, `pension of month ${at + 1}`);
+    assert.ok(Math.abs(value(solidarity[at]) - month.solidarityMinor / 100) < 0.005, `solidarity of month ${at + 1}`);
+  });
+  assert.ok(months[5].solidarityMinor > months[1].solidarityMinor);
+  assertFormulasMatch(sheet, simulate(inputs), new Map(), 'months apart, each with its contributions');
+});
+
+test('a month with its own health, pension or solidarity rate carries it into the sheet', () => {
+  const inputs = {
+    ...jose(),
+    monthlyHealthOverridesScaled: [null, 50_000],
+    monthlyPensionOverridesScaled: [null, null, 0],
+    monthlySolidarityOverridesScaled: [null, null, null, 15_000],
+  };
+  const sheet = taxSheet(inputs, TODAY);
+  const { value } = evaluatorFor(sheet.spec);
+  const months = monthsOfPay(inputs);
+  const { health, pension, solidarity } = sheet.contributionMonthCells;
+  months.forEach((month, at) => {
+    assert.ok(Math.abs(value(health[at]) - month.healthMinor / 100) < 0.005, `health of month ${at + 1}`);
+    assert.ok(Math.abs(value(pension[at]) - month.pensionMinor / 100) < 0.005, `pension of month ${at + 1}`);
+    assert.ok(Math.abs(value(solidarity[at]) - month.solidarityMinor / 100) < 0.005, `solidarity of month ${at + 1}`);
+  });
+  assert.equal(months[2].pensionMinor, 0);
+  assertFormulasMatch(sheet, simulate(inputs), new Map(), 'months with rates of their own');
+});
 
 test('only the boxes a person types into are left unlocked', () => {
   const sheet = taxSheet(jose(), TODAY);
@@ -257,14 +361,21 @@ test('only the boxes a person types into are left unlocked', () => {
 
   const inputRefs = new Set([
     ...Object.values(sheet.inputCells).map(cell => cell.ref), ...sheet.monthCells, ...sheet.extraCells,
+    ...sheet.salaryMonthCells,
   ]);
+  // A month's salary is open to typing while it holds a formula following the
+  // monthly salary: typing over it is how a month becomes different. So is a
+  // month's withholding, the cesantías and a cap following the reform.
+  const following = new Set(sheet.followingCells);
 
   for (const cell of sheet.spec.cells) {
     const ref = `${columnName(cell.col)}${cell.row}`;
     const unlocked = TAX_SHEET_STYLES[cell.style]?.unlocked === true;
     assert.ok(TAX_SHEET_STYLES[cell.style], `${ref} uses a style that exists`);
     assert.equal(unlocked, inputRefs.has(ref), `${ref} is ${unlocked ? 'unlocked' : 'locked'}`);
-    if (cell.content && 'formula' in cell.content) assert.equal(unlocked, false, `${ref} holds a formula`);
+    if (cell.content && 'formula' in cell.content && !following.has(ref)) {
+      assert.equal(unlocked, false, `${ref} holds a formula`);
+    }
   }
 });
 
@@ -408,3 +519,41 @@ test('the English sheet speaks English and keeps the DIAN\'s terms', () => {
   assert.ok(texts.includes('Csl. 58'), 'a box keeps its number');
   assert.ok(!texts.includes('Salario mensual bruto'), 'the app\'s own words are English');
 });
+
+// ---------------------------------------------------------------------------
+// 2027 under the reform (law.ts): the new table of art. 241, health by steps
+// of the IBC, Ley 2381's solidarity steps from April. Invented figures.
+// ---------------------------------------------------------------------------
+
+const REFORM_CASES = {
+  'an employee whose IBC crosses several health and solidarity steps': () => ({
+    ...defaultInputs(2027, TODAY), employment: 'ordinary', monthlySalaryMinor: pesos(12_000_000), dependents: 2,
+    monthlySalaryOverridesMinor: [null, pesos(30_000_000), null, pesos(30_000_000), null, null,
+      pesos(3_000_000), null, null, null, null, pesos(60_000_000)],
+    capitalIncomeMinor: pesos(8_000_000), financialYieldMinor: pesos(8_000_000),
+  }),
+  'someone independent at five minimum wages of base': () => ({
+    ...defaultInputs(2027, TODAY), employment: 'independent', monthlySalaryMinor: pesos(22_000_000), dependents: 1,
+  }),
+  'a small salary, taxed only by the new 9% band': () => ({
+    ...defaultInputs(2027, TODAY), employment: 'ordinary', monthlySalaryMinor: pesos(5_200_000),
+  }),
+  'the reform turned off for 2027': () => ({
+    ...defaultInputs(2027, TODAY), reform: false, employment: 'ordinary', monthlySalaryMinor: pesos(18_000_000),
+    labourExemptCapUvt: 790, globalCapUvt: 1340, dependentUvt: 72, dependents: 1,
+  }),
+};
+
+for (const [story, make] of Object.entries(REFORM_CASES)) {
+  test(`2027: the file's formulas are the app's figures - ${story}`, () => {
+    const inputs = make();
+    const sheet = taxSheet(inputs, TODAY);
+    assertFormulasMatch(sheet, simulate(inputs), new Map(), story);
+    const { value } = evaluatorFor(sheet.spec);
+    const { health, solidarity } = sheet.contributionMonthCells;
+    monthsOfPay(inputs).forEach((month, at) => {
+      assert.ok(Math.abs(value(health[at]) - month.healthMinor / 100) < 0.005, `${story}: health ${at + 1}`);
+      assert.ok(Math.abs(value(solidarity[at]) - month.solidarityMinor / 100) < 0.005, `${story}: solidarity ${at + 1}`);
+    });
+  });
+}

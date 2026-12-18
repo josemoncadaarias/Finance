@@ -109,3 +109,31 @@ function translateSection(section: FormSection, words: SectionWords | undefined)
     }),
   };
 }
+
+/**
+ * The form with the caps it is worked out with written in: `{globalCap}` and
+ * `{exemptCap}` in titles, labels, hints and notes become the UVT the
+ * simulation really uses (Jose, 2026-12-14: the label said 1.340 while 2027
+ * used 1.180). Figures keep Colombian formatting in both languages.
+ */
+export function formWithCaps(
+  form: readonly FormSection[], caps: { globalCapUvt: number; labourExemptCapUvt: number },
+): FormSection[] {
+  // Spanish groups four digits only by choice, so the dot is written here.
+  const shown = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const fill = <T extends string | undefined>(text: T): T => (text === undefined ? text : text
+    .replace(/\{globalCap\}/g, shown(caps.globalCapUvt))
+    .replace(/\{exemptCap\}/g, shown(caps.labourExemptCapUvt)) as T);
+  return form.map(section => ({
+    ...section,
+    title: fill(section.title),
+    subtitle: fill(section.subtitle),
+    rows: section.rows.map(row => {
+      if (row.kind === 'note') return { ...row, text: fill(row.text) };
+      if (row.kind === 'input' || row.kind === 'computed') {
+        return { ...row, label: fill(row.label), hint: fill(row.hint) };
+      }
+      return row;
+    }),
+  }));
+}

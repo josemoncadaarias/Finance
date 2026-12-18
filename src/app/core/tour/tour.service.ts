@@ -93,6 +93,8 @@ const TOUR_LIST = {
       // 2026-10-19: adding a product, first on the list and asked step by step (38b-38h).
       // 2026-12-02: the rate's and the bonus's dates, asked when creating too.
       { target: 'yields-add-product', title: 'tour.yields.add.title', text: 'tour.yields.add.text', since: 4 },
+      // 2026-12-11: moving the interest into the balance, from Intereses.
+      { target: 'yields-tabs', title: 'tour.yields.cashIn.title', text: 'tour.yields.cashIn.text', since: 5 },
     ],
   },
   // Every other screen, the first time it is opened (Jose, 2026-10-12:
@@ -301,6 +303,13 @@ const TOUR_LIST = {
       { sel: 'app-tax section.verdict', title: 'tour.tax.3.title', text: 'tour.tax.3.text' },
       { sel: 'app-tax section.card', title: 'tour.tax.4.title', text: 'tour.tax.4.text' },
       { sel: 'app-tax .ui-titlebar .ui-round', title: 'tour.tax.5.title', text: 'tour.tax.5.text' },
+      // 2026-12-08: the salary of each month, in Rentas de trabajo.
+      { title: 'tour.tax.6.title', text: 'tour.tax.6.text', since: 5 },
+      // 2026-12-14: 2027 and later carry the reform still going through Congress.
+      { title: 'tour.tax.7.title', text: 'tour.tax.7.text', since: 6 },
+      { title: 'tour.tax.8.title', text: 'tour.tax.8.text', since: 7 },
+      { title: 'tour.tax.9.title', text: 'tour.tax.9.text', since: 8 },
+      { title: 'tour.tax.10.title', text: 'tour.tax.10.text', since: 10 },
     ],
   },
   review: {

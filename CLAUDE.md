@@ -59,6 +59,13 @@ Keep it up to date whenever we make new decisions.
 - New to: Ionic, Capacitor, mobile SQLite, Git/GitHub for personal projects.
 - Lives in Colombia. Income in COP. Also holds USD accounts.
 - Explanations: simple and clear, even in deep technical analysis.
+- **Every answer to Jose is short, concise, clear and very easy to
+  understand, in every session** (Jose, 2026-12-12, after a technical note
+  he could not follow: "no entendí absolutamente nada"). Say only what he
+  needs: what was done, what he has to do, what to watch for - in plain
+  words, a few lines, no internals (no function names, no "recalculation",
+  no figures from sample data). A side finding he cannot act on stays in
+  this file, not in the reply.
 - **Anything he has to do himself (Play Console, RevenueCat, the phone's
   settings) is given ONE step at a time**, waiting for his screenshot before
   the next (Jose, 2026-10-29: "jamás vuelvas a responder así todo de una").
@@ -253,6 +260,23 @@ movement of its own, tied to it - see "The 4x1000" under "How to work".
 Not seen on the phone. A receipt's photo that shows the 4x1000 apart
 splits it out (2026-12-02, same bullet).
 
+**A lighter app (2026-12-10, #382)**: the first file 32 % smaller and a third
+fewer database queries on opening and on every save - see "A lighter app,
+measured first" under "How to work". Backup branch `app-before-performance`.
+
+**The tax simulator takes a different salary per month (2026-12-08)**,
+with each month's contributions worked out on its own pay (#371) and
+shown month by month - salud, pensión, solidaridad - on screen and in the
+spreadsheet (#373), as one card per month with its salary editable in
+it (2026-12-09) - see rule 19,
+"The salary of each month". Asked for directly by Jose.
+
+**The tax simulator works 2027 out under the reform (2026-12-14)**, asked by
+Jose knowing it is not all law yet ("después mandar otra actualización
+quitando lo que no se fue"): the Ley de Rescate Económico (a bill) and Ley
+2381's solidarity steps, one switch to turn them off - see rule 19, "The
+2027 reform". **When the Congress votes, update `core/tax/law.ts`.**
+
 **iOS, steps 1 and 2 (2026-11-25)**: the iOS project and a workflow that
 builds it for the iPhone simulator and photographs every screen (Actions →
 "iOS simulator"); and every "can this phone do X?" is answered by
@@ -299,6 +323,35 @@ app info → Forzar detención → Borrar datos → Borrar caché and Borrar tod
 los datos (on Xiaomi the button is "Borrar datos" at the foot). The version
 Play's "Detalles" shows is the listing's (the closed test's), not the one
 installed; that one is in Ajustes → Apps → Finance.
+
+**Which version carries which change** (Jose, 2026-12-09: the phone showed
+the old table of contributions and he could not tell whether it had the
+latest work). The version on the phone (Más, at its foot: "Finance · versión
+1.0.N") is 1000 + the "Store bundle" run number, and each run builds one
+commit of `main`. To know what a version carries, a session reads the runs:
+`gh api "repos/josemoncadaarias/Finance/actions/workflows/release-aab.yml/runs?per_page=5"`
+(`run_number`, `head_sha`) and compares the commit with `git log origin/main`.
+**After every merge, say to Jose which version number will carry it** (the
+next run's) and keep this table up to date:
+
+| Version | Built from | Carries up to |
+|---|---|---|
+| 1.0.1219 | `ee04049` (2026-12-04) | #369, #370 ("Hoy" follows the clock) |
+| 1.0.1220 | `ffe8929` (2026-12-08) | #371, #372 (a salary per month in the tax simulator) |
+| 1.0.1221 | `083250c` (2026-12-09) | #373, #374 (each month's contributions as a TABLE) |
+| 1.0.1222 | `0bc7430` (2026-12-09) | #375, #376 (one card per month, salary editable in it) |
+| 1.0.1223 | `a4ac9c4` (2026-12-09) | #377 (each month's % shown and editable, folded by default) |
+| 1.0.1224 | `d20ca6e` (2026-12-09) | #378, #379 (the inflationary estimate follows the IPC; IPC and DTF fetched by the phone) |
+| 1.0.1225 | `85b2e48` (2026-12-10) | #380, #381 (an account refilled from other accounts spends from what it holds) |
+| 1.0.1226 | `69c1d97` (2026-12-10) | #382, #383 (a lighter app: first file 32 % smaller, fewer queries; backup branch `app-before-performance`) |
+| 1.0.1227 | `1ea5e4c` (2026-12-12) | #384, #385 ("Pasar intereses a mi saldo" and its cap) |
+| 1.0.1228 | `2a2e994` (2026-12-12) | #386, #387 (a matured CDT's capital kept out of the past) |
+| 1.0.1229 | `fc7f300` (2026-12-13) | #388, #389 (a habit of the "+" keeps its accounts on an account's products page) |
+| 1.0.1230 | `cfd4e87` (2026-12-14) | #390 (the tax simulator's 2027 reform, `law.ts`) |
+| 1.0.1231 | `46e41c7` (2026-12-14) | #391 (the prima, the cesantías and their interest of an ordinary salary in the tax simulator) |
+| 1.0.1232 | `a7f0dc1` (2026-12-14) | #392 (the tax simulator's section 5 in the DIAN's order: the 25 % after the deductions, each deduction to its own limit, dependents) |
+| 1.0.1233 | `70b782a` (2026-12-14) | #393 (the tax simulator: withholding month by month, cesantías of the year before, the reform as a switch with dependents inside the cap) |
+| next (1.0.1234) | - | the tax simulator: the prima withheld apart, no withholding on cesantías or their interest, each month's figure and what was received shown |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -806,6 +859,101 @@ could not prove.
   `ion-datetime` of the app gains (the movement form's too) and every
   formatting of the app's own. `intl-cache.test.mjs` holds every answer to
   the engine's own, refusals included. Not yet felt on the phone.
+- **A lighter app, measured first** (#382; Jose, 2026-12-10, after Lukas went
+  native: "dejar la app lo más liviana posible"; backup of `main` before it on
+  branch **`app-before-performance`** - run "Store bundle" on it to go back).
+  Measured in a browser on the sample data, CPU 4x slower: the first file was
+  3.49 MB, opening made 554 database queries and one save 332 (each crosses
+  the native bridge on the phone). What changed:
+  - **Only the icons the app names** (`core/icons/used-icons.generated.ts`,
+    ~370 of Ionicons' ~1,300, written by `tools/icons/build-used-icons.mjs`;
+    `used-icons.test.mjs` fails when a new icon name is written and the list
+    not generated again). **Never `import * as ... from 'ionicons/icons'`
+    again**: it puts all ~800 KB back. Every icon a picker ever offered, in
+    the catalogs' whole history, is in the list (checked that day).
+  - **English is its own chunk** (`translations-en.ts`, `translations-*.en.ts`;
+    Spanish stays in `translations*.ts`), read before start when it is the
+    stored language (`loadStoredLanguage` in `main.ts`) or when chosen
+    (`I18nService.set`). A new word goes in both files of its group.
+  - **The migrations' SQL is read only when needed** (`isUpToDate` with
+    `LATEST_MIGRATION`, `latest-version.generated.ts`, written by
+    `build-migrations.mjs`).
+  - **Screens are read ahead 6 s after opening** (`IdlePreloading`), not all
+    at once.
+  - **One reading shared**: `SharedRead` (`core/perf/shared-read.ts`) - the
+    assistant's `picture()` and `GoalsService.fresh()` are read once per data
+    change and day, reused for 5 s at most by whoever asks at the same time
+    ("Puedes gastar hoy", the widget, the goals). Goals' places, cards'
+    movements and account balances are read in one query for all accounts
+    (`balancesOn`, `movementsOfCards`, `holdsOn` through the plural
+    `heldByProducts`/`landedByProducts`). Checked identical to the old way on
+    the sample data: 124 goal balances on four days, 18 card statements.
+  - Result: first file 2.36 MB (-32 %), memory at opening 15 MB instead of
+    23, queries at opening 317 (was 554), after one save 200 (was 332).
+    Timings in the browser were too noisy to claim; not seen on the phone.
+    The audits were not run (no report arithmetic changed).
+  - **Next, not done**: the goals' three days in one pass, Inicio reading its
+    period five times per change, loans read twice per change; then measure on
+    the phone.
+- **"Pasar intereses a mi saldo"** (Jose, 2026-12-11, ARQ USD: the account's
+  balance never counted the interest it earned and ended at -20.61 while its
+  product held 0.59; moving that interest into the balance existed only as the
+  "Pasar al saldo" answer of "¿Qué cambia?" in an income, and nobody found it).
+  Three things, no data changed: (1) on an account's Intereses tab, under
+  "Intereses que aún no pasan a tu saldo", a button and the same button in its
+  (i) sheet (`cashInterest` in `products.page.ts`) open the one movement form
+  as an income on that account, answered `netWorth` (`EntryRequest.start.scope`),
+  every peso waiting written and the category of the account's last cash-in;
+  (2) the form, whenever an income is answered "Pasar al saldo", reads what is
+  waiting (`interestWaiting` in `core/yields/holdings.ts`: what the products
+  hold less the account's balance, the products screen's own figure, after
+  bringing the account up to today) and says it in a line under the amount, with
+  a tile "Todos los intereses"; past it the line turns red and Guardar waits
+  (`cashInRoom`: a cash-in being corrected counts its own amount back);
+  (3) the (i) sheet lists every cash-in, newest first, each opening its
+  movement. Yields tour step `since: 5`. Test `cash-in.test.mjs` (invented).
+  Checked in a browser on the sample data (button, sheet, form filled, 2,000,000
+  refused, 500,000 saved and listed, a correction's room). For ARQ:
+  type the bank's 0.53 as the product's balance, then pass 21.14.
+- **A matured CDT no longer hands its capital to the past** (Jose,
+  2026-12-12: "investígalo y arréglalo", after ~169,000 of interest appeared
+  on the sample data's Banco Índigo when working its days out again).
+  Closing a matured CDT merges its movements into the product it lands in
+  (`removeProductInto`), so that product looked as if it had held the
+  capital all along: any redo of its past days paid interest on money that
+  was in the CDT, and the days between the maturity and the month it was
+  closed in (already worked out) never counted the capital. Now
+  `settleMaturedCdts` (`core/yields/cdt.ts`), before merging, locks the
+  CDT's days (the record of what it paid), writes on the destination an
+  entry the other way for every movement into the CDT before it matured and
+  one entry handing the whole amount back on the maturity day (note: the
+  CDT's payment name), then works the days after the maturity out again.
+  Stored days now equal a full recompute (sample data, to the centavo).
+  Test `cdt-matured-history.test.mjs` (fails on the code before). Jose's
+  backup of 2026-12-11 has no matured CDT (his first matures 2027-02-14),
+  so none of his figures move; a CDT closed before this keeps its old
+  history.
+- **A habit or a fixed payment of the "+" keeps its own accounts on an
+  account's products page** (Jose, 2026-12-12: a saved transfer in "Pagos
+  fijos y frecuentes" opened between other accounts). An account's page on
+  Productos y rendimientos answers the "+" itself (`compose.handler`), and it
+  answered every `compose.open`, so the habit's route was thrown away and the
+  page's own move or transfer opened. Now the page answers only the plain "+"
+  (no `extra`). #388. Assumed, not asked: that he tapped it from that page. Tests
+  and build only; not checked in a browser nor on the phone.
+- **"Hoy" and "Ayer" follow the clock with the app left open** (#369; Jose,
+  2026-12-04, a screenshot on Friday 4: Inicio said "Hoy · jueves 3" and
+  "Ayer · miércoles 2"). Inicio, an account's detail and the period sheet
+  read `todayIso()` ONCE when made, and the app stayed in memory overnight.
+  Now `TodayService` (`core/time/today.service.ts`) is a signal read again at
+  midnight, on coming back to the app and every minute, and those screens
+  read it; and `FilterService` moves a period that was the current one (this
+  month, week, day...) to the new current one when the day changes, so Inicio
+  open on 30 November shows December on the 1st (a period chosen in the past
+  stays). **Rule: a screen never keeps "today" in a plain field; it reads
+  `TodayService.today()`.** Checked in a browser with Playwright's clock on
+  the sample data (3 Dec 23:58 -> past midnight: the headings moved; 30 Nov
+  -> 1 Dec: the period moved); not on the phone.
 - **The note's X puts the cursor in the note** (Jose, 2026-11-22: clearing
   the note to write another one left the cursor in the amount, the number
   keyboard came up and the note had to be scrolled to again). The X answers
@@ -844,7 +992,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1333 on 2026-12-03, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1417 on 2026-12-16, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -2679,6 +2827,206 @@ Pro's App Store products in RevenueCat.
    - **Floor, ceiling and solidarity steps need the year's minimum wage**
      (1 to 25 SMMLV; FSP 1% from 4, up to 2% - Ley 797 de 2003). With none on
      record, none is applied rather than invented.
+   **The 2027 reform** (Jose, 2026-12-14: "incluir todo en 2027 la nueva
+   reforma... y después mandar otra actualización quitando lo que no se
+   fue"). `core/tax/law.ts` holds the law a year is worked out under; the
+   engine (`cedula-general.ts`), the spreadsheet (`tax-workbook.ts`) and the
+   screen read it, never a copy. `TaxInputs.reform` (absent = on) applies only
+   from 2027 (`underReform`). Under it:
+   - art. 241: 0 to 720 UVT, 9 % from 720 to 1,090, and from 1,090 UVT
+     today's table with 33.3 UVT more in every band (149.3 at 1,700, 821.3,
+     2,329.3, 5,934.3, 10,385.3) - Jose's reading of the first-debate text,
+     2026-12-14, replacing the press's "39 % from 8,670";
+   - caps 630 UVT (25 % renta exenta), 1,180 UVT (global); the 72 UVT per
+     dependent STAY but count INSIDE the global cap (`dependentsInsideCap`,
+     result `dependentsInCapMinor`; `dependentsMinor`, outside, is 0) - Jose,
+     2026-12-14, replacing "removed". Caps are inputs, so `withReform` moves
+     a cap still at one law's figure to the other's, a 2027 simulation saved
+     before moves its caps on opening, and one saved with the old reform's
+     `dependentUvt` 0 gets 72 back (`withDefaults`);
+   - health by steps of the month's IBC in minimum wages (`usualHealthRate`):
+     employee 4 % (to 2), 4.5 (3), 5 (4), 6 (5), 7 (10), 8 (15), 8.5 (20),
+     9 %; independent 12.5 (2), 13 (4), 13.5 (5), 14 (10), 14.5 (15), 15
+     (20), 15.5 %, each limit inclusive. A month's typed rate, or a rate typed
+     in the health box, still wins;
+   - Fondo de Solidaridad Pensional by Ley 2381 de 2024 from April 2027
+     (`PENSION_REFORM_FROM_MONTH`), 1.5 % (4 to under 7), 1.8 (to under 11),
+     2.5 (to under 19), 2.8 (19 to 20), 3 % above; January to March keep
+     Ley 797's steps; 2028 is Ley 2381 all year. **Ley 2381 is law, so it
+     does NOT follow the switch** (2026-12-14): reform on or off, from April.
+   **The spreadsheet carries the switch** (2026-12-14, Jose: "no valores fijos
+   en fórmulas"): a 2027+ sheet has "Calcular con la reforma de 2027 (1 = sí,
+   0 = no)" in Parámetros (`reformCell`), and the table of art. 241, health by
+   steps, the dependents inside or outside the cap all read it (`byReform` in
+   `tax-workbook.ts`); the two caps still at their law's figure and the health
+   box are grey formulas following it (`followsOf`, `followingCells`). Tested
+   by flipping the cell and comparing with `simulate(withReform(...))`.
+   **Labels say the cap really used**: `{globalCap}` and `{exemptCap}` in the
+   form's words are filled by `formWithCaps` (`tax-words.ts`) on the screen
+   and the sheet (it said 1.340 while 2027 used 1.180).
+   **2027 parameters**: UVT 55.673 (DIAN draft) and a minimum wage of
+   1.869.441 (Jose's scenario, not decreed; `draft`, said "Estimado"),
+   editable in Parámetros.
+   Sources, read 2026-12-14 from search results only (camara.gov.co and the
+   press were not reachable from the session): the Ley de Rescate Económico,
+   PL 477/2026 Cámara - 328/2026 Senado, approved in first debate on 3-4 Dec
+   2026, plenaries pending (actualicese.com, El Tiempo, El Heraldo, La
+   República, INCP); Ley 2381 and Sentencia C-264 de 2026 (in force 1 April
+   2027; Auto 1352 de 2026 opened a fiscal-impact incident that could put it
+   off a year). **Not modelled**: dividends (10 % past 300 UVT), the lower
+   threshold to file, remittances, withholding tables - the simulator has no
+   box for them. The UVT 2027 is the DIAN's draft, $55.673, said "Estimado"
+   (`draft` in `defaults.ts`) - replace with the resolution. The minimum
+   wage 2027 is still 2026's, borrowed. The screen: a card on top for 2027 on
+   ("Reforma de 2027 (aún en trámite)", its (i) listing each change and its
+   source, "Calcular con la reforma"); tax tour step `since: 6`. Tests:
+   `tax-reform.test.mjs` and four 2027 cases in `tax-workbook.test.mjs`
+   (formulas against the engine). Checked in a browser; not on the phone.
+   **The prima, the cesantías and their interest of an ordinary salary**
+   (Jose, 2026-12-14: "cuando es salario ordinario hay otras cosas... las
+   primas, cesantias, intereses de cesantias"; integral holds them in its 30%
+   factor prestacional, independent has none). Four optional inputs, shown
+   only for `ordinary` (`RowWhen 'ordinary'`), each worked out by
+   `benefitsOf` (`cedula-general.ts`) while absent and used as typed
+   otherwise; the screen says "Calculado por la app" or offers "Volver a
+   calcularlo", and emptying the box goes back too:
+   - `servicePrimaMinor`: the twelve months' SALARY (pay less the non-salary
+     payments, CST art. 128) over 12 - each semester's salary x days / 360
+     (CST art. 306).
+   - `severanceMinor`: cesantías are income when consigned to the fund or
+     paid (art. 27 num. 3 E.T.), so this year's return carries LAST year's,
+     consigned in February: a month of today's usual salary, said to be an
+     estimate (the fund's certificate has the figure).
+   - `severanceInterestMinor`: 12% of them (Ley 52 de 1975), paid by 31 Jan.
+   - `severanceAverageSalaryMinor`: the usual salary, for art. 206 num. 4.
+   All three are casilla 32 and none is part of the IBC (contributions do not
+   move).
+   **The cesantías received are LAST year's** (Jose, 2026-12-14, art. 27
+   E.T.): consigned in February, their interest paid in January. Two inputs,
+   "Tu salario del año anterior" (`previousEmployment`: ordinary, integral,
+   independent or 'none'; absent = this year's kind; a sheet with four
+   choices) and "Salario mensual del año anterior"
+   (`previousMonthlySalaryMinor`, absent = this year's salary part,
+   `previousSalaryOf`). After an integral year, independent work or no work,
+   cesantías and interest are 0, even typed (`receivesSeverance`; rows
+   `when: 'severance'`); the prima still follows THIS year's kind. In the
+   sheet the cesantías box follows last year's salary and the interest 12 %
+   of it while untyped.
+   **Payroll withholding is worked out month by month** (Jose, 2026-12-14,
+   corrected 2026-12-16 from the decree itself; `withholdingOf` in
+   `cedula-general.ts`). Procedimiento 1 (art. 385 E.T., art. 1.2.4.1.3 DUR
+   1625, read on normograma.dian.gov.co): the month's table is applied to the
+   month's PAY alone - less that month's own contributions; less the 10 %
+   for a dependent (to 32 UVT), prepaid health (to 16 UVT), housing (to 100
+   UVT), payroll voluntary contributions (to 30 % and 3,800/12 UVT); the 25 %
+   on what is left to 790/12 UVT; all of it to 40 % of the month's net and
+   1,340/12 UVT - the SAME caps with or without the reform
+   (`WITHHOLDING_CAPS`); the base through the art. 383 table
+   (`WITHHOLDING_BANDS`), to the peso. **The legal prima is withheld APART**
+   in June and December (half each, June rounded): "el valor a retener es el
+   que figure frente al intervalo al cual corresponda la respectiva prima"
+   (art. 385, last paragraph; DIAN Oficio 68294 de 2013: with its 25 %
+   exempt), its 25 % within what the pay left of the month's 790/12 UVT and
+   1,340/12 UVT (one limit per month, shared, pay first - an assumption
+   consistent with the annual 790 UVT; `primaExemptMinor`), then the same
+   table on the prima alone (`primaWorkedMinor`). **The cesantías and their
+   interest carry NO withholding** ("en ningún caso", art. 1.2.4.1.11 DUR,
+   Ley 100 art. 135 par. 3): they are shown in January (interest) and
+   February (cesantías to the fund) as money received only. Jose's spec of
+   2026-12-14 had added the prima to the month and the interest to January;
+   he asked on 2026-12-16 to apply the law, so cases A-D withhold less than
+   his hand figures. `monthlyWithholdingMinor` entries are `number | null`:
+   null is the app's figure, a number the payslip's. **The screen shows every
+   month's figure IN its box** (the app's, dashed, "Calculada por la app";
+   typed over, "Escrita por ti" with its X) and under it what was received
+   and what each part withholds: "Salario X · retención Y", "Prima X ·
+   retención aparte Y", "Intereses de cesantías X · sin retención",
+   "Cesantías al fondo X · sin retención". A saved list of twelve zeros
+   becomes twelve nulls on opening; any other list stays. The sheet works
+   each month out beside it: F pay, G less contributions, H exempt and
+   deductions capped, I base in UVT, J the pay's 25 %, K the prima, L the
+   prima's base in UVT, M the cesantías and interest (no withholding); the
+   month's value = table(I) + table(L), grey, open to a payslip's figure.
+   Independents get the same procedure (assumed).
+   **Jose's six cases (2 dependents, prepaid 497.022,40 a month, UVT 55.673,
+   minimum wage 1.869.441)** are `tax-withholding.test.mjs`: A-F tax within a
+   peso (the app keeps cents); withholding by the law: A and D 19.263.551,
+   B and C 16.815.691 (B: 1.274.298 January-March, 1.241.799 after, plus
+   the prima's 908.303 apart in June and December, each worked by hand in the
+   test), E 29.990.850 and F 28.384.782 (his, exact); each also through the
+   sheet with its switch flipped. Tax tour step `since: 10`. Checked in a
+   browser at 393 px (case C: each month's lines, June 2.150.102, a month
+   typed). Not on the phone. Exempt by art. 206 num. 4, by the average monthly salary of the last
+   six months in UVT: 100 % up to 350 (inclusive), 90 % to 410, 80 % to 470,
+   60 % to 530, 40 % to 590, 20 % to 650, 0 above, on the whole amount
+   (`SEVERANCE_EXEMPT_STEPS`, `severanceExemptShare`); a renta exenta inside
+   the 40 % cap (DIAN Concepto 17371 de 2025; balances accumulated to 2016
+   are outside it, not modelled); the 25 % of num. 10 is worked out on the
+   labour net LESS that exempt part ("las demás rentas exentas"). Results
+   `severanceExemptScaled`, `severanceExemptMinor` (casilla 36). The sheet
+   carries the four as yellow boxes holding the figure and the exempt share
+   as live formulas. Sources: WebSearch summaries only (gerencie,
+   actualicese, siemprealdia, justitax, estatuto.co), not the DIAN's own
+   instructions. The reform of 2027 does not touch num. 4. Vacations paid in
+   cash and the transport allowance go in "Otros ingresos laborales" (its
+   hint says so). Tests `tax-benefits.test.mjs` (worked out by hand) and two
+   live-formula cases in `tax-workbook.test.mjs`. Tax tour step `since: 7`.
+   Checked in a browser at 393 px.
+   **Section 5 follows the DIAN's own order** (Jose, 2026-12-14: "corregir
+   todo lo que tenga que corregirse ... exactamente como lo pide la ley").
+   Read that day from primary text: the DIAN's instructions for form 210
+   (AG 2025, casillas 35-41, 92, 139), Decreto 2231 de 2023 and DIAN Concepto
+   3966 de 2023 (hosts `normograma.dian.gov.co`, `www.dian.gov.co`,
+   `www.funcionpublica.gov.co` added to the "Finance" environment for it).
+   What changed in `simulate` and, formula for formula, in the sheet:
+   - **The 25 % of art. 206 num. 10** is worked out on `labourExemptBaseMinor`
+     (a new row): the labour net, less the cesantías WHOLE (the 25 % "no se
+     otorgará sobre las cesantías"), less the exempt part of their interest,
+     the voluntary contributions allowed, housing interest, prepaid health,
+     other deductions and the 10 % for a dependent. The 72 UVT and the 1 % of
+     e-invoices are NOT taken off: the form adds them at the cédula's level
+     (casillas 139 and 28), after the column - an assumption from the form's
+     structure, no DIAN text says it in words. Fees with no costs claimed
+     join the base (art. 206 par. 5); one 790 UVT limit for both.
+   - **Each item to its own limit first**: voluntary contributions to 30 % of
+     income and 3,800 UVT (`voluntaryExemptMinor`, casilla 35; the typed
+     total stays `voluntaryMinor`), housing interest to 1,200 UVT a year
+     (`housingDeductionMinor`, `HOUSING_INTEREST_CAP_UVT`, art. 119).
+   - **Dependents** (Decreto 2231, art. 1.2.1.20.3 DUR): an employee takes the
+     10 % and 72 UVT for the same dependent; without an employment
+     relationship a dependent gives one or the other - the 10 % for one and
+     72 UVT for each of the others, or 72 UVT for all, whichever takes more
+     off (`withTen` worked out both ways). The 72 UVT never pass casillas 42
+     + 57 (labour net plus fees net, less what the cap took).
+   - **Room for a voluntary contribution** counts that each peso lowers the
+     25 % by a quarter while it is under 790 UVT: a closed form,
+     max(t1, min(t2, t3)), the same in the sheet.
+   Not changed, on purpose: the 10 % of art. 387 is taken on the year
+   (10 % of gross labour, 384 UVT), as the return is usually filled, though
+   the rule is written monthly; the cesantías' exempt part is not held to
+   the legal minimum when a larger figure is typed; ICETEX interest shares
+   the housing row and its 1,200 UVT (its own limit is 100 UVT). Jose's own
+   2026 simulation does not move (his cap binds). Tests
+   `tax-exempt-base.test.mjs` (hand-worked) and three live-formula cases in
+   `tax-workbook.test.mjs`. Tax tour step `since: 8`. Checked in a browser.
+   **To do when Congress decides**: in `law.ts`, drop or correct each part
+   that changed, and say so in the card's words.
+   **The inflationary component's estimate follows the IPC on record**
+   (Jose, 2026-12-09: in December the simulator still said August's
+   inflation). For the year in progress, past June, it is the DANE's
+   12-month IPC of the newest month on record (`yearInflationSoFar` over
+   `inflation_months`) over the DTF of the week in force, fetched from the
+   Banco de la República with the IPC (series 65, settings `market.dtf`,
+   travels in the backup; `depositRateFor`: a week is dated by its Friday
+   and runs Monday to Sunday; `DEPOSIT_RATE` is only the shipped fallback).
+   The DTF ends on 31 December 2026 and the IBR replaces it - to decide what
+   to use for 2027. When a newer month or week arrives with the simulator
+   open, the box follows at once (`marketArrived`).
+   The box follows it while it holds the app's own figure
+   (`inputs.inflationaryGiven`, or one of the figures given before,
+   `INFLATIONARY_GIVEN_BEFORE`); a figure typed by hand stays. The
+   parameters' line names the month ("IPC 12 meses 6,62% (DANE, noviembre
+   2026)"). Tests in `tax.test.mjs`. Checked in a browser: 61,87 %.
    **Casilla 59 is asked two ways** (Jose, 2026-09-15): worked out from the
    part of casilla 58 that is financial yields times the year percentage, or
    typed as the bank certificate states it - that percentage is published
@@ -2710,6 +3058,60 @@ Pro's App Store products in RevenueCat.
      them bonuses, base 12 million (9 for an integral salary: 70% of 10 plus
      2). The 40% rule is sourced but, like the rest, not confirmed with an
      accountant.
+   - **The salary of each month** (Jose, 2026-12-08: a month can be paid
+     differently - office equipment handed over in his name and taxed as
+     pay, with more withholding that month - and the contributions follow
+     it). In Rentas de trabajo, under "Meses trabajados", "Salario de cada
+     mes" folds open to twelve boxes: a month left alone is the usual one
+     (`monthlySalaryMinor` while it is within `monthsWorked`, counted from
+     January, else 0); a figure typed makes it different
+     (`monthlySalaryOverridesMinor`, twelve entries, null = usual; emptying
+     the box or its X makes it usual again; 0 is a month not worked). Each
+     month contributes on its OWN IBC - share, non-salary split, floor,
+     ceiling and solidarity step per month (`monthOfPay`, `monthsOfPay` in
+     `cedula-general.ts`); the year's health, pension and solidarity are the
+     twelve months added (months past twelve, if typed, at the usual month).
+     `monthlyBaseMinor`, `solidarityRateScaled` and `nonSalaryExcessMinor`
+     still describe the usual month. With nothing typed apart every figure is
+     what it was (tested). The month's extra withholding was already typed
+     per month in Retenciones. The spreadsheet carries "Salario de cada mes":
+     each month's salary in B (yellow and unlocked; a usual month holds a
+     grey formula following the monthly salary, so typing over it is how a
+     month becomes different in Excel) and its IBC in C (column C widened to
+     18); health, pension and solidarity add the twelve months' IBCs (longest
+     formula ~2,000 characters). Tests in `tax.test.mjs` and
+     `tax-workbook.test.mjs` (two live-formula cases with months typed
+     apart). Tax tour step `since: 2`. Checked in a browser; not on the phone.
+     **Each month's health, pension and solidarity are shown** (Jose, the
+     same day: "ese es realmente el que más importa"), and on 2026-12-09,
+     after a first version as a five-column table ("se ve horrible, super
+     pegado todo" and it could not be edited), as ONE list of twelve month
+     cards, **folded by default** since 2026-12-09 (`payOpen`; Jose): each card is the month, a tag
+     "Igual al salario mensual" / "Distinto" (gold, with an X back to the
+     usual one), "Salario bruto del mes" as a box to type into right there,
+     then Salud, Pensión, Solidaridad (with its step, "No aplica" under 4
+     SMMLV) and Total two by two, and its IBC; a month not worked says so.
+     Last, a "Total del año" card, which is casillas' own figures
+     (`monthsOfPay`, never a second arithmetic). The contributions are
+     worked out, not typed: only the salary of a month is edited. The
+     spreadsheet carries them in F to I beside each month (live formulas on
+     its IBC), and the year's health, pension and solidarity are the SUM of
+     those columns. Test in `tax-workbook.test.mjs` (each month's cells
+     against `monthsOfPay`). Checked in a browser at 393 px; not on the phone.
+     **Each month's rates are shown and editable** (Jose, 2026-12-09: "por
+     defecto viene con los % que son según la ley y el tipo de contrato"):
+     under Salud, Pensión and Solidaridad a small box with the month's
+     percentage - the law's for the kind of work (or the form's own health
+     and pension boxes) and the solidarity step of that month's IBC, shown
+     as its hint; a figure typed makes it that month's own
+     (`monthlyHealthOverridesScaled`, `monthlyPensionOverridesScaled`,
+     `monthlySolidarityOverridesScaled`, twelve entries, null = the law's;
+     `MonthOfPay.healthRateScaled`/`healthTyped` and the same for the other
+     two) and the card "Distinto"; the card's X gives back the salary and the
+     three rates. In the spreadsheet a typed rate is written into that
+     month's formula as a figure; the usual one still follows the rate boxes.
+     Tests in `tax.test.mjs` and `tax-workbook.test.mjs`. Tour step
+     `since: 5`. Checked in a browser; not on the phone.
    - **Dependents, two deductions** (Jose, 2026-09-25): the 10% of art. 387
      (inside the 40% cap) and 72 UVT each up to four of art. 336 (outside
      it). **The 10% needs at least one dependent** - the engine took it with
@@ -3095,7 +3497,23 @@ Pro's App Store products in RevenueCat.
    without the intermediate, which Android's native HTTP may refuse - if it
    does, the shipped months stay and later ones are estimated, labelled. To
    check on the phone: open the yields summary in October and see whether
-   "IPC del DANE hasta septiembre" appears instead of an estimate. A figure counts as
+   "IPC del DANE hasta septiembre" appears instead of an estimate.
+   **Verified 2026-12-09: it never worked on Jose's phone** (his backup of
+   7 December ended at August), **and the cause is proved and fixed the
+   same day**: the server sends its own certificate and DigiCert's root but
+   not the intermediate between them, "GeoTrust EV RSA CA G2" (curl from the
+   session: "unable to get local issuer certificate"). The app now trusts
+   that intermediate for that host only
+   (`res/xml/network_security_config.xml`, `res/raw/geotrust_ev_rsa_ca_g2.pem`,
+   valid to 2 July 2030 - **to renew before then**); with it curl reads the
+   IPC up to November 2026 and the weekly DTF. Not yet seen on the phone.
+   The app asks on opening too (8 s after, `refreshOnOpening`), once a day
+   while something newer may exist (`ipcDue`, `dtfDue` in `ipc-client.ts`),
+   and a failure goes to the error log of "Reportar un fallo". Migration
+   068 ships September to November 2026 for phones that cannot reach it yet
+   (third-party figures, 161,01 and 161,92; BanRep's own are 161,00 and
+   161,91 and overwrite them on the first fetch). The same service has the
+   UVR (menu 100005, series 850) and CDT rates (menu 220003), not read yet. A figure counts as
    what the bank paid where a day was checked (`actual_net_minor`), and as
    what the app worked out otherwise (`paidOf`). A product alone in its
    account is named by the account. Test data: `tools/db/sample-yields.mjs`
@@ -7097,6 +7515,18 @@ with testers runs; the paywall is finished after them.
   free places in proportion to what each holds. On his backup each of those
   accounts keeps about 37 % of its balance, and what all accounts keep adds
   up to the "Todas las cuentas" figure (88,218,095).
+- **An account refilled from the person's other accounts is spent from what
+  it holds, even with a little income** (Jose, 2026-12-10, a screenshot:
+  Leidy Plata held over 2 million and said "$ 0,00" a day - "Gastaste de más"
+  against a month's average of 1.8 million, every refill of December read as
+  money already gone). It had been taken for a salary account because a few
+  thousand pesos of income came in. Now `accountRoom` uses the salary way only
+  when income is at least what the account receives from the person's other
+  accounts (`incomeMinor >= receivedMinor`); otherwise what it holds, less
+  goals and its usual payments. The sheet's note says "le llega sobre todo
+  dinero de tus otras cuentas". Test in `account-room.test.mjs` (invented).
+  Not checked on his backup: that "Mercado OR" (1,149,298.87) is really a
+  payment still to come this month from that account.
 - **"Puedes gastar hoy" comes from what comes in, not from what is held**
   (Jose, 2026-10-31, mockups `51a`-`51g`, approved: "construyelo así por el
   momento"; the old figure told him 230 million were free to spend in a
@@ -8905,6 +9335,17 @@ budget family (2/16, 1, 7), then the rest.
 - [ ] The 4x1000 (2026-12-02): set each bank account in pesos (pencil on
       the account → 4x1000) as his banks charge it, mark the one exempt, and
       say whether the charge on a spending matches the bank's.
+- [ ] After installing the version with #379: open the tax simulator a
+      few seconds after the app, and say whether Parámetros says "DTF
+      10,76%" (fetched by the phone) instead of 10,70 % (shipped). If not,
+      "Reportar un fallo" with the errors switched on says why.
+- [ ] ARQ USD (2026-12-11): type the bank's 0.53 as Ahorro's balance, then
+      Intereses → "Pasar intereses a mi saldo" with 21.14; the balance should
+      read 0.53 and nothing should stay waiting.
+- [ ] The 2027 reform in the tax simulator (2026-12-14): once Congress
+      votes the Ley de Rescate Económico (and the Court decides on delaying
+      Ley 2381), tell which parts passed so the app drops the rest; the UVT
+      and minimum wage of 2027 once published.
 - [ ] One phone shows every screen ~6 % larger than another (2026-10-14):
       say whether its "Tamaño de pantalla" is set large; scaling the app
       down on narrow phones was proposed and not built.

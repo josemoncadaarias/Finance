@@ -20,8 +20,6 @@ import {
   Component, HostListener, computed, inject, input, output, signal, type OnInit,
 } from '@angular/core';
 import { IonIcon, IonModal, IonDatetime } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import * as allIcons from 'ionicons/icons';
 
 import { Router } from '@angular/router';
 
@@ -431,7 +429,6 @@ export class AccountEditorComponent implements OnInit {
   }
 
   constructor() {
-    addIcons(allIcons as unknown as Record<string, string>);
   }
 
   ngOnInit(): void {

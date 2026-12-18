@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Banco de la Republica's statistics service (the IPC and the DTF) sends
+  its certificate without the intermediate between it and DigiCert's root.
+  Browsers fetch that link by themselves; Android's native HTTP does not, and
+  refused every request. For that one host the app also trusts the missing
+  intermediate, GeoTrust EV RSA CA G2 (DigiCert, valid to 2 July 2030,
+  SHA-256 2D:14:0F:20:...:D2:1A:EF). Every other host is untouched.
+-->
+<network-security-config>
+    <domain-config>
+        <domain includeSubdomains="false">suameca.banrep.gov.co</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/geotrust_ev_rsa_ca_g2" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

@@ -14,8 +14,6 @@ import { Component, computed, inject, input, output, signal, type OnInit } from 
 import {
   IonIcon, IonModal, IonContent, IonHeader, IonToolbar, IonButtons, IonButton,
 } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import * as allIcons from 'ionicons/icons';
 
 import { DatabaseService } from '../database/database.service';
 import {
@@ -410,7 +408,6 @@ export class IconPickerComponent implements OnInit {
   });
 
   constructor() {
-    addIcons(allIcons as unknown as Record<string, string>);
   }
 
   ngOnInit(): void {

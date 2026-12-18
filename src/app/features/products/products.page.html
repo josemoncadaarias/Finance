@@ -431,12 +431,18 @@
                 @case ('payments') {
                   <!-- Intereses (47c): Pagos and Días together, one row per date. -->
                   @if (line.availableMinor > 0 || line.earned.accrued_minor > 0) {
-                    <button type="button" class="ui-list since one" (click)="partsOpen.set(true)">
+                    <button type="button" class="ui-list since one" (click)="openParts(line)">
                       <span class="ui-row plain">
                         <span class="ui-tx"><b class="wrap">{{ 'ui.int.available.title' | t }} <span class="ui-info" [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span></b></span>
                         <span class="ui-am ui-g">{{ money(line.availableMinor, line.account.currency_code) }}</span>
                       </span>
                     </button>
+                    @if (line.availableMinor > 0) {
+                      <!-- Moving the interest into the balance, one tap away (Jose, 2026-12-11). -->
+                      <button type="button" class="ui-btn ghost cash-in" (click)="cashInterest(line)">
+                        <ion-icon name="arrow-down-circle-outline"></ion-icon>{{ 'ui.int.cashIn.button' | t }}
+                      </button>
+                    }
                   }
                   @if (payments().length === 0) {
                     <app-empty [compact]="true" icon="sunny-outline" color="#f6b93b"
@@ -583,6 +589,27 @@
                 }
                 <div class="ui-row plain"><span class="ui-tx"><b>{{ 'ui.int.parts.total' | t }}</b></span><b class="ui-g">{{ money(line.availableMinor, line.account.currency_code) }}</b></div>
               </div>
+              @if (line.availableMinor > 0) {
+                <button type="button" class="ui-btn cash-in" (click)="cashInterest(line)">
+                  <ion-icon name="arrow-down-circle-outline"></ion-icon>{{ 'ui.int.cashIn.button' | t }}
+                </button>
+                <p class="center sub">{{ 'ui.int.cashIn.hint' | t }}</p>
+              }
+              @if (cashedOutList().length > 0) {
+                <h3 class="cashed-title">{{ 'ui.int.cashedOut.title' | t }}</h3>
+                <div class="ui-list">
+                  @for (row of cashedOutList(); track row.id) {
+                    <button type="button" class="ui-row" [disabled]="row.transactionId === null" (click)="openCashedOut(row)">
+                      <app-badge shape="ci" [size]="34" builtin="arrow-down-circle-outline" fixed="#2ecc71"></app-badge>
+                      <span class="ui-tx">
+                        <span class="wrap strong">{{ row.note || ('ui.int.cashedOut.row' | t) }}</span>
+                        <small class="wrap">{{ dayText(row.on) }}@if (row.transactionId === null) { · {{ 'ui.int.cashedOut.orphan' | t }}}</small>
+                      </span>
+                      <span class="ui-am">{{ signed(row.minor, line.account.currency_code) }}</span>
+                    </button>
+                  }
+                </div>
+              }
             </div>
           </ng-template>
         </ion-modal>

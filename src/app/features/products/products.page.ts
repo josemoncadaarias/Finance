@@ -1846,6 +1846,54 @@ export class ProductsPage {
     return { paidByApp, byHand, cashedOut, rest: Math.abs(rest) < 100 ? 0 : rest };
   }
 
+  /**
+   * Every time interest of this account was moved into its balance, newest
+   * first (Jose, 2026-12-11: the total alone did not say when or how much).
+   * Read when the sheet of what the interest is made of opens.
+   */
+  readonly cashedOutList = signal<{ id: number; on: IsoDate; minor: number; note: string | null; transactionId: number | null }[]>([]);
+
+  async openParts(line: ProductLine): Promise<void> {
+    this.cashedOutList.set([]);
+    this.partsOpen.set(true);
+    const rows = await new YieldsRepository(this.database.driver).withdrawals(line.account.id);
+    this.cashedOutList.set(rows
+      .map(row => ({ id: row.id, on: row.on_date, minor: row.amount_minor, note: row.note, transactionId: row.transaction_id }))
+      .reverse());
+  }
+
+  /** A cash-in of the list opened in the one movement form, to correct or delete it. */
+  async openCashedOut(row: { transactionId: number | null }): Promise<void> {
+    if (row.transactionId === null) return;
+    const found = await new TransactionsRepository(this.database.driver).findById(row.transactionId);
+    if (!found) return;
+    this.partsOpen.set(false);
+    this.movementEdit.set({ kind: 'income', editing: found });
+  }
+
+  /**
+   * "Pasar intereses a mi saldo" (Jose, 2026-12-11: the way existed only as
+   * an answer of "¿Qué cambia?" in an income, and nobody found it). The one
+   * movement form, on this account, answered "Pasar al saldo", with every
+   * peso waiting written - the person may lower it to move a part - and the
+   * category the last cash-in of this account used.
+   */
+  async cashInterest(line: ProductLine): Promise<void> {
+    this.partsOpen.set(false);
+    const last = await this.database.driver.query<{ category_id: number | null }>(
+      `SELECT t.category_id FROM product_cashouts c JOIN transactions t ON t.id = c.transaction_id
+       WHERE c.account_id = ? AND t.category_id IS NOT NULL ORDER BY c.on_date DESC, c.id DESC LIMIT 1`,
+      [line.account.id]);
+    this.movementEdit.set({
+      kind: 'income',
+      preferredAccountId: line.account.id,
+      start: {
+        amountMinor: Math.max(0, line.availableMinor), onDate: today(), note: '',
+        categoryId: last[0]?.category_id ?? null, scope: 'netWorth',
+      },
+    });
+  }
+
   signed(minor: number, currency: string): string {
     return `${minor < 0 ? '−' : '+'}${this.money(Math.abs(minor), currency)}`;
   }

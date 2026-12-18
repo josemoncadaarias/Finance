@@ -16,8 +16,6 @@ import { PaywallService } from '../../core/paywall/paywall.service';
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { MonthSummaryService } from '../../core/summary/month-summary.service';
 import { IonContent, IonIcon, IonSpinner } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import * as allIcons from 'ionicons/icons';
 
 import { DatabaseService } from '../../core/database/database.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -175,7 +173,6 @@ export class ReportPage {
   });
 
   constructor() {
-    addIcons(allIcons);
 
     // The month's summary waiting in Más is seen once the Reporte shows that month.
     effect(() => { const period = this.filter.period(); untracked(() => this.summary.seenIfShown(period)); });

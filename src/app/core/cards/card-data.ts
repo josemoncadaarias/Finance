@@ -74,11 +74,25 @@ export interface CardSummary {
   statement: CardStatement;
 }
 
+/** Every listed card's movements in ONE query, by card (oldest first, as `cardMovements`). */
+async function movementsOfCards(db: SqlDriver, ids: readonly number[]): Promise<Map<number, CardMovement[]>> {
+  const out = new Map<number, CardMovement[]>(ids.map(id => [id, []]));
+  if (ids.length === 0) return out;
+  const rows = await db.query<{ account_id: number; occurred_on: string; amount_minor: number }>(
+    `SELECT account_id, occurred_on, amount_minor FROM transactions
+     WHERE account_id IN (${ids.map(() => '?').join(', ')})
+     ORDER BY account_id, occurred_on, id`, [...ids]);
+  for (const row of rows) out.get(row.account_id)!.push({ onDate: row.occurred_on, amountMinor: row.amount_minor });
+  return out;
+}
+
 export async function loadCards(db: SqlDriver, today: string): Promise<CardSummary[]> {
   const balances = await new AccountsRepository(db).balances();
   const cards = balances.filter(b => b.account.type === 'credit' && !b.account.archived);
-  const typed = await bankFigures(db);
-  return Promise.all(cards.map(async balance => ({
+  const [typed, movements] = await Promise.all([
+    bankFigures(db), movementsOfCards(db, cards.map(card => card.account.id)),
+  ]);
+  return cards.map(balance => ({
     account: balance.account,
     balanceMinor: balance.balance_minor,
     availableMinor: balance.available_credit_minor,
@@ -87,8 +101,8 @@ export async function loadCards(db: SqlDriver, today: string): Promise<CardSumma
       dueDay: balance.account.due_day,
       today,
       openingMinor: balance.account.opening_balance_minor,
-      movements: await cardMovements(db, balance.account.id),
+      movements: movements.get(balance.account.id) ?? [],
       bankFigures: typed.get(balance.account.id),
     }),
-  })));
+  }));
 }

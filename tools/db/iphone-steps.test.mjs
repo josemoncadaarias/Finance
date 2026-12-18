@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { SPANISH as es, ENGLISH as en } from '../../src/app/core/i18n/translations.ts';
+import { SPANISH as es } from '../../src/app/core/i18n/translations.ts';
+import { ENGLISH as en } from '../../src/app/core/i18n/translations-en.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const swift = readFileSync(join(ROOT, 'ios/App/App/FinanceIntents.swift'), 'utf8');

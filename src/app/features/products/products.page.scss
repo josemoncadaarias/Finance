@@ -65,3 +65,7 @@ app-accounts-faces { margin-bottom: 12px; }
 .int-parts .sub { color: var(--app-mu); font-size: 13.5px; margin: 2px 0 10px; }
 .int-parts .ui-tx { display: flex; flex-direction: column; } .int-parts .wrap { white-space: normal; line-height: 1.35; }
 .int-parts .ui-row b { white-space: nowrap; }
+/* "Pasar intereses a mi saldo" and the cash-ins already made (Jose, 2026-12-11). */
+.ui-btn.cash-in { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 10px 0 4px; ion-icon { font-size: 20px; } }
+.int-parts .cashed-title { font-size: 15px; font-weight: 600; margin: 18px 4px 8px; }
+.int-parts .strong { font-weight: 600; }
