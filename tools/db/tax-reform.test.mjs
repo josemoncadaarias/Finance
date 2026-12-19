@@ -2,8 +2,9 @@
 //
 //   node --import ./tools/db/register-ts.mjs --test tools/db/tax-reform.test.mjs
 //
-// Every figure here is invented. The law's own figures are those published
-// for the Ley de Rescate Económico on 2026-12-14 and Ley 2381 de 2024.
+// Every figure here is invented. The law's own figures are those of the Ley
+// de Rescate Económico as both plenaries approved it on 2026-12-18 (read in
+// the press on 2026-12-19; conciliation pending) and Ley 2381 de 2024.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,8 @@ import assert from 'node:assert/strict';
 import { monthsOfPay, simulate, taxInUvt } from '../../src/app/core/tax/cedula-general.ts';
 import { defaultInputs, withDefaults } from '../../src/app/core/tax/defaults.ts';
 import {
-  RATE_BANDS_CURRENT, RATE_BANDS_REFORM, rateBandsOf, underReform, withReform,
+  RATE_BANDS_CURRENT, RATE_BANDS_REFORM, WITHHOLDING_BANDS, WITHHOLDING_BANDS_REFORM, rateBandsOf,
+  underReform, withholdingBandsOf, withReform,
 } from '../../src/app/core/tax/law.ts';
 
 const TODAY = new Date(2027, 0, 15);
@@ -27,6 +29,19 @@ test('the new table of art. 241: 9% from 720 to 1,090 UVT, then today\'s plus 33
   for (const uvt of [1500, 1700, 2770.1, 4100, 8670, 10_000, 20_000, 40_000]) {
     near(t(uvt), taxInUvt(uvt, RATE_BANDS_CURRENT) + 33.3, `today's + 33.3 at ${uvt}`);
   }
+});
+
+test('the reform\'s monthly withholding: 9% from 65 to 95 UVT, then today\'s plus 2.7', () => {
+  const t = uvt => taxInUvt(uvt, WITHHOLDING_BANDS_REFORM);
+  near(t(65), 0, 'nothing up to 65');
+  near(t(80), 1.35, '15 UVT at 9%');
+  near(t(95), 2.7, 'the 9% band whole');
+  for (const uvt of [100, 150, 202.5, 360, 640, 945, 2300, 3000]) {
+    near(t(uvt), taxInUvt(uvt, WITHHOLDING_BANDS) + 2.7, `today's + 2.7 at ${uvt}`);
+  }
+  assert.equal(withholdingBandsOf({ year: 2027 }), WITHHOLDING_BANDS_REFORM);
+  assert.equal(withholdingBandsOf({ year: 2027, reform: false }), WITHHOLDING_BANDS);
+  assert.equal(withholdingBandsOf({ year: 2026 }), WITHHOLDING_BANDS);
 });
 
 test('only 2027 on is under the reform, and it can be turned off', () => {
@@ -49,14 +64,14 @@ test('2026 is worked out exactly as before', () => {
   assert.equal(result.solidarityMinor, pesos(15_000_000 * 0.01 * 12));
 });
 
-test('2027 starts with the reform\'s caps: 630, 1,180, and the 72 UVT per dependent inside the cap', () => {
+test('2027 starts with the reform\'s caps: 630, 1,180, and 36 UVT per dependent inside the cap', () => {
   const inputs = defaultInputs(2027, TODAY);
   assert.equal(inputs.labourExemptCapUvt, 630);
   assert.equal(inputs.globalCapUvt, 1180);
-  assert.equal(inputs.dependentUvt, 72);
+  assert.equal(inputs.dependentUvt, 36);
   const result = simulate({ ...inputs, monthlySalaryMinor: pesos(10_000_000), dependents: 3 });
   assert.equal(result.dependentsMinor, 0, 'nothing outside the cap');
-  assert.equal(result.dependentsInCapMinor, 3 * 72 * inputs.uvtMinor, 'inside it');
+  assert.equal(result.dependentsInCapMinor, 3 * 36 * inputs.uvtMinor, 'inside it');
   assert.ok(result.dependentDeductionMinor > 0, 'the 10% of art. 387 stays');
 });
 
@@ -66,7 +81,7 @@ test('turning the reform off brings back today\'s caps, and a typed cap stays', 
   assert.equal(off.reform, false);
   assert.deepEqual([off.labourExemptCapUvt, off.globalCapUvt, off.dependentUvt], [790, 1340, 72]);
   const back = withReform(off, true);
-  assert.deepEqual([back.labourExemptCapUvt, back.globalCapUvt, back.dependentUvt], [630, 1180, 72]);
+  assert.deepEqual([back.labourExemptCapUvt, back.globalCapUvt, back.dependentUvt], [630, 1180, 36]);
   const typed = withReform({ ...on, globalCapUvt: 1500 }, false);
   assert.equal(typed.globalCapUvt, 1500);
 });
@@ -74,14 +89,14 @@ test('turning the reform off brings back today\'s caps, and a typed cap stays', 
 test('a 2027 simulation saved before the reform moves its caps', () => {
   const stored = { monthlySalaryMinor: pesos(9_000_000), labourExemptCapUvt: 790, globalCapUvt: 1340, dependentUvt: 72 };
   const opened = withDefaults(2027, stored);
-  assert.deepEqual([opened.labourExemptCapUvt, opened.globalCapUvt, opened.dependentUvt], [630, 1180, 72]);
+  assert.deepEqual([opened.labourExemptCapUvt, opened.globalCapUvt, opened.dependentUvt], [630, 1180, 36]);
   const old2026 = withDefaults(2026, stored);
   assert.deepEqual([old2026.labourExemptCapUvt, old2026.globalCapUvt, old2026.dependentUvt], [790, 1340, 72]);
   const chosenOff = withDefaults(2027, { ...stored, reform: false });
   assert.deepEqual([chosenOff.labourExemptCapUvt, chosenOff.globalCapUvt], [790, 1340]);
 });
 
-test('health by steps of the IBC: an employee 4% to 9%, someone independent 12.5% to 15.5%', () => {
+test('health by steps of the IBC: an employee 4% to 6.5%, someone independent 12.5% to 14%', () => {
   const wage = pesos(1_000_000);
   const base = { ...defaultInputs(2027, TODAY), minimumWageMinor: wage };
   const rateAt = (employment, wages) => {
@@ -89,22 +104,22 @@ test('health by steps of the IBC: an employee 4% to 9%, someone independent 12.5
     const inputs = { ...base, employment, monthlySalaryMinor: Math.round(wage * wages / share) };
     return monthsOfPay(inputs)[0].healthRateScaled;
   };
-  assert.equal(rateAt('ordinary', 2), 40_000, 'up to 2 minimum wages, 4%');
-  assert.equal(rateAt('ordinary', 2.5), 45_000);
-  assert.equal(rateAt('ordinary', 3.5), 50_000);
-  assert.equal(rateAt('ordinary', 4.5), 60_000);
-  assert.equal(rateAt('ordinary', 8), 70_000);
-  assert.equal(rateAt('ordinary', 12), 80_000);
-  assert.equal(rateAt('ordinary', 18), 85_000);
-  assert.equal(rateAt('ordinary', 25), 90_000);
-  assert.equal(rateAt('integral', 30), 90_000, 'the base stops at 25');
-  assert.equal(rateAt('independent', 1.5), 125_000);
-  assert.equal(rateAt('independent', 3), 130_000);
+  assert.equal(rateAt('ordinary', 2), 40_000, 'up to 3 minimum wages, 4%');
+  assert.equal(rateAt('ordinary', 3), 40_000, '3 itself is still 4%');
+  assert.equal(rateAt('ordinary', 3.5), 45_000);
+  assert.equal(rateAt('ordinary', 4), 45_000);
+  assert.equal(rateAt('ordinary', 4.5), 55_000);
+  assert.equal(rateAt('ordinary', 10), 55_000);
+  assert.equal(rateAt('ordinary', 12), 60_000);
+  assert.equal(rateAt('ordinary', 20), 60_000);
+  assert.equal(rateAt('ordinary', 22), 65_000);
+  assert.equal(rateAt('integral', 30), 65_000, 'the base stops at 25');
+  assert.equal(rateAt('independent', 3), 125_000);
+  assert.equal(rateAt('independent', 3.5), 130_000);
   assert.equal(rateAt('independent', 4.5), 135_000);
-  assert.equal(rateAt('independent', 7), 140_000);
-  assert.equal(rateAt('independent', 12), 145_000);
-  assert.equal(rateAt('independent', 17), 150_000);
-  assert.equal(rateAt('independent', 22), 155_000);
+  assert.equal(rateAt('independent', 10), 135_000);
+  assert.equal(rateAt('independent', 12), 140_000);
+  assert.equal(rateAt('independent', 22), 140_000);
   // A health rate typed in the box still wins over the steps.
   const typed = { ...base, employment: 'ordinary', monthlySalaryMinor: wage * 8, healthScaled: 40_000 };
   assert.equal(monthsOfPay(typed)[0].healthRateScaled, 40_000);

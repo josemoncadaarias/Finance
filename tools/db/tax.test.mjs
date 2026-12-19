@@ -442,9 +442,9 @@ test('each parameter says whether it is official, borrowed or estimated', async 
   assert.equal(wage2026.value, pesos(1_750_905));
   assert.equal(wage2026.standing, 'official');
 
-  // 2027 is not decreed: the scenario Jose works with, said to be an estimate.
+  // 2027 is agreed (15 Dec 2026) but not decreed: said to be an estimate.
   const wage2027 = minimumWageFor(2027);
-  assert.equal(wage2027.value, pesos(1_869_441));
+  assert.equal(wage2027.value, pesos(1_927_746));
   assert.equal(wage2027.standing, 'estimate');
   assert.equal(wage2027.fromYear, 2027);
   // A year with nothing at all borrows the latest one, and says so.

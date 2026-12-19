@@ -33,7 +33,8 @@ import {
 } from './cedula-general';
 import {
   CAPS_CURRENT, CAPS_REFORM, HEALTH_EMPLOYEE_REFORM, HEALTH_INDEPENDENT_REFORM, RATE_BANDS_CURRENT,
-  RATE_BANDS_REFORM, REFORM_FROM_YEAR, WITHHOLDING_BANDS, WITHHOLDING_CAPS, capsOf, rateBandsOf,
+  RATE_BANDS_REFORM, REFORM_FROM_YEAR, WITHHOLDING_BANDS, WITHHOLDING_BANDS_REFORM, WITHHOLDING_CAPS, capsOf, rateBandsOf,
+  DEPENDENTS_INSIDE_CAP_REFORM,
   solidarityOf as solidarityStepsOf, underReform, type WageSteps,
 } from './law';
 import type { Language } from '../i18n/translations';
@@ -178,6 +179,13 @@ function bandsFormula(uvt: string, bands: readonly UvtBand[]): string {
 const byReform = (ranges: Ranges, inputs: TaxInputs, on: string, off: string) =>
   ranges.reform ? `IF(${ranges.reform}=1,${on},${off})` : (underReform(inputs) ? on : off);
 
+/**
+ * Where the UVT per dependent go: inside the cap under the reform (while
+ * `DEPENDENTS_INSIDE_CAP_REFORM` says so), outside it otherwise.
+ */
+const byDependentsInside = (ranges: Ranges, inputs: TaxInputs, inside: string, outside: string) =>
+  DEPENDENTS_INSIDE_CAP_REFORM ? byReform(ranges, inputs, inside, outside) : outside;
+
 /** The table of art. 241, the reform's or today's. */
 function taxInUvtFormula(uvt: string, inputs: TaxInputs, ranges: Ranges): string {
   return byReform(ranges, inputs, bandsFormula(uvt, RATE_BANDS_REFORM), bandsFormula(uvt, RATE_BANDS_CURRENT));
@@ -271,23 +279,23 @@ const takenBeforeTen = (i: Ref<InputKey>, o: Ref<ResultKey>, inputs: TaxInputs) 
 const feeTakesExempt = (i: Ref<InputKey>, o: Ref<ResultKey>) =>
   `IF(${i('feeCostsMinor')}>0,0,${o('feeNetMinor')})`;
 
-/** The 72 UVT per dependent, for `count` of them. */
+/** The UVT per dependent (72, or 36 under the reform), for `count` of them. */
 const perDependent = (i: Ref<InputKey>, count: string) => `${count}*${i('dependentUvt')}*${i('uvtMinor')}`;
 
 /**
  * The engine's `withTen`: one way of taking the dependents, worked out whole.
- * Under the reform the 72 UVT go inside the cap and nothing outside it.
+ * Under the reform the UVT per dependent go inside the cap and nothing outside it.
  */
 function withTen(
   i: Ref<InputKey>, o: Ref<ResultKey>, inputs: TaxInputs, ranges: Ranges, ten: string, count: string,
 ) {
   const base = `(${o('labourNetMinor')}+${feeTakesExempt(i, o)}-${takenBeforeTen(i, o, inputs)}-${ten})`;
   const exempt = `MIN(${cents(`MAX(${base},0)*${i('labourExemptScaled')}`)},${i('labourExemptCapUvt')}*${i('uvtMinor')})`;
-  const inCap = byReform(ranges, inputs, perDependent(i, count), '0');
+  const inCap = byDependentsInside(ranges, inputs, perDependent(i, count), '0');
   const before = `(${o('voluntaryExemptMinor')}+${o('housingDeductionMinor')}+${severanceExempt(o, inputs)}`
     + `+${exempt}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}+${ten}+${inCap})`;
   const capped = `MIN(${before},${o('capMinor')})`;
-  const dependents = byReform(ranges, inputs, '0',
+  const dependents = byDependentsInside(ranges, inputs, '0',
     `MIN(${perDependent(i, count)},MAX(${o('labourNetMinor')}+${o('feeNetMinor')}-${capped},0))`);
   return { base, capped, dependents };
 }
@@ -383,11 +391,11 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
 
   // 72 UVT each, outside the cap, never above casillas 42 + 57; under the
   // reform, inside the cap instead.
-  dependentsMinor: (i, o, ranges, inputs) => byReform(ranges, inputs, '0',
+  dependentsMinor: (i, o, ranges, inputs) => byDependentsInside(ranges, inputs, '0',
     `MIN(${perDependent(i, dependentCount(i, o, inputs))},`
     + `MAX(${o('labourNetMinor')}+${o('feeNetMinor')}-${o('cappedMinor')},0))`),
   dependentsInCapMinor: (i, o, ranges, inputs) =>
-    byReform(ranges, inputs, perDependent(i, dependentCount(i, o, inputs)), '0'),
+    byDependentsInside(ranges, inputs, perDependent(i, dependentCount(i, o, inputs)), '0'),
   eInvoiceMinor: i =>
     `MIN(${cents(`${i('eInvoicePurchasesMinor')}*${rate(E_INVOICE_SHARE_SCALED)}`)},${i('eInvoiceCapUvt')}*${i('uvtMinor')})`,
   deductionsMinor: (_, o) => `${o('cappedMinor')}+${o('dependentsMinor')}+${o('eInvoiceMinor')}`,
@@ -559,7 +567,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
    * and their interest, 12% of them.
    */
   const followsOf = (key: InputKey): (() => string) | undefined => {
-    if (hasSwitch && (key === 'labourExemptCapUvt' || key === 'globalCapUvt')
+    if (hasSwitch && (key === 'labourExemptCapUvt' || key === 'globalCapUvt' || key === 'dependentUvt')
       && inputs[key] === capsOf(inputs)[key]) {
       return () => `IF(${reformRef()}=1,${CAPS_REFORM[key]},${CAPS_CURRENT[key]})`;
     }
@@ -861,7 +869,8 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
                 if (month.typed) {
                   put(line, VALUE, 'inputMoney', { number: sheetValue(month.withheldMinor, 'money') });
                 } else {
-                  const table = (uvtsRef: string) => `ROUND((${bandsFormula(uvtsRef, WITHHOLDING_BANDS)})*${uvt()},0)`;
+                  const table = (uvtsRef: string) => `ROUND((${byReform(ranges, inputs,
+                    bandsFormula(uvtsRef, WITHHOLDING_BANDS_REFORM), bandsFormula(uvtsRef, WITHHOLDING_BANDS))})*${uvt()},0)`;
                   formulas.push({
                     cell: put(line, VALUE, 'inputMoneyFollows'),
                     build: () => `IF(${uvt()}=0,0,IF(${income}<=0,0,${table(base)})+IF(${primaRef}<=0,0,${table(primaBase)}))`,

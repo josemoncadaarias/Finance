@@ -275,7 +275,11 @@ it (2026-12-09) - see rule 19,
 Jose knowing it is not all law yet ("después mandar otra actualización
 quitando lo que no se fue"): the Ley de Rescate Económico (a bill) and Ley
 2381's solidarity steps, one switch to turn them off - see rule 19, "The
-2027 reform". **When the Congress votes, update `core/tax/law.ts`.**
+2027 reform". **Brought to the plenaries' text on 2026-12-19** (Jose: "quiero
+actualizar la app para tener lo último que se ha dejado en la reforma"):
+health to 6.5 % / 14 %, 36 UVT per dependent, withholding from 65 UVT, the
+agreed minimum wage. **Still a bill: after the conciliation (20-21 Dec) and
+the sanction, check the final text and update `core/tax/law.ts`.**
 
 **iOS, steps 1 and 2 (2026-11-25)**: the iOS project and a workflow that
 builds it for the iPhone simulator and photographs every screen (Actions →
@@ -351,7 +355,9 @@ next run's) and keep this table up to date:
 | 1.0.1231 | `46e41c7` (2026-12-14) | #391 (the prima, the cesantías and their interest of an ordinary salary in the tax simulator) |
 | 1.0.1232 | `a7f0dc1` (2026-12-14) | #392 (the tax simulator's section 5 in the DIAN's order: the 25 % after the deductions, each deduction to its own limit, dependents) |
 | 1.0.1233 | `70b782a` (2026-12-14) | #393 (the tax simulator: withholding month by month, cesantías of the year before, the reform as a switch with dependents inside the cap) |
-| next (1.0.1234) | - | the tax simulator: the prima withheld apart, no withholding on cesantías or their interest, each month's figure and what was received shown |
+| 1.0.1234 | `4fc1a13` (2026-12-16) | #394 (the tax simulator: the prima withheld apart, no withholding on cesantías or their interest, each month's figure and what was received shown) |
+| 1.0.1235 | `8b26229` (2026-12-18) | #395-#397 (notices swiped from anywhere, today from the clock on products and Más, an account's movements in an order chosen) |
+| next (1.0.1236) | - | the tax simulator's 2027 reform brought to the plenaries' text (health steps, 36 UVT per dependent, withholding from 65 UVT, minimum wage 1.927.746) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -2848,7 +2854,49 @@ Pro's App Store products in RevenueCat.
      record, none is applied rather than invented.
    **The 2027 reform** (Jose, 2026-12-14: "incluir todo en 2027 la nueva
    reforma... y después mandar otra actualización quitando lo que no se
-   fue"). `core/tax/law.ts` holds the law a year is worked out under; the
+   fue"). **Updated 2026-12-19 to the plenaries' text** (Jose: "lo último
+   que se ha dejado en la reforma"; the figures below in brackets are the
+   first-debate text they replace). Both plenaries approved the bill on
+   18 Dec 2026 (Senate 56-24, Cámara 102-40); about 30 articles differ, a
+   conciliation committee meets 20 Dec, the plenaries vote its text 21 Dec,
+   then the sanction - NOT law on 2026-12-19. Read that day from the press
+   only (senado.gov.co's note, El Tiempo, Infobae, La República, Valora
+   Analitik, Vanguardia; ambitojuridico.com refused, the plenaries' text was
+   not found): health and the personal-income articles are reported as
+   agreed by both chambers. What changed in `law.ts`:
+   - health: employee 4 % to 3 SMMLV, 4.5 to 4, 5.5 to 10, 6 to 20, 6.5 %
+     above [4-9 %]; independent 12.5 to 3, 13 to 4, 13.5 to 10, 14 % above
+     [12.5-15.5 %]; each rate on the whole IBC, limits inclusive;
+   - 36 UVT per dependent, at most 4, replacing the 72 [72 inside the cap].
+     Inside or outside the 1,180 cap: no source says; kept inside, one
+     constant to flip (`DEPENDENTS_INSIDE_CAP_REFORM`, read by the engine
+     and the sheet). The sheet's dependents box follows the switch like the
+     two caps (36/72);
+   - the monthly withholding table follows the switch
+     (`WITHHOLDING_BANDS_REFORM`, `withholdingBandsOf`): 0 to 65 UVT, 9 % to
+     95 (El Tiempo on the Senate's text), and from 95 today's bands with
+     2.7 UVT more in each fixed sum - an ASSUMPTION read like the annual
+     33.3 (the bill as filed printed 3, 13, 72, 164 and 39 % from 640, which
+     the Senate dropped from the annual table). The caps of each month stay
+     Jose's (`WITHHOLDING_CAPS`, 790/12 and 1,340/12);
+   - unchanged and confirmed: art. 241 (9 % from 720; the Senate kept 35 %
+     and 37 %, 39 % only above 31,000 UVT), 630 and 1,180 UVT;
+   - the minimum wage 2027 is the one agreed on 15 Dec 2026, 1.927.746
+     (10.1 %), not decreed yet (`draft`); the UVT is still the DIAN's draft
+     55.673 (no resolution found on 2026-12-19);
+   - Ley 2381: the Court kept 1 April 2027 (Auto 1532 de 2026, 15 Dec; a
+     fiscal-impact incident is still open).
+   A saved 2027 simulation is moved once (`reformText`, `REFORM_TEXT` =
+   'plenaries-2026-12-18', in `withDefaults`): a dependents figure of 0 or 72
+   under the reform becomes 36, and a minimum wage at the old 1.869.441
+   becomes 1.927.746; any other figure, and anything typed afterwards, stays.
+   Jose's cases B, C and F in `tax-withholding.test.mjs` moved to the new
+   text, worked by hand in the test (A, D, E unchanged). Not modelled, no
+   box for them: filing threshold 1,040 UVT, dividends 10 % past 300 UVT,
+   the wealth tax (Senate: repealed; Cámara: kept above $4.000 millones -
+   to conciliation), the 4x1000 between one person's accounts in different
+   banks (`core/gmf` still charges it; change only once law and its
+   conditions are known). The rest of this rule is the 2026-12-14 text. `core/tax/law.ts` holds the law a year is worked out under; the
    engine (`cedula-general.ts`), the spreadsheet (`tax-workbook.ts`) and the
    screen read it, never a copy. `TaxInputs.reform` (absent = on) applies only
    from 2027 (`underReform`). Under it:

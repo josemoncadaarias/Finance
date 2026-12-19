@@ -7,7 +7,10 @@
 //
 // Cases A to F are Jose's own, with the figures he worked out by hand: two
 // dependents, prepaid health 497.022,40 a month, UVT 55.673, minimum wage
-// 1.869.441. Every other figure is invented.
+// 1.869.441. Every other figure is invented. The reform's cases (B, C, F)
+// moved on 2026-12-19 to the plenaries' text: health by its new steps, 36
+// UVT per dependent and the withholding table from 65 UVT - worked by hand
+// below; his figures were worked under the first-debate text.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,16 +43,23 @@ const integral = { employment: 'integral', monthlySalaryMinor: pesos(22_761_765)
  * the legal prima APART from the pay (art. 385 E.T., art. 1.2.4.1.3 DUR 1625;
  * DIAN Oficio 68294 de 2013), and the cesantías and their interest carry no
  * withholding at all (art. 1.2.4.1.11 DUR 1625). So cases A to D withhold
- * less than his hand-worked figures; E and F, with no prima or cesantías,
- * are his to the peso. Each month is worked out by hand in the tests below.
+ * less than his hand-worked figures; E, with no prima or cesantías, is his
+ * to the peso. Each month is worked out by hand in the tests below.
+ *
+ * Under the plenaries' text (2026-12-19) the reform's tax moves by the health
+ * the salary no longer pays, at the 28% band: B and C 2% (8% -> 6% at 10.35
+ * minimum wages) of 19.345.000 x 12 = 4.642.800 more income, 1.299.984 more
+ * tax; F 1.5% (7% -> 5.5% at 8.52) of 70% of 22.761.765 x 12 = 2.867.982,
+ * 803.035 more. The 36 UVT per dependent change nothing: the 1,180 UVT cap
+ * is reached either way.
  */
 const CASES = {
   'A) ordinary, no reform, no cesantías': [year2027(false, { ...ordinary, severanceMinor: 0 }), 21_918_038, 19_263_551, 2_654_487],
-  'B) ordinary, reform, no cesantías': [year2027(true, { ...ordinary, severanceMinor: 0 }), 24_993_181, 16_815_691, 8_177_490],
-  'C) ordinary with cesantías and interest, reform': [year2027(true, withSeverance), 31_059_772, 16_815_691, 14_244_082],
+  'B) ordinary, reform, no cesantías': [year2027(true, { ...ordinary, severanceMinor: 0 }), 26_293_165, 20_068_005, 6_225_160],
+  'C) ordinary with cesantías and interest, reform': [year2027(true, withSeverance), 32_359_757, 20_068_005, 12_291_752],
   'D) ordinary with cesantías and interest, no reform': [year2027(false, withSeverance), 27_066_944, 19_263_551, 7_803_393],
   'E) integral, no reform': [year2027(false, integral), 29_082_267, 29_990_850, -908_583],
-  'F) integral, reform': [year2027(true, integral), 33_151_308, 28_384_782, 4_766_526],
+  'F) integral, reform': [year2027(true, integral), 33_954_343, 30_991_617, 2_962_726],
 };
 
 /** Jose rounds to the peso; the app keeps the cents. */
@@ -85,19 +95,24 @@ for (const [story, [inputs, tax, withheld, balance]] of Object.entries(CASES)) {
 test('case B month by month: the pay through the table, the prima apart in June and December', () => {
   const [inputs] = CASES['B) ordinary, reform, no cesantías'];
   const months = withholdingOf(inputs);
+  // January: health 6% (1.160.700) + pension 4% (773.800) + solidarity 1%
+  // (193.450) = 2.127.950; net 17.217.050; dependent 1.781.536 (32 UVT),
+  // prepaid 497.022,40, the 25% to 3.665.139,17: 5.943.697,57 off, base
+  // 11.273.352,43 = 202,4923 UVT; (202,4923 - 150) x 28% + 12,7 = 27,3978
+  // UVT = 1.525.320. From April the solidarity fund is 1.8%: 1.481.987.
   assert.deepEqual(months.map(month => month.salaryWorkedMinor / 100), [
-    1_274_298, 1_274_298, 1_274_298, 1_241_799, 1_241_799, 1_241_799,
-    1_241_799, 1_241_799, 1_241_799, 1_241_799, 1_241_799, 1_241_799,
+    1_525_320, 1_525_320, 1_525_320, 1_481_987, 1_481_987, 1_481_987,
+    1_481_987, 1_481_987, 1_481_987, 1_481_987, 1_481_987, 1_481_987,
   ], 'June and December withhold on their pay as any month');
   const june = months[5];
   assert.equal(june.primaMinor, pesos(19_345_000 / 2), 'half the prima in June');
   assert.equal(june.incomeMinor, pesos(19_345_000), 'the prima is not added to the pay');
-  // The pay's 25% took 3.599.207,90 of the month's 790/12 UVT (3.665.139,17):
-  // the prima's 25% gets what is left, 65.931,27.
-  assert.equal(june.primaExemptMinor, pesos(3_665_139.17) - pesos(3_599_207.90));
-  // 9.606.568,73 / 55.673 = 172,553 UVT; (172,553 - 150) x 28% + 10 = 16,3149 UVT.
-  assert.equal(june.primaWorkedMinor, pesos(908_303));
-  assert.equal(june.withheldMinor, pesos(1_241_799 + 908_303));
+  // The pay's 25% took the whole month's 790/12 UVT (3.665.139,17): the
+  // prima's 25% gets nothing. 9.672.500 / 55.673 = 173,738 UVT;
+  // (173,738 - 150) x 28% + 12,7 = 19,3466 UVT.
+  assert.equal(june.primaExemptMinor, 0);
+  assert.equal(june.primaWorkedMinor, pesos(1_077_081));
+  assert.equal(june.withheldMinor, pesos(1_481_987 + 1_077_081));
   assert.equal(months[6].primaMinor, 0);
 });
 
@@ -123,7 +138,7 @@ test('the cesantías and their interest are received, and carry no withholding',
 test('a month typed from the payslip counts as typed; the rest are worked out', () => {
   const [inputs] = CASES['B) ordinary, reform, no cesantías'];
   const typed = { ...inputs, monthlyWithholdingMinor: [pesos(1_000_000), ...Array(11).fill(null)] };
-  assert.equal(simulate(typed).monthlyWithheldMinor, pesos(16_815_691 - 1_274_298 + 1_000_000));
+  assert.equal(simulate(typed).monthlyWithheldMinor, pesos(20_068_005 - 1_525_320 + 1_000_000));
   const sheet = taxSheet(typed, TODAY);
   assert.ok(!sheet.followingCells.includes(sheet.monthCells[0]), 'January is a figure');
   assert.ok(sheet.followingCells.includes(sheet.monthCells[1]), 'February follows the formula');
@@ -134,7 +149,7 @@ test('cesantías come from LAST year\'s salary, and only after an ordinary year'
   const benefits = benefitsOf(base);
   assert.equal(benefits.severanceMinor, pesos(19_345_000));
   assert.equal(benefits.severanceInterestMinor, pesos(2_321_400));
-  toThePeso(simulate(base).taxMinor, 31_059_772, 'the same as case C, worked out');
+  toThePeso(simulate(base).taxMinor, 32_359_757, 'the same as case C, worked out');
 
   for (const before of ['integral', 'independent', 'none']) {
     const none = benefitsOf({ ...base, previousEmployment: before, severanceMinor: pesos(5_000_000) });
@@ -160,11 +175,11 @@ test('in the spreadsheet the cesantías follow last year\'s salary', () => {
   assert.equal(effectiveInput(inputs, 'previousMonthlySalaryMinor'), pesos(10_000_000));
 });
 
-test('under the reform the 72 UVT per dependent stay, inside the cap', () => {
+test('under the reform 36 UVT per dependent, inside the cap', () => {
   const [on] = CASES['B) ordinary, reform, no cesantías'];
   const result = simulate(on);
-  assert.equal(on.dependentUvt, 72);
-  assert.equal(result.dependentsInCapMinor, 2 * 72 * pesos(55_673));
+  assert.equal(on.dependentUvt, 36);
+  assert.equal(result.dependentsInCapMinor, 2 * 36 * pesos(55_673));
   assert.equal(result.dependentsMinor, 0, 'nothing outside the cap');
   const [off] = CASES['A) ordinary, no reform, no cesantías'];
   assert.equal(simulate(off).dependentsInCapMinor, 0);
@@ -190,11 +205,17 @@ test('the form says the caps it really uses', () => {
   }
 });
 
-test('2027: UVT 55.673 and a minimum wage of 1.869.441, both estimates', () => {
+test('2027: UVT 55.673 and the agreed minimum wage of 1.927.746, both estimates until published', () => {
   const inputs = defaultInputs(2027, TODAY);
   assert.equal(inputs.uvtMinor, pesos(55_673));
-  assert.equal(inputs.minimumWageMinor, pesos(1_869_441));
+  assert.equal(inputs.minimumWageMinor, pesos(1_927_746));
   assert.equal(minimumWageFor(2027).standing, 'estimate');
+  // A 2027 simulation saved with the scenario the app suggested before moves
+  // to the agreed figure, once; a typed one stays.
+  assert.equal(withDefaults(2027, { minimumWageMinor: pesos(1_869_441) }).minimumWageMinor, pesos(1_927_746));
+  assert.equal(withDefaults(2027, { minimumWageMinor: pesos(1_900_000) }).minimumWageMinor, pesos(1_900_000));
+  const current = { ...defaultInputs(2027, TODAY), minimumWageMinor: pesos(1_869_441) };
+  assert.equal(withDefaults(2027, current).minimumWageMinor, pesos(1_869_441), 'typed after the update, it stays');
 });
 
 test('a saved simulation keeps a typed withholding; twelve zeros become the app\'s figure', () => {
@@ -202,9 +223,14 @@ test('a saved simulation keeps a typed withholding; twelve zeros become the app\
   assert.deepEqual(typed.monthlyWithholdingMinor.slice(0, 4), [pesos(100), 0, 0, null]);
   const never = withDefaults(2026, { monthlyWithholdingMinor: Array(12).fill(0) });
   assert.ok(never.monthlyWithholdingMinor.every(month => month === null));
-  // A 2027 simulation saved when the reform took the 72 UVT away gets them back.
-  assert.equal(withDefaults(2027, { reform: true, dependentUvt: 0 }).dependentUvt, 72);
+  // A 2027 simulation saved under an earlier text of the reform (0, or the
+  // first debate's 72) gets the plenaries' 36, once.
+  assert.equal(withDefaults(2027, { reform: true, dependentUvt: 0 }).dependentUvt, 36);
+  assert.equal(withDefaults(2027, { reform: true, dependentUvt: 72 }).dependentUvt, 36);
+  assert.equal(withDefaults(2027, { reform: true, dependentUvt: 50 }).dependentUvt, 50, 'a typed figure stays');
   assert.equal(withDefaults(2027, { reform: false, dependentUvt: 0 }).dependentUvt, 0, 'off, a 0 was typed');
+  const today = { ...defaultInputs(2027, TODAY), reform: true, dependentUvt: 72 };
+  assert.equal(withDefaults(2027, today).dependentUvt, 72, 'typed under today\'s text, it stays');
 });
 
 test('on a 2027 sheet only what a person types is unlocked, formulas only where they follow something', async () => {
@@ -217,7 +243,7 @@ test('on a 2027 sheet only what a person types is unlocked, formulas only where 
     ...sheet.salaryMonthCells, sheet.reformCell,
   ]);
   const following = new Set(sheet.followingCells);
-  for (const ref of ['severanceMinor', 'severanceInterestMinor', 'labourExemptCapUvt', 'globalCapUvt', 'healthScaled']) {
+  for (const ref of ['severanceMinor', 'severanceInterestMinor', 'labourExemptCapUvt', 'globalCapUvt', 'dependentUvt', 'healthScaled']) {
     assert.ok(following.has(sheet.inputCells[ref].ref), `${ref} follows`);
   }
   for (const cell of sheet.spec.cells) {

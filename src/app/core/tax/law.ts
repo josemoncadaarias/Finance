@@ -8,26 +8,51 @@
  * carries `reform`, a switch on the form that starts ON and can be turned off
  * to compare against the law as it stands.
  *
- * What the reform holds, as published on 2026-12-14 (each to check against
- * the final text, and to remove here if it falls):
+ * What the reform holds (each to check against the final text, and to remove
+ * here if it falls):
  *
- * - **Ley de Rescate Económico** (PL 477/2026 Cámara, 328/2026 Senado),
- *   approved in first debate by the joint economic committees on 3-4 Dec
- *   2026, plenaries pending. As Jose set it out on 2026-12-14 from the text
- *   of the first debate: a new band of 9% from 720 to 1,090 UVT, and from
- *   1,090 UVT the table of today plus 33.3 UVT; the 25% exempt labour income
- *   cap from 790 to 630 UVT; the overall cap of art. 336 from 1,340 to 1,180
- *   UVT, with the 72 UVT per dependent kept but brought INSIDE it; health
- *   contributions by steps of the IBC in minimum wages from 1 January 2027
- *   (Ley 100 art. 204; the employer keeps 8.5%). An earlier reading of the
- *   press (actualicese.com, El Tiempo, La República) said the 72 UVT were
- *   removed and the top rate was 39% from 8,670 UVT; Jose's reading of the
- *   text replaces it.
+ * - **Ley de Rescate Económico** (PL 477/2026 Cámara, 328/2026 Senado).
+ *   Approved in first debate by the joint economic committees on 3-4 Dec
+ *   2026, then by the Senate plenary (early 18 Dec, 56-24) and the Cámara
+ *   plenary (18 Dec, 102-40). The two texts differ in about 30 articles, so a
+ *   conciliation committee meets on 20 Dec and both plenaries vote its text
+ *   on 21 Dec; then it needs the President's sanction. NOT law on 2026-12-19.
+ *   What this file follows, as of 2026-12-19 (Senate and Cámara agree on all
+ *   of it, per the press; the plenaries' own text was not reachable):
+ *   - art. 241: a new band of 9% from 720 to 1,090 UVT; above it the bands of
+ *     today (the Senate kept 35% and 37%, and 39% only above 31,000 UVT;
+ *     the first-debate text had 39% from 8,670). Worked as Jose set it out
+ *     on 2026-12-14: today's table plus 33.3 UVT;
+ *   - the 25% exempt labour income cap from 790 to 630 UVT; the overall cap
+ *     of art. 336 from 1,340 to 1,180 UVT;
+ *   - 36 UVT per dependent, at most four, replacing the 72 (both plenaries;
+ *     the first-debate text kept 72). Whether they count inside the 1,180
+ *     UVT, as Jose read the first-debate text, or outside, as the 72 do
+ *     today, no source says: inside is kept (`DEPENDENTS_INSIDE_CAP_REFORM`);
+ *   - health contributions by steps of the IBC in minimum wages from
+ *     1 January 2027, on the whole IBC: employee 4% to 3, 4.5% to 4, 5.5% to
+ *     10, 6% to 20, 6.5% above (to the 25 minimum wages of the ceiling);
+ *     independent 12.5% to 3, 13% to 4, 13.5% to 10, 14% above. The
+ *     first-debate text went to 9% and 15.5%;
+ *   - the monthly withholding of art. 383 starts at 65 UVT, with 9% to 95
+ *     UVT (El Tiempo on the Senate's text). The bands above are an
+ *     assumption: today's with 2.7 UVT more in each fixed sum, the same
+ *     reading as the annual table's 33.3 (the bill as filed printed 3, 13,
+ *     72 and 164, and 39% from 640 UVT, which the Senate dropped from the
+ *     annual table).
+ *   Sources (read 2026-12-19): senado.gov.co (18 Dec), El Tiempo (18 Dec: the
+ *   Senate's text, its figures, and the Cámara's vote), Infobae (19 Dec: the
+ *   Cámara's text), La República (19 Dec: top bands, 36 UVT, health to
+ *   6.5%), Valora Analitik (18 Dec: independents), Vanguardia (19 Dec:
+ *   conciliation dates, health agreed by both).
+ *   Not modelled, the simulator having no box for them: the filing threshold
+ *   (1,040 UVT), dividends (10% past 300 UVT), the wealth tax, and the 4x1000
+ *   between one person's accounts in different banks.
  * - **Ley 2381 de 2024** (the pension reform): already law, so NOT part of
- *   the switch: in force from 1 April 2027 per Sentencia C-264 de 2026, though
- *   the Government asked the Court to put it off a year (Auto 1352 de 2026).
- *   Its solidarity-fund steps replace Ley 797's from that month, with or
- *   without the bill.
+ *   the switch: in force from 1 April 2027 per Sentencia C-264 de 2026; the
+ *   Court refused to put it off (Auto 1532 de 2026, 15 Dec 2026), with a
+ *   fiscal-impact incident still open. Its solidarity-fund steps replace Ley
+ *   797's from that month, with or without the bill.
  *
  * Only the words-free figures live here; the engine and the spreadsheet both
  * read them, so the file and the screen cannot drift apart.
@@ -61,6 +86,12 @@ export function stepRate(ratio: number, table: WageSteps): number {
 
 /** The first year the reform can apply to. */
 export const REFORM_FROM_YEAR = 2027;
+
+/**
+ * The text of the reform this file follows. A simulation saved under an
+ * earlier one has its suggested figures moved on once (`withDefaults`).
+ */
+export const REFORM_TEXT = 'plenaries-2026-12-18';
 
 /** The table of art. 241 E.T. as Ley 2277 de 2022 left it. */
 export const RATE_BANDS_CURRENT: readonly UvtBand[] = [
@@ -125,44 +156,54 @@ export const SOLIDARITY_PENSION_REFORM: WageSteps = {
 /** The month (January = 0) Ley 2381's steps start: 1 April 2027. */
 export const PENSION_REFORM_FROM_MONTH = 3;
 
-/** An employee's own health share under the Ley de Rescate Económico. */
+/**
+ * An employee's own health share under the Ley de Rescate Económico, as both
+ * plenaries left it (2026-12-18): 4% to 3 minimum wages, 4.5% to 4, 5.5% to
+ * 10, 6% to 20, 6.5% above. Each rate is on the whole IBC, not on the part
+ * past the step.
+ */
 export const HEALTH_EMPLOYEE_REFORM: WageSteps = {
   steps: [
-    { limit: 2, inclusive: true, rateScaled: 40_000 },
-    { limit: 3, inclusive: true, rateScaled: 45_000 },
-    { limit: 4, inclusive: true, rateScaled: 50_000 },
-    { limit: 5, inclusive: true, rateScaled: 60_000 },
-    { limit: 10, inclusive: true, rateScaled: 70_000 },
-    { limit: 15, inclusive: true, rateScaled: 80_000 },
-    { limit: 20, inclusive: true, rateScaled: 85_000 },
+    { limit: 3, inclusive: true, rateScaled: 40_000 },
+    { limit: 4, inclusive: true, rateScaled: 45_000 },
+    { limit: 10, inclusive: true, rateScaled: 55_000 },
+    { limit: 20, inclusive: true, rateScaled: 60_000 },
   ],
-  topScaled: 90_000,
-};
-
-/** The whole health contribution of someone independent under the same bill. */
-export const HEALTH_INDEPENDENT_REFORM: WageSteps = {
-  steps: [
-    { limit: 2, inclusive: true, rateScaled: 125_000 },
-    { limit: 4, inclusive: true, rateScaled: 130_000 },
-    { limit: 5, inclusive: true, rateScaled: 135_000 },
-    { limit: 10, inclusive: true, rateScaled: 140_000 },
-    { limit: 15, inclusive: true, rateScaled: 145_000 },
-    { limit: 20, inclusive: true, rateScaled: 150_000 },
-  ],
-  topScaled: 155_000,
+  topScaled: 65_000,
 };
 
 /**
- * The caps of the form that change with the reform, and what each was. The
- * 72 UVT per dependent stay under the reform; what changes is that they count
- * inside the overall cap (`dependentsInsideCap`).
+ * The whole health contribution of someone independent under the same text:
+ * 12.5% to 3 minimum wages, 13% to 4, 13.5% to 10, 14% above.
+ */
+export const HEALTH_INDEPENDENT_REFORM: WageSteps = {
+  steps: [
+    { limit: 3, inclusive: true, rateScaled: 125_000 },
+    { limit: 4, inclusive: true, rateScaled: 130_000 },
+    { limit: 10, inclusive: true, rateScaled: 135_000 },
+  ],
+  topScaled: 140_000,
+};
+
+/**
+ * The caps of the form that change with the reform, and what each was. Under
+ * the plenaries' text the deduction per dependent is 36 UVT (at most four),
+ * replacing the 72.
  */
 export const CAPS_CURRENT = { labourExemptCapUvt: 790, globalCapUvt: 1340, dependentUvt: 72 } as const;
-export const CAPS_REFORM = { labourExemptCapUvt: 630, globalCapUvt: 1180, dependentUvt: 72 } as const;
+export const CAPS_REFORM = { labourExemptCapUvt: 630, globalCapUvt: 1180, dependentUvt: 36 } as const;
 
-/** Whether the 72 UVT per dependent count inside the overall cap: under the reform. */
+/**
+ * Whether, under the reform, the UVT per dependent count inside the overall
+ * cap. Jose read the first-debate text that way (2026-12-14); the plenaries'
+ * 36 UVT may well be outside, as today's 72 are, but no source read says
+ * which. One place to flip when the final text is out.
+ */
+export const DEPENDENTS_INSIDE_CAP_REFORM = true;
+
+/** Whether the UVT per dependent count inside the overall cap. */
 export function dependentsInsideCap(input: Pick<TaxInputs, 'year' | 'reform'>): boolean {
-  return underReform(input);
+  return underReform(input) && DEPENDENTS_INSIDE_CAP_REFORM;
 }
 
 /**
@@ -178,6 +219,23 @@ export const WITHHOLDING_BANDS: readonly UvtBand[] = [
   { fromUvt: 640, rateScaled: 350_000, plusUvt: 162 },
   { fromUvt: 945, rateScaled: 370_000, plusUvt: 268 },
   { fromUvt: 2300, rateScaled: 390_000, plusUvt: 770 },
+];
+
+/** What the reform's band of 9% between 65 and 95 UVT adds below 95: 30 × 9%. */
+export const REFORM_WITHHOLDING_NEW_BAND_UVT = 2.7;
+
+/**
+ * The monthly withholding under the Ley de Rescate Económico: 0 to 65 UVT,
+ * 9% from 65 to 95 (reported of the Senate's text), and from 95 UVT today's
+ * table with 2.7 UVT more in every fixed sum - an assumption, read the way
+ * Jose read the annual table; see the head of this file.
+ */
+export const WITHHOLDING_BANDS_REFORM: readonly UvtBand[] = [
+  { fromUvt: 0, rateScaled: 0, plusUvt: 0 },
+  { fromUvt: 65, rateScaled: 90_000, plusUvt: 0 },
+  ...WITHHOLDING_BANDS.filter(band => band.fromUvt >= 95).map(band => ({
+    ...band, plusUvt: Math.round((band.plusUvt + REFORM_WITHHOLDING_NEW_BAND_UVT) * 10) / 10,
+  })),
 ];
 
 /**
@@ -196,6 +254,11 @@ export function underReform(input: Pick<TaxInputs, 'year' | 'reform'>): boolean 
 
 export function rateBandsOf(input: Pick<TaxInputs, 'year' | 'reform'>): readonly UvtBand[] {
   return underReform(input) ? RATE_BANDS_REFORM : RATE_BANDS_CURRENT;
+}
+
+/** The table of art. 383 a month is withheld by: the reform's or today's. */
+export function withholdingBandsOf(input: Pick<TaxInputs, 'year' | 'reform'>): readonly UvtBand[] {
+  return underReform(input) ? WITHHOLDING_BANDS_REFORM : WITHHOLDING_BANDS;
 }
 
 /**
