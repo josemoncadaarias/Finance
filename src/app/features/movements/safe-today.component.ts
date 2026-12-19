@@ -11,7 +11,8 @@
  * spread over the days left, with every account. One account chosen on top
  * shows that account's own figure (`AssistantService.accountRoom`, mockups
  * `54a`-`54h`): a salary account from what comes into it, any other from
- * what it holds, a card from what is usually spent with it; a loan or an
+ * what it holds, a card from what every account leaves, up to its
+ * available credit (Jose, 2026-12-19); a loan or an
  * account outside net worth shows nothing. Read again on every data change,
  * a new day and a new share.
  */
@@ -41,10 +42,11 @@ import { SaveShareSheetComponent } from '../../shared/save-share/save-share-shee
   template: `
     @if (acc(); as a) {
       <!-- 54: one account chosen, that account's own figure. -->
-      @if (a.mode === 'card' && a.usualMinor === 0) {
+      @if (a.mode === 'card' && a.noIncome) {
         <div class="ui-card today wide" data-tour="safe-today">
           <span class="sun"><ion-icon name="sunny-outline"></ion-icon></span>
-          <span class="what"><span class="lab">{{ 'today.title' | t }}</span><small>{{ 'today.acc.cardNone' | t:{ name: accName() } }}</small></span>
+          <span class="what"><span class="lab">{{ 'today.title' | t }}</span><small>{{ 'today.acc.cardNone' | t:{ name: accName() } }}</small>
+            <button type="button" class="link" (click)="addIncome()">{{ 'today.noIncome.go' | t }}</button></span>
         </div>
       } @else {
         <button type="button" class="ui-card today" [class.bad]="a.leftMinor < 0" (click)="open.set(true)" data-tour="safe-today">
@@ -71,8 +73,10 @@ import { SaveShareSheetComponent } from '../../shared/save-share/save-share-shee
                   <div class="ui-row plain"><span class="ui-tx"><b>{{ 'today.acc.kept' | t }}</b><small>{{ 'today.acc.kept.sub' | t }}</small></span><b class="ui-p">{{ minus(a.keptMinor) }}</b></div>
                 }
               } @else {
-                <div class="ui-row plain"><span class="ui-tx"><b>{{ 'today.acc.usual' | t:{ name: accName() } }}</b><small>{{ 'today.acc.usual.sub' | t:{ months: monthsText(a.months) } }}</small></span><b>{{ money(a.usualMinor) }}</b></div>
-                <div class="ui-row plain"><span class="ui-tx"><b>{{ 'today.acc.spentCard' | t:{ month: monthName(a.monthEnd) } }}</b></span><b class="ui-r">{{ minus(a.outMinor) }}</b></div>
+                <div class="ui-row plain"><span class="ui-tx"><b>{{ 'today.acc.allCard' | t:{ month: monthName(a.monthEnd) } }}</b><small>{{ 'today.acc.allCard.sub' | t }}</small></span><b [class.ui-r]="a.allMinor < 0">{{ money(a.allMinor) }}</b></div>
+                @if (a.capMinor !== null) {
+                  <div class="ui-row plain"><span class="ui-tx"><b>{{ 'today.acc.creditCard' | t:{ name: accName() } }}</b><small>{{ 'today.acc.creditCard.sub' | t }}</small></span><b>{{ money(a.capMinor) }}</b></div>
+                }
               }
               @if (a.paymentsMinor > 0) {
                 <div class="ui-row plain"><span class="ui-tx"><b>{{ 'today.acc.payments' | t:{ name: accName() } }}</b></span><b class="ui-r">{{ minus(a.paymentsMinor) }}</b></div>
@@ -80,8 +84,8 @@ import { SaveShareSheetComponent } from '../../shared/save-share/save-share-shee
                   <div class="ui-row plain sub"><span class="ui-tx"><small>{{ p.dueOn ? p.name + ' · ' + day(p.dueOn) : p.name }}</small></span><small>{{ money(p.amountMinor) }}</small></div>
                 }
               }
-              @if (a.capped) {
-                <div class="ui-row plain"><span class="ui-tx"><b>{{ 'today.acc.wanted' | t }}</b><small>{{ (a.mode === 'card' ? 'today.acc.capCard' : 'today.acc.cap') | t:{ name: accName(), cap: money(a.capMinor ?? 0) } }}</small></span><b>{{ money(a.wantedMinor) }}</b></div>
+              @if (a.capped && a.mode !== 'card') {
+                <div class="ui-row plain"><span class="ui-tx"><b>{{ 'today.acc.wanted' | t }}</b><small>{{ 'today.acc.cap' | t:{ name: accName(), cap: money(a.capMinor ?? 0) } }}</small></span><b>{{ money(a.wantedMinor) }}</b></div>
               }
               <div class="ui-row plain total">
                 <span class="ui-tx"><b>{{ (a.leftMinor < 0 ? 'today.left.over' : a.capped ? (a.mode === 'card' ? 'today.acc.useCredit' : 'today.acc.useFree') : 'today.left') | t }}</b></span>
@@ -94,7 +98,7 @@ import { SaveShareSheetComponent } from '../../shared/save-share/save-share-shee
             </div>
             @if (a.mode === 'balance') { <p class="hint note">{{ 'today.acc.balanceNote' | t:{ name: accName() } }}</p> }
             @if (a.mode === 'card') { <p class="hint note">{{ 'today.acc.cardNote' | t }}</p> }
-            <p class="hint note"><ion-icon name="layers-outline"></ion-icon> {{ 'today.acc.all' | t }}</p>
+            @else { <p class="hint note"><ion-icon name="layers-outline"></ion-icon> {{ 'today.acc.all' | t }}</p> }
             @if (a.mode === 'income') {
               <button type="button" class="ui-btn ghost" (click)="shareOpen.set(true)">
                 <ion-icon name="save-outline"></ion-icon>{{ 'today.change' | t }}
@@ -235,7 +239,7 @@ export class SafeTodayComponent {
   /** What the folded balance card says of it (56b): the figure a day, and whether it is short. */
   readonly glance = computed(() => {
     const a = this.acc();
-    if (a) return a.mode === 'card' && a.usualMinor === 0 ? null : { text: this.short(a.perDayMinor), bad: a.leftMinor <= 0 };
+    if (a) return a.mode === 'card' && a.noIncome ? null : { text: this.short(a.perDayMinor), bad: a.leftMinor <= 0 };
     const r = this.room();
     return !r || r.noIncome ? null : { text: this.short(r.perDayMinor), bad: r.leftMinor <= 0 };
   });
@@ -284,7 +288,7 @@ export class SafeTodayComponent {
     const name = this.account() ?? '';
     if (a.leftMinor <= 0) return this.i18n.t(a.mode === 'card' ? 'today.acc.overCard' : 'today.acc.over', { name });
     if (a.daysLeft === 1) return this.i18n.t('today.sub.one');
-    const key = a.mode === 'card' ? 'today.acc.subCard' : a.capped ? 'today.acc.subCapped' : 'today.acc.sub';
+    const key = a.mode === 'card' ? (a.capped ? 'today.acc.subCardCapped' : 'today.acc.subCard') : a.capped ? 'today.acc.subCapped' : 'today.acc.sub';
     return this.i18n.t(key, { name, end: this.day(a.monthEnd) });
   }
 
