@@ -33,7 +33,7 @@
 
 import {
   RATE_BANDS_CURRENT, SOLIDARITY_CURRENT, WITHHOLDING_BANDS, WITHHOLDING_CAPS, dependentsInsideCap,
-  healthStepsOf, rateBandsOf, solidarityOf, stepRate, type WageSteps,
+  healthStepsOf, rateBandsOf, solidarityOf, stepRate, withholdingBandsOf, type WageSteps,
 } from './law';
 import type { EmploymentKind, TaxInputs, TaxResult, UvtBand } from './types';
 
@@ -306,10 +306,13 @@ export function primaOfMonth(primaMinor: number, month: number): number {
   return month === 5 ? june : month === 11 ? primaMinor - june : 0;
 }
 
-/** What the table of art. 383 withholds on a base in pesos, to the peso. */
-function tableOf(baseMinor: number, uvt: number): number {
+/**
+ * What the table of art. 383 withholds on a base in pesos, to the peso: the
+ * reform's table (from 65 UVT) or today's.
+ */
+function tableOf(baseMinor: number, uvt: number, bands: readonly UvtBand[] = WITHHOLDING_BANDS): number {
   if (baseMinor <= 0 || uvt === 0) return 0;
-  return Math.round(taxInUvt(baseMinor / uvt, WITHHOLDING_BANDS) * uvt / 100) * 100;
+  return Math.round(taxInUvt(baseMinor / uvt, bands) * uvt / 100) * 100;
 }
 
 /**
@@ -334,7 +337,8 @@ function tableOf(baseMinor: number, uvt: number): number {
  * - the cesantías and their interest carry no withholding at all ("en ningún
  *   caso ... estarán sujetos a retención en la fuente", art. 1.2.4.1.11 DUR):
  *   they are shown in their month only as money received.
- * The same caps with or without the reform (`WITHHOLDING_CAPS`).
+ * The same caps with or without the reform (`WITHHOLDING_CAPS`); the table is
+ * the reform's under it (`withholdingBandsOf`, from 65 UVT).
  */
 export function withholdingOf(
   input: TaxInputs,
@@ -342,6 +346,7 @@ export function withholdingOf(
   benefits: Benefits = benefitsOf(input, months),
 ): MonthWithholding[] {
   const uvt = input.uvtMinor;
+  const bands = withholdingBandsOf(input);
   const monthlyCap = (uvts: number) => Math.round((uvts * uvt) / 12);
   return months.map((month, at) => {
     const primaMinor = primaOfMonth(benefits.primaMinor, at);
@@ -372,7 +377,7 @@ export function withholdingOf(
     );
     const baseMinor = Math.max(netMinor - cappedMinor, 0);
     const baseUvt = uvt === 0 ? 0 : baseMinor / uvt;
-    const salaryWorkedMinor = incomeMinor <= 0 ? 0 : tableOf(baseMinor, uvt);
+    const salaryWorkedMinor = incomeMinor <= 0 ? 0 : tableOf(baseMinor, uvt, bands);
 
     const primaExemptMinor = primaMinor <= 0 ? 0 : Math.max(Math.min(
       applyRate(primaMinor, input.labourExemptScaled),
@@ -382,7 +387,7 @@ export function withholdingOf(
     ), 0);
     const primaBaseMinor = Math.max(primaMinor - primaExemptMinor, 0);
     const primaBaseUvt = uvt === 0 ? 0 : primaBaseMinor / uvt;
-    const primaWorkedMinor = tableOf(primaBaseMinor, uvt);
+    const primaWorkedMinor = tableOf(primaBaseMinor, uvt, bands);
 
     const workedMinor = salaryWorkedMinor + primaWorkedMinor;
     const typedMinor = input.monthlyWithholdingMinor[at];
@@ -650,7 +655,8 @@ export function simulate(input: TaxInputs): TaxResult {
         input.dependentMonthlyCapUvt * uvt * 12)
     : 0;
   const counted = Math.min(Math.max(input.dependents, 0), MAX_DEPENDENTS);
-  // Under the 2027 reform the 72 UVT per dependent stay, inside the cap.
+  // Under the 2027 reform they are 36 UVT, outside the cap unless
+  // `DEPENDENTS_INSIDE_CAP_REFORM` says otherwise.
   const inside = dependentsInsideCap(input);
   const withTen = (tenMinor: number, count: number) => {
     const exemptBaseMinor = labourNetMinor + feeTakesExemptMinor - takenBeforeTenMinor - tenMinor;

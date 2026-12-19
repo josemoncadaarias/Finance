@@ -275,7 +275,14 @@ it (2026-12-09) - see rule 19,
 Jose knowing it is not all law yet ("después mandar otra actualización
 quitando lo que no se fue"): the Ley de Rescate Económico (a bill) and Ley
 2381's solidarity steps, one switch to turn them off - see rule 19, "The
-2027 reform". **When the Congress votes, update `core/tax/law.ts`.**
+2027 reform". **Brought to the plenaries' text on 2026-12-19** (Jose: "quiero
+actualizar la app para tener lo último que se ha dejado en la reforma"):
+health to 6.5 % / 14 %, 36 UVT per dependent OUTSIDE the 1,180 UVT cap
+(Jose's choice on 2026-12-19, from both plenaries' wording), withholding from
+65 UVT, the agreed minimum wage. **Still a bill: after the conciliation (20-21 Dec) and
+the sanction, check the final text and update `core/tax/law.ts` -
+above all whether the 36 UVT per dependent are outside the cap
+(`DEPENDENTS_INSIDE_CAP_REFORM`).**
 
 **iOS, steps 1 and 2 (2026-11-25)**: the iOS project and a workflow that
 builds it for the iPhone simulator and photographs every screen (Actions →
@@ -351,7 +358,9 @@ next run's) and keep this table up to date:
 | 1.0.1231 | `46e41c7` (2026-12-14) | #391 (the prima, the cesantías and their interest of an ordinary salary in the tax simulator) |
 | 1.0.1232 | `a7f0dc1` (2026-12-14) | #392 (the tax simulator's section 5 in the DIAN's order: the 25 % after the deductions, each deduction to its own limit, dependents) |
 | 1.0.1233 | `70b782a` (2026-12-14) | #393 (the tax simulator: withholding month by month, cesantías of the year before, the reform as a switch with dependents inside the cap) |
-| next (1.0.1234) | - | the tax simulator: the prima withheld apart, no withholding on cesantías or their interest, each month's figure and what was received shown |
+| 1.0.1234 | `4fc1a13` (2026-12-16) | #394 (the tax simulator: the prima withheld apart, no withholding on cesantías or their interest, each month's figure and what was received shown) |
+| 1.0.1235 | `8b26229` (2026-12-18) | #395-#397 (notices swiped from anywhere, today from the clock on products and Más, an account's movements in an order chosen) |
+| next (1.0.1236) | - | the tax simulator's 2027 reform brought to the plenaries' text (health steps, 36 UVT per dependent outside the cap, withholding from 65 UVT, minimum wage 1.927.746) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -998,7 +1007,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1421 on 2026-12-18, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1422 on 2026-12-19, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -2848,7 +2857,68 @@ Pro's App Store products in RevenueCat.
      record, none is applied rather than invented.
    **The 2027 reform** (Jose, 2026-12-14: "incluir todo en 2027 la nueva
    reforma... y después mandar otra actualización quitando lo que no se
-   fue"). `core/tax/law.ts` holds the law a year is worked out under; the
+   fue"). **Updated 2026-12-19 to the plenaries' text** (Jose: "lo último
+   que se ha dejado en la reforma"; the figures below in brackets are the
+   first-debate text they replace). Both plenaries approved the bill on
+   18 Dec 2026 (Senate 56-24, Cámara 102-40); about 30 articles differ, a
+   conciliation committee meets 20 Dec, the plenaries vote its text 21 Dec,
+   then the sanction - NOT law on 2026-12-19. Read that day from the press
+   only (senado.gov.co's note, El Tiempo, Infobae, La República, Valora
+   Analitik, Vanguardia; ambitojuridico.com refused, the plenaries' text was
+   not found): health and the personal-income articles are reported as
+   agreed by both chambers. What changed in `law.ts`:
+   - health: employee 4 % to 3 SMMLV, 4.5 to 4, 5.5 to 10, 6 to 20, 6.5 %
+     above [4-9 %]; independent 12.5 to 3, 13 to 4, 13.5 to 10, 14 % above
+     [12.5-15.5 %]; each rate on the whole IBC, limits inclusive;
+   - 36 UVT per dependent, at most 4, replacing the 72 [72 inside the cap],
+     OUTSIDE the 1,180 cap as today (Jose, 2026-12-19, after asking to
+     confirm it). Why "inside" first: the bill and the first-debate ponencia
+     repealed the additional deduction of art. 336 num. 3 (ponencia's
+     proposición 016 asked to keep it), leaving dependents only inside the
+     cap. The Senate took it out of the repeals and cut it to 36 UVT,
+     "adicional al límite general de deducciones" (El Espectador live, 17
+     Dec 11:55 pm and 18 Dec 1:19 am); Goyen Legal's summary of the
+     Senate's definitive text (Sección de Leyes, 15-18 Dec): art. 151, "36
+     UVT por dependiente, hasta cuatro, fuera del tope (art. 336 ET)"; the
+     Cámara: "un beneficio adicional al límite general de deducciones"
+     (Infobae, 19 Dec); no difference between chambers reported. NOT read
+     in the article itself: the Cámara's PDFs (texto aprobado en primer
+     debate, ponencia mayoritaria del segundo debate, proposiciones
+     aprobadas 16 and 17 Dec) are scans with no text, gaceta_2035 (Senate's
+     approved text) and the proposiciones of new articles do not open from
+     a session, WebFetch stops at 120,000 characters (art. 151 is on page
+     247), and curl to camara.gov.co is refused by the session's proxy. One
+     constant (`DEPENDENTS_INSIDE_CAP_REFORM` = false, read by the engine
+     and the sheet; the row "Dependientes, dentro del límite" shows only
+     while it is true, `RowWhen 'dependentsInside'`). **Check it against the
+     conciliated text voted on 21 Dec 2026.** The sheet's dependents box
+     follows the switch like the two caps (36/72);
+   - the monthly withholding table follows the switch
+     (`WITHHOLDING_BANDS_REFORM`, `withholdingBandsOf`): 0 to 65 UVT, 9 % to
+     95 (El Tiempo on the Senate's text), and from 95 today's bands with
+     2.7 UVT more in each fixed sum - an ASSUMPTION read like the annual
+     33.3 (the bill as filed printed 3, 13, 72, 164 and 39 % from 640, which
+     the Senate dropped from the annual table). The caps of each month stay
+     Jose's (`WITHHOLDING_CAPS`, 790/12 and 1,340/12);
+   - unchanged and confirmed: art. 241 (9 % from 720; the Senate kept 35 %
+     and 37 %, 39 % only above 31,000 UVT), 630 and 1,180 UVT;
+   - the minimum wage 2027 is the one agreed on 15 Dec 2026, 1.927.746
+     (10.1 %), not decreed yet (`draft`); the UVT is still the DIAN's draft
+     55.673 (no resolution found on 2026-12-19);
+   - Ley 2381: the Court kept 1 April 2027 (Auto 1532 de 2026, 15 Dec; a
+     fiscal-impact incident is still open).
+   A saved 2027 simulation is moved once (`reformText`, `REFORM_TEXT` =
+   'plenaries-2026-12-18', in `withDefaults`): a dependents figure of 0 or 72
+   under the reform becomes 36, and a minimum wage at the old 1.869.441
+   becomes 1.927.746; any other figure, and anything typed afterwards, stays.
+   Jose's cases B, C and F in `tax-withholding.test.mjs` moved to the new
+   text, worked by hand in the test (A, D, E unchanged); with the dependents
+   outside the cap, B 26.088.483, C 31.237.389, F 33.749.661. Not modelled, no
+   box for them: filing threshold 1,040 UVT, dividends 10 % past 300 UVT,
+   the wealth tax (Senate: repealed; Cámara: kept above $4.000 millones -
+   to conciliation), the 4x1000 between one person's accounts in different
+   banks (`core/gmf` still charges it; change only once law and its
+   conditions are known). The rest of this rule is the 2026-12-14 text. `core/tax/law.ts` holds the law a year is worked out under; the
    engine (`cedula-general.ts`), the spreadsheet (`tax-workbook.ts`) and the
    screen read it, never a copy. `TaxInputs.reform` (absent = on) applies only
    from 2027 (`underReform`). Under it:
@@ -2857,7 +2927,8 @@ Pro's App Store products in RevenueCat.
      2,329.3, 5,934.3, 10,385.3) - Jose's reading of the first-debate text,
      2026-12-14, replacing the press's "39 % from 8,670";
    - caps 630 UVT (25 % renta exenta), 1,180 UVT (global); the 72 UVT per
-     dependent STAY but count INSIDE the global cap (`dependentsInsideCap`,
+     dependent STAY but count INSIDE the global cap - superseded on
+     2026-12-19: 36 UVT, outside (`dependentsInsideCap`,
      result `dependentsInCapMinor`; `dependentsMinor`, outside, is 0) - Jose,
      2026-12-14, replacing "removed". Caps are inputs, so `withReform` moves
      a cap still at one law's figure to the other's, a 2027 simulation saved

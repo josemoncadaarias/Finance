@@ -44,6 +44,12 @@ export interface TaxInputs {
    */
   reform?: boolean;
   /**
+   * Which text of the reform the simulation's figures were last brought up
+   * to (`REFORM_TEXT` in `law.ts`). Absent on a 2027 simulation saved before
+   * the plenaries' text (2026-12-18) - see `withDefaults`.
+   */
+  reformText?: string;
+  /**
    * Which layout of the form this simulation was saved under. Absent on
    * anything saved before revision 2, which placed the expected yields in
    * rentas no laborales - see `withDefaults`.

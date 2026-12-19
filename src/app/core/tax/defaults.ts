@@ -22,7 +22,7 @@
  */
 
 import type { DepositWeek, InflationMonth } from '../inflation/inflation';
-import { CAPS_REFORM, capsOf, underReform, withReform } from './law';
+import { CAPS_REFORM, REFORM_FROM_YEAR, REFORM_TEXT, capsOf, underReform, withReform } from './law';
 import type { TaxInputs } from './types';
 
 export type Standing = 'official' | 'reference' | 'estimate';
@@ -76,6 +76,9 @@ const UVT: Readonly<Record<number, { minor: number; source: string; sourceEn: st
  * own decree number is not written here because it was not checked, and a
  * citation nobody verified is worse than none.
  */
+/** The 2027 minimum wage the app shipped with before the agreement, Jose's scenario. */
+export const MINIMUM_WAGE_2027_SCENARIO_MINOR = 186_944_100;
+
 const MINIMUM_WAGE: Readonly<Record<number, { minor: number; source: string; sourceEn: string; draft?: boolean }>> = {
   2019: { minor: 82_811_600, source: 'Salario mínimo 2019', sourceEn: 'Minimum wage 2019' },
   2020: { minor: 87_780_300, source: 'Salario mínimo 2020', sourceEn: 'Minimum wage 2020' },
@@ -85,12 +88,14 @@ const MINIMUM_WAGE: Readonly<Record<number, { minor: number; source: string; sou
   2024: { minor: 130_000_000, source: 'Salario mínimo 2024', sourceEn: 'Minimum wage 2024' },
   2025: { minor: 142_350_000, source: 'Salario mínimo 2025 (base del aumento de 2026)', sourceEn: 'Minimum wage 2025 (base of the 2026 increase)' },
   2026: { minor: 175_090_500, source: 'Decreto 1469 de 2025', sourceEn: 'Decreto 1469 de 2025' },
-  // Not decreed yet: the figure Jose works 2027 with (2026-12-14). Editable
+  // Agreed by the Comisión de Concertación on 15 December 2026 (10.1%, with
+  // a transport allowance of $294.254), decree still to come (PwC, 16 Dec
+  // 2026). Until 2026-12-19 this held Jose's scenario, $1.869.441. Editable
   // in Parámetros del año; replace with the decree's.
   2027: {
-    minor: 186_944_100, draft: true,
-    source: 'Escenario sin decreto todavía ($1.869.441)',
-    sourceEn: 'Scenario, not decreed yet ($1.869.441)',
+    minor: 192_774_600, draft: true,
+    source: 'Acuerdo de concertación del 15 de diciembre de 2026, sin decreto todavía ($1.927.746)',
+    sourceEn: 'Agreed on 15 December 2026, not decreed yet ($1.927.746)',
   },
 };
 
@@ -380,6 +385,7 @@ export function defaultInputs(year: number, today: Date = new Date()): TaxInputs
   return {
     year,
     formRevision: FORM_REVISION,
+    ...(year >= REFORM_FROM_YEAR ? { reformText: REFORM_TEXT } : {}),
     uvtMinor: parameters.uvt.value,
     minimumWageMinor: parameters.minimumWage.value,
 
@@ -522,9 +528,22 @@ export function withDefaults(year: number, stored: Partial<TaxInputs>): TaxInput
   const withholding = Array.from({ length: 12 }, (_, at) =>
     neverTyped ? null : months?.[at] ?? null);
 
-  // Under the reform the 72 UVT per dependent were once taken out (0); they
-  // stay, inside the cap, so a 2027 simulation still holding that 0 gets them.
-  if (underReform(merged) && stored.dependentUvt === 0) merged.dependentUvt = CAPS_REFORM.dependentUvt;
+  // Once per simulation, when it was saved under an earlier text of the
+  // reform (`reformText`): the UVT per dependent went 72 -> 0 (the bill as
+  // filed) -> 72 inside the cap (first debate) -> 36 (both plenaries,
+  // 2026-12-18), so a figure an earlier text suggested moves to today's; and
+  // the 2027 minimum wage the app suggested before the agreement moves to the
+  // agreed one. Any other figure was typed and stays; so does whatever the
+  // person types afterwards, the simulation then carrying today's text.
+  if (year >= REFORM_FROM_YEAR && stored.reformText !== REFORM_TEXT) {
+    if (underReform(merged) && (stored.dependentUvt === 0 || stored.dependentUvt === 72)) {
+      merged.dependentUvt = CAPS_REFORM.dependentUvt;
+    }
+    if (year === 2027 && stored.minimumWageMinor === MINIMUM_WAGE_2027_SCENARIO_MINOR) {
+      merged.minimumWageMinor = MINIMUM_WAGE[2027].minor;
+    }
+    merged.reformText = REFORM_TEXT;
+  }
 
   return {
     ...merged,
