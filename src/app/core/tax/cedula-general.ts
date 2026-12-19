@@ -655,7 +655,8 @@ export function simulate(input: TaxInputs): TaxResult {
         input.dependentMonthlyCapUvt * uvt * 12)
     : 0;
   const counted = Math.min(Math.max(input.dependents, 0), MAX_DEPENDENTS);
-  // Under the 2027 reform the 72 UVT per dependent stay, inside the cap.
+  // Under the 2027 reform they are 36 UVT, outside the cap unless
+  // `DEPENDENTS_INSIDE_CAP_REFORM` says otherwise.
   const inside = dependentsInsideCap(input);
   const withTen = (tenMinor: number, count: number) => {
     const exemptBaseMinor = labourNetMinor + feeTakesExemptMinor - takenBeforeTenMinor - tenMinor;

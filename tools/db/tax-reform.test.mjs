@@ -64,14 +64,14 @@ test('2026 is worked out exactly as before', () => {
   assert.equal(result.solidarityMinor, pesos(15_000_000 * 0.01 * 12));
 });
 
-test('2027 starts with the reform\'s caps: 630, 1,180, and 36 UVT per dependent inside the cap', () => {
+test('2027 starts with the reform\'s caps: 630, 1,180, and 36 UVT per dependent outside the cap', () => {
   const inputs = defaultInputs(2027, TODAY);
   assert.equal(inputs.labourExemptCapUvt, 630);
   assert.equal(inputs.globalCapUvt, 1180);
   assert.equal(inputs.dependentUvt, 36);
   const result = simulate({ ...inputs, monthlySalaryMinor: pesos(10_000_000), dependents: 3 });
-  assert.equal(result.dependentsMinor, 0, 'nothing outside the cap');
-  assert.equal(result.dependentsInCapMinor, 3 * 36 * inputs.uvtMinor, 'inside it');
+  assert.equal(result.dependentsMinor, 3 * 36 * inputs.uvtMinor, 'outside the cap, as today');
+  assert.equal(result.dependentsInCapMinor, 0, 'nothing inside it');
   assert.ok(result.dependentDeductionMinor > 0, 'the 10% of art. 387 stays');
 });
 

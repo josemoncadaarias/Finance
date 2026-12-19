@@ -19,7 +19,7 @@
  * and which box of the form it lands in.
  */
 
-import { REFORM_FROM_YEAR, underReform } from './law';
+import { DEPENDENTS_INSIDE_CAP_REFORM, REFORM_FROM_YEAR, underReform } from './law';
 import type { EmploymentKind, TaxInputs, TaxResult } from './types';
 
 export type FieldFormat = 'money' | 'percent' | 'uvt' | 'count';
@@ -59,7 +59,9 @@ export type RowWhen =
   /** Cesantías arrive this year: an ordinary salary LAST year. */
   | 'severance'
   /** Under the 2027 reform; on the sheet, any year that has its switch. */
-  | 'reform';
+  | 'reform'
+  /** As 'reform', and only while the reform counts dependents inside the cap. */
+  | 'dependentsInside';
 
 /**
  * `gloss` is only ever set by a translation: what the Spanish label of a box
@@ -95,6 +97,9 @@ export function rowApplies(
   // The cesantías received this year are last year's (art. 27 E.T.).
   if (when === 'severance') return (inputs.previousEmployment ?? inputs.employment) === 'ordinary';
   if (when === 'reform') return sheet ? inputs.year >= REFORM_FROM_YEAR : underReform(inputs);
+  if (when === 'dependentsInside') {
+    return DEPENDENTS_INSIDE_CAP_REFORM && (sheet ? inputs.year >= REFORM_FROM_YEAR : underReform(inputs));
+  }
   const typed = inputs.capitalNonTaxableTyped === true;
   return when === 'inflationary.typed' ? typed : !typed;
 }
@@ -171,10 +176,10 @@ export const TAX_TEXT = {
   yearLabel: 'Año gravable {year}',
 
   reformTitle: 'Reforma de 2027 (aún en trámite)',
-  reformOn: 'Este año se calcula con los cambios que vienen: nueva tabla de tarifas, topes más bajos, los dependientes dentro del límite y salud por escalas. Todavía no son ley.',
+  reformOn: 'Este año se calcula con los cambios que vienen: nueva tabla de tarifas, topes más bajos, menos deducción por dependientes y salud por escalas. Todavía no son ley.',
   reformOff: 'Este año se calcula con las normas vigentes hoy, sin la reforma.',
   reformSwitch: 'Calcular con la reforma',
-  reformDetail: 'Qué cambia con la reforma de 2027:\n• Tabla de tarifas (art. 241 E.T.): un tramo nuevo del 9 % entre 720 y 1.090 UVT. Desde 1.090 UVT sigue la tabla de hoy, con 33,3 UVT más en cada tramo.\n• Renta exenta del 25 %: tope de 630 UVT al año, antes 790.\n• Límite global de rentas exentas y deducciones: 1.180 UVT al año, antes 1.340.\n• Deducción por dependiente: 36 UVT por cada uno, hasta 4, antes 72. La app la cuenta dentro del límite global, porque lo publicado no dice si va dentro o fuera. La del 10 % (art. 387) no cambia.\n• Salud de un empleado, según el IBC en salarios mínimos: 4 % hasta 3, 4,5 % hasta 4, 5,5 % hasta 10, 6 % hasta 20 y 6,5 % por encima. Independiente: del 12,5 % al 14 %.\n• Retención en la fuente de cada mes: se retiene desde 65 UVT, con el 9 % hasta 95 UVT. Los topes de cada mes siguen siendo los de hoy.\n\nDe dónde sale: Ley de Rescate Económico (proyecto de ley 477 de 2026 Cámara, 328 de 2026 Senado), aprobada por las plenarias del Senado y de la Cámara el 18 de diciembre de 2026. Todavía no es ley: faltan la conciliación de los dos textos y la firma del presidente. Si algo cambia, la app se actualiza. Apaga el interruptor para ver el año con las normas de hoy.\n\nCon o sin la reforma: desde el 1 de abril de 2027 el Fondo de Solidaridad Pensional va del 1,5 % al 3 % (Ley 2381 de 2024, que ya es ley; Sentencia C-264 de 2026; la Corte Constitucional mantuvo esa fecha el 15 de diciembre de 2026).',
+  reformDetail: 'Qué cambia con la reforma de 2027:\n• Tabla de tarifas (art. 241 E.T.): un tramo nuevo del 9 % entre 720 y 1.090 UVT. Desde 1.090 UVT sigue la tabla de hoy, con 33,3 UVT más en cada tramo.\n• Renta exenta del 25 %: tope de 630 UVT al año, antes 790.\n• Límite global de rentas exentas y deducciones: 1.180 UVT al año, antes 1.340.\n• Deducción por dependiente: 36 UVT por cada uno, hasta 4, antes 72. Sigue por fuera del límite global, como hoy: el Senado y la Cámara la aprobaron como adicional a ese límite. La del 10 % (art. 387) no cambia.\n• Salud de un empleado, según el IBC en salarios mínimos: 4 % hasta 3, 4,5 % hasta 4, 5,5 % hasta 10, 6 % hasta 20 y 6,5 % por encima. Independiente: del 12,5 % al 14 %.\n• Retención en la fuente de cada mes: se retiene desde 65 UVT, con el 9 % hasta 95 UVT. Los topes de cada mes siguen siendo los de hoy.\n\nDe dónde sale: Ley de Rescate Económico (proyecto de ley 477 de 2026 Cámara, 328 de 2026 Senado), aprobada por las plenarias del Senado y de la Cámara el 18 de diciembre de 2026. Todavía no es ley: faltan la conciliación de los dos textos y la firma del presidente. Si algo cambia, la app se actualiza. Apaga el interruptor para ver el año con las normas de hoy.\n\nCon o sin la reforma: desde el 1 de abril de 2027 el Fondo de Solidaridad Pensional va del 1,5 % al 3 % (Ley 2381 de 2024, que ya es ley; Sentencia C-264 de 2026; la Corte Constitucional mantuvo esa fecha el 15 de diciembre de 2026).',
 
   uvtMissing: 'Falta la UVT de {year}. Sin ella ningún tope se puede calcular: escríbela en Parámetros del año.',
 
@@ -242,7 +247,7 @@ export const TAX_TEXT = {
   sheetWithholdingPrimaBase: 'Base de la prima (UVT)',
   sheetWithholdingSeverance: 'Cesantías e intereses (sin retención)',
   sheetReform: 'Calcular con la reforma de 2027 (1 = sí, 0 = no)',
-  sheetReformHint: 'Cambia la tabla de tarifas, los topes, la salud por tramos y pone los dependientes dentro del límite global.',
+  sheetReformHint: 'Cambia la tabla de tarifas, los topes, la salud por tramos y baja la deducción por dependiente a 36 UVT.',
   sheetPreviousEmployment: 'Tipo de salario del año anterior',
   previousTitle: 'Tu salario del año anterior',
   previousHint: 'Las cesantías y sus intereses que recibes este año son del año anterior: llegan solo si ese año tuviste salario ordinario.',
@@ -595,7 +600,7 @@ export const TAX_FORM: readonly FormSection[] = [
       { kind: 'computed', key: 'healthPolicyMinor', format: 'money', box: '39', label: 'Deducción por salud', hint: 'Con tope de 16 UVT al mes.' },
       { kind: 'input', key: 'otherDeductionsMinor', format: 'money', box: '39', label: 'Otras deducciones' },
       {
-        kind: 'computed', key: 'dependentsInCapMinor', format: 'money', when: 'reform',
+        kind: 'computed', key: 'dependentsInCapMinor', format: 'money', when: 'dependentsInside',
         label: 'Dependientes, dentro del límite',
         hint: 'Con la reforma de 2027, cada dependiente (hasta 4) da 36 UVT, que cuentan dentro del límite global.',
       },
@@ -610,7 +615,7 @@ export const TAX_FORM: readonly FormSection[] = [
     title: '6. Deducciones sin límite',
     subtitle: 'Por fuera del límite del 40% o {globalCap} UVT',
     rows: [
-      { kind: 'computed', key: 'dependentsMinor', format: 'money', box: '139', label: 'Deducción por dependientes económicos', hint: '72 UVT por cada uno, hasta 4, sin pasar de tu renta líquida de trabajo. Sin contrato laboral, el dependiente que da el 10% no da también los 72 UVT. Con la reforma de 2027 van en 0 aquí, porque cuentan dentro del límite.' },
+      { kind: 'computed', key: 'dependentsMinor', format: 'money', box: '139', label: 'Deducción por dependientes económicos', hint: '72 UVT por cada uno, hasta 4, sin pasar de tu renta líquida de trabajo. Sin contrato laboral, el dependiente que da el 10% no da también los 72 UVT. Con la reforma de 2027 son 36 UVT por cada uno.' },
       { kind: 'input', key: 'eInvoicePurchasesMinor', format: 'money', label: 'Compras con factura electrónica', hint: 'Pagadas por medio electrónico y que no estén ya en otra casilla.' },
       { kind: 'computed', key: 'eInvoiceMinor', format: 'money', box: '28', label: 'Deducción del 1% por factura electrónica', hint: 'Con tope de 240 UVT.' },
       { kind: 'computed', key: 'deductionsMinor', format: 'money', box: '92', label: 'Total rentas exentas y deducciones', total: true },
@@ -693,7 +698,7 @@ export const TAX_FORM: readonly FormSection[] = [
     collapsed: true,
     rows: [
       { kind: 'note', text: 'El IBC depende del tipo de contrato: todo el salario si es ordinario, 70% si es integral y 40% si eres independiente.' },
-      { kind: 'note', text: 'La deducción del 1% por factura electrónica no compite por el límite global (art. 336 num. 5 E.T.). La de 72 UVT por dependiente tampoco, salvo con la reforma de 2027, que la baja a 36 UVT y la pone dentro del límite.' },
+      { kind: 'note', text: 'La deducción del 1% por factura electrónica no compite por el límite global (art. 336 num. 5 E.T.). La de 72 UVT por dependiente tampoco, ni con la reforma de 2027, que la baja a 36 UVT.' },
       { kind: 'note', text: 'El límite del 40% o {globalCap} UVT se calcula sobre la renta líquida de la cédula general (casilla 91).' },
       { kind: 'note', text: 'Cubre la cédula general. No incluye las cédulas de pensiones ni de dividendos.' },
       { kind: 'note', text: 'Revisa cada año la UVT y los topes: la ley puede cambiarlos.' },

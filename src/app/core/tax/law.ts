@@ -26,9 +26,15 @@
  *   - the 25% exempt labour income cap from 790 to 630 UVT; the overall cap
  *     of art. 336 from 1,340 to 1,180 UVT;
  *   - 36 UVT per dependent, at most four, replacing the 72 (both plenaries;
- *     the first-debate text kept 72). Whether they count inside the 1,180
- *     UVT, as Jose read the first-debate text, or outside, as the 72 do
- *     today, no source says: inside is kept (`DEPENDENTS_INSIDE_CAP_REFORM`);
+ *     the first-debate text kept 72), OUTSIDE the 1,180 UVT, as today's 72
+ *     are: the Senate took the additional deduction of art. 336 num. 3 out
+ *     of the repeals and cut it to 36 UVT, "adicional al límite general de
+ *     deducciones" (El Espectador, 17-18 Dec); the Cámara, "un beneficio
+ *     adicional al límite general" (Infobae, 19 Dec); Goyen Legal's summary
+ *     of the Senate's definitive text, art. 151, "fuera del tope (art. 336
+ *     ET)". The official text itself was not readable from here (scanned or
+ *     unreachable PDFs): to check against the conciliated text voted on
+ *     21 Dec 2026. Chosen by Jose on 2026-12-19 (`DEPENDENTS_INSIDE_CAP_REFORM`);
  *   - health contributions by steps of the IBC in minimum wages from
  *     1 January 2027, on the whole IBC: employee 4% to 3, 4.5% to 4, 5.5% to
  *     10, 6% to 20, 6.5% above (to the 25 minimum wages of the ceiling);
@@ -195,11 +201,12 @@ export const CAPS_REFORM = { labourExemptCapUvt: 630, globalCapUvt: 1180, depend
 
 /**
  * Whether, under the reform, the UVT per dependent count inside the overall
- * cap. Jose read the first-debate text that way (2026-12-14); the plenaries'
- * 36 UVT may well be outside, as today's 72 are, but no source read says
- * which. One place to flip when the final text is out.
+ * cap. Jose read the first-debate text that way (2026-12-14): it repealed the
+ * additional deduction. Both plenaries kept it at 36 UVT, additional to the
+ * cap (sources above), so Jose chose outside on 2026-12-19. One place to flip
+ * if the conciliated text (21 Dec 2026) says otherwise.
  */
-export const DEPENDENTS_INSIDE_CAP_REFORM = true;
+export const DEPENDENTS_INSIDE_CAP_REFORM = false;
 
 /** Whether the UVT per dependent count inside the overall cap. */
 export function dependentsInsideCap(input: Pick<TaxInputs, 'year' | 'reform'>): boolean {

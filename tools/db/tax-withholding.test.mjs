@@ -1,5 +1,6 @@
 // The tax simulator's rules of 2026-12-14 (Jose): cesantías of the year
-// before, the 2027 reform as a switch with the dependents inside the cap, and
+// before, the 2027 reform as a switch (dependents outside the cap since
+// 2026-12-19), and
 // payroll withholding worked out month by month (procedimiento 1), the
 // prima withheld apart and the cesantías with none (2026-12-16).
 //
@@ -9,7 +10,7 @@
 // dependents, prepaid health 497.022,40 a month, UVT 55.673, minimum wage
 // 1.869.441. Every other figure is invented. The reform's cases (B, C, F)
 // moved on 2026-12-19 to the plenaries' text: health by its new steps, 36
-// UVT per dependent and the withholding table from 65 UVT - worked by hand
+// UVT per dependent (outside the cap) and the withholding table from 65 UVT - worked by hand
 // below; his figures were worked under the first-debate text.
 
 import test from 'node:test';
@@ -50,16 +51,21 @@ const integral = { employment: 'integral', monthlySalaryMinor: pesos(22_761_765)
  * the salary no longer pays, at the 28% band: B and C 2% (8% -> 6% at 10.35
  * minimum wages) of 19.345.000 x 12 = 4.642.800 more income, 1.299.984 more
  * tax; F 1.5% (7% -> 5.5% at 8.52) of 70% of 22.761.765 x 12 = 2.867.982,
- * 803.035 more. The 36 UVT per dependent change nothing: the 1,180 UVT cap
- * is reached either way.
+ * 803.035 more. Then the 36 UVT per dependent went outside the cap
+ * (2026-12-19, Jose, from both plenaries): 2 x 36 x 55.673 = 4.008.456.
+ * In C the 1,180 UVT cap (65.694.140) already bound, so the whole 4.008.456
+ * is new deduction: 1.122.368 less tax at 28%. In B and F the rest came to
+ * 62.416.690,80, under the cap, so inside it only 731.007 of the dependents
+ * had fit; outside, all of it counts: 731.007 more deduction, 204.682 less
+ * tax. Withholding (procedimiento 1) does not use the 36 UVT.
  */
 const CASES = {
   'A) ordinary, no reform, no cesantías': [year2027(false, { ...ordinary, severanceMinor: 0 }), 21_918_038, 19_263_551, 2_654_487],
-  'B) ordinary, reform, no cesantías': [year2027(true, { ...ordinary, severanceMinor: 0 }), 26_293_165, 20_068_005, 6_225_160],
-  'C) ordinary with cesantías and interest, reform': [year2027(true, withSeverance), 32_359_757, 20_068_005, 12_291_752],
+  'B) ordinary, reform, no cesantías': [year2027(true, { ...ordinary, severanceMinor: 0 }), 26_088_483, 20_068_005, 6_020_478],
+  'C) ordinary with cesantías and interest, reform': [year2027(true, withSeverance), 31_237_389, 20_068_005, 11_169_384],
   'D) ordinary with cesantías and interest, no reform': [year2027(false, withSeverance), 27_066_944, 19_263_551, 7_803_393],
   'E) integral, no reform': [year2027(false, integral), 29_082_267, 29_990_850, -908_583],
-  'F) integral, reform': [year2027(true, integral), 33_954_343, 30_991_617, 2_962_726],
+  'F) integral, reform': [year2027(true, integral), 33_749_661, 30_991_617, 2_758_044],
 };
 
 /** Jose rounds to the peso; the app keeps the cents. */
@@ -149,7 +155,7 @@ test('cesantías come from LAST year\'s salary, and only after an ordinary year'
   const benefits = benefitsOf(base);
   assert.equal(benefits.severanceMinor, pesos(19_345_000));
   assert.equal(benefits.severanceInterestMinor, pesos(2_321_400));
-  toThePeso(simulate(base).taxMinor, 32_359_757, 'the same as case C, worked out');
+  toThePeso(simulate(base).taxMinor, 31_237_389, 'the same as case C, worked out');
 
   for (const before of ['integral', 'independent', 'none']) {
     const none = benefitsOf({ ...base, previousEmployment: before, severanceMinor: pesos(5_000_000) });
@@ -175,12 +181,12 @@ test('in the spreadsheet the cesantías follow last year\'s salary', () => {
   assert.equal(effectiveInput(inputs, 'previousMonthlySalaryMinor'), pesos(10_000_000));
 });
 
-test('under the reform 36 UVT per dependent, inside the cap', () => {
+test('under the reform 36 UVT per dependent, outside the cap', () => {
   const [on] = CASES['B) ordinary, reform, no cesantías'];
   const result = simulate(on);
   assert.equal(on.dependentUvt, 36);
-  assert.equal(result.dependentsInCapMinor, 2 * 36 * pesos(55_673));
-  assert.equal(result.dependentsMinor, 0, 'nothing outside the cap');
+  assert.equal(result.dependentsMinor, 2 * 36 * pesos(55_673), 'outside the cap, as today');
+  assert.equal(result.dependentsInCapMinor, 0, 'nothing inside it');
   const [off] = CASES['A) ordinary, no reform, no cesantías'];
   assert.equal(simulate(off).dependentsInCapMinor, 0);
   assert.equal(simulate(off).dependentsMinor, 2 * 72 * pesos(55_673));

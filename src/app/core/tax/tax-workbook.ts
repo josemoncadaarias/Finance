@@ -384,13 +384,13 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
   beforeCapMinor: (i, o, _ranges, inputs) =>
     `${o('voluntaryExemptMinor')}+${o('housingDeductionMinor')}+${severanceExempt(o, inputs)}+${o('labourExemptMinor')}`
     + `+${o('dependentDeductionMinor')}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}`
-    + (inputs.year >= REFORM_FROM_YEAR ? `+${o('dependentsInCapMinor')}` : ''),
+    + (inputs.year >= REFORM_FROM_YEAR && DEPENDENTS_INSIDE_CAP_REFORM ? `+${o('dependentsInCapMinor')}` : ''),
   capMinor: (i, o) =>
     `MIN(${cents(`${o('generalNetMinor')}*${i('globalCapScaled')}`)},${i('globalCapUvt')}*${i('uvtMinor')})`,
   cappedMinor: (_, o) => `MIN(${o('beforeCapMinor')},${o('capMinor')})`,
 
-  // 72 UVT each, outside the cap, never above casillas 42 + 57; under the
-  // reform, inside the cap instead.
+  // 72 UVT each (36 under the reform), outside the cap, never above
+  // casillas 42 + 57; inside it only while `DEPENDENTS_INSIDE_CAP_REFORM`.
   dependentsMinor: (i, o, ranges, inputs) => byDependentsInside(ranges, inputs, '0',
     `MIN(${perDependent(i, dependentCount(i, o, inputs))},`
     + `MAX(${o('labourNetMinor')}+${o('feeNetMinor')}-${o('cappedMinor')},0))`),
