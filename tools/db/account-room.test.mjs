@@ -71,14 +71,56 @@ test('a goal never keeps more than the account holds', () => {
   assert.equal(r.leftMinor, 0);
 });
 
-test('a card: what is usually spent with it, never past its available credit (54g)', () => {
-  const r = accountRoom({ kind: 'card', months: months(0, 0, 1_180_000), savePct: 20,
-    thisMonth: { outMinor: P(301_000), sentMinor: 0 }, payments: [], holdsMinor: 0, keptMinor: 0,
-    availableMinor: P(5_687_880), today });
-  assert.equal(r.leftMinor, P(879_000));
-  assert.equal(r.perDayMinor, P(29_300));
-  const tight = accountRoom({ kind: 'card', months: months(0, 0, 1_180_000), savePct: 20,
-    thisMonth: { outMinor: 0, sentMinor: 0 }, payments: [], holdsMinor: 0, keptMinor: 0, availableMinor: P(200_000), today });
-  assert.equal(tight.capped, true);
-  assert.equal(tight.leftMinor, P(200_000));
+const card = (all, availableMinor, extra = {}) => accountRoom({
+  kind: 'card', months: [], savePct: 20, thisMonth: { outMinor: 0, sentMinor: 0 }, payments: [],
+  holdsMinor: 0, keptMinor: 0, availableMinor, all, today: '2026-12-19', ...extra,
+});
+
+test('a card: what every account leaves this month, spread over the days left', () => {
+  // 19 Dec: 13 days left. Spent past this card's usual month, but the
+  // person's money still leaves 1.3 million: the card says so, not 0.
+  const r = card({ leftMinor: P(1_300_000), noIncome: false }, P(12_797_262));
+  assert.equal(r.mode, 'card');
+  assert.equal(r.daysLeft, 13);
+  assert.equal(r.allMinor, P(1_300_000));
+  assert.equal(r.capped, false);
+  assert.equal(r.leftMinor, P(1_300_000));
+  assert.equal(r.perDayMinor, P(100_000));
+});
+
+test('a card: never past the credit still available on it', () => {
+  const r = card({ leftMinor: P(1_300_000), noIncome: false }, P(260_000));
+  assert.equal(r.capped, true);
+  assert.equal(r.capMinor, P(260_000));
+  assert.equal(r.wantedMinor, P(1_300_000));
+  assert.equal(r.leftMinor, P(260_000));
+  assert.equal(r.perDayMinor, P(20_000));
+});
+
+test('a card past its limit says 0, never a negative credit', () => {
+  const r = card({ leftMinor: P(1_300_000), noIncome: false }, P(-50_000));
+  assert.equal(r.capped, true);
+  assert.equal(r.leftMinor, 0);
+  assert.equal(r.perDayMinor, 0);
+});
+
+test('a card when the month is already over-spent with all accounts: over, whatever the credit', () => {
+  const r = card({ leftMinor: P(-138_000), noIncome: false }, P(12_797_262));
+  assert.equal(r.capped, false);
+  assert.equal(r.leftMinor, P(-138_000));
+  assert.equal(r.perDayMinor, 0);
+});
+
+test('a card with no limit on record (or in another currency) has no ceiling', () => {
+  const r = card({ leftMinor: P(650_000), noIncome: false }, null);
+  assert.equal(r.capMinor, null);
+  assert.equal(r.capped, false);
+  assert.equal(r.leftMinor, P(650_000));
+});
+
+test('a card with no income in the months looked at has no figure', () => {
+  const r = card({ leftMinor: P(-400_000), noIncome: true }, P(5_000_000));
+  assert.equal(r.noIncome, true);
+  assert.equal(r.leftMinor, 0);
+  assert.equal(r.perDayMinor, 0);
 });

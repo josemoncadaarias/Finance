@@ -393,7 +393,8 @@ export class AssistantService {
   /**
    * "Puedes gastar hoy" for one account chosen on Inicio (54a-54h,
    * `accountRoom`): a salary account from what comes into it, any other from
-   * what it holds, a card from what is usually spent with it. Null for a
+   * what it holds, a card from what every account leaves (`spendRoom`) up
+   * to its available credit. Null for a
    * loan, an account outside net worth or archived.
    */
   /** An account's name, for the words said about it. */
@@ -413,6 +414,16 @@ export class AssistantService {
     const held = picture.accounts.find(a => a.account.id === accountId);
     if (!card && !held) return null;
 
+    if (card) {
+      const available = row.credit_limit_minor !== null && row.currency_code === 'COP'
+        ? row.credit_limit_minor + balance.balance_minor : null;
+      // A card is paid back from the person's own money: its figure is that
+      // of every account, never past the credit still available on it.
+      const all = await this.spendRoom(picture, savePct);
+      return accountRoom({ kind: 'card', months: [], savePct, thisMonth: { outMinor: 0, sentMinor: 0 },
+        payments: [], holdsMinor: 0, keptMinor: 0, availableMinor: available, all, today });
+    }
+
     const months: AccountMonth[] = [];
     for (let back = 1; back <= INCOME_MONTHS; back++) {
       const month = periodContaining('month', new Date(now.getFullYear(), now.getMonth() - back, 1));
@@ -421,13 +432,6 @@ export class AssistantService {
     }
     const current = periodContaining('month', now);
     const t = totalsOf(await this.store.movementsFor({ ...current, to: today }, [row]), 'base');
-
-    if (card) {
-      const available = row.credit_limit_minor !== null && row.currency_code === 'COP'
-        ? row.credit_limit_minor + balance.balance_minor : null;
-      return accountRoom({ kind: 'card', months, savePct, thisMonth: { outMinor: t.outMinor, sentMinor: 0 },
-        payments: [], holdsMinor: 0, keptMinor: 0, availableMinor: available, today });
-    }
 
     const loanCategories = new Set((await this.db.query<{ id: number }>(
       `SELECT DISTINCT t.category_id AS id FROM transactions t JOIN loan_payments lp

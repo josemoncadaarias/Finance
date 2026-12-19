@@ -7645,6 +7645,23 @@ with testers runs; the paywall is finished after them.
   `since: 19`. **Every sheet's title now has its own row under Cancelar**
   (`margin-top: 30px !important` in global.scss; Jose: "Cancelar" stuck to
   the title). Checked in a browser on the sample data.
+- **A credit card chosen on top: what the person's money allows, up to the
+  card's credit** (Jose, 2026-12-19, choosing it among three rules: "Lo que
+  mi plata permite"). It replaces "what is usually spent with it a month
+  less what was spent this month": his card said 0 a day with 12.8 million
+  of credit left, only for having spent a little past its 3-month average,
+  and the credit only ever lowered the figure. Now `accountRoom`'s card
+  branch takes `spendRoom` (the "Todas las cuentas" figure: income less the
+  savings share, what was spent this month with every account, cards
+  included, and the payments to come) and never goes past the available
+  credit (limit + balance, COP cards with a limit only; past the limit it
+  says 0). No income in the last 3 months: no figure, with "Registrar un
+  ingreso". The sheet shows "Te queda este mes con todas tus cuentas", the
+  "Cupo disponible" and the total; the "Elige Todas las cuentas" hint is not
+  shown for a card. Rejected: the usual spending per cut-off cycle (still 0
+  once past the habit) and the credit alone (what the bank allows, not what
+  can be paid). Tests in `account-room.test.mjs`. Home tour text reworded,
+  `since` kept.
 - **"Puedes gastar hoy" for the one account chosen on top** (Jose,
   2026-11-01, mockups `54a`-`54h`, with his change: an account fed only by
   transfers is spent too, from its balance). `accountRoom`
@@ -7657,9 +7674,8 @@ with testers runs; the paywall is finished after them.
   that account not seen yet, a card's statement or a loan's installment it
   pays), never more than it holds free (holds less what goals keep in it,
   `goalKeptIn`, less those payments); any other account - its balance, less
-  what goals keep in it and those payments; a card - what is usually spent
-  with it a month less what was spent this month, never past its available
-  credit (no history: it says so, with no figure). Spread over the days
+  what goals keep in it and those payments; a card - **changed 2026-12-19,
+  see below**. Spread over the days
   left. The sheet says the lines of its kind and "Elige Todas las cuentas
   arriba..."; the savings share is changed only from an income account's
   sheet. A loan, an archived account or one outside net worth shows nothing.

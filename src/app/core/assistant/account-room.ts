@@ -15,9 +15,13 @@
  *     pocket): what it holds, less what the goals keep in it and the payments
  *     usually made from it (Jose, the same day: "obvio podemos gastar de ella
  *     normal también");
- *   - a card: what is usually spent with it a month, less what was spent
- *     this month - never more than its available credit, which is the bank's
- *     money, never the person's.
+ *   - a card: what the person's own money leaves for the rest of the month,
+ *     every account counted (`spendRoom`, the figure of "Todas las cuentas"),
+ *     because a card is paid back from that money - never more than the
+ *     credit still available on the card (Jose, 2026-12-19, replacing "what
+ *     is usually spent with it a month": his Rappi Card said 0 a day with
+ *     12.8 million of credit left, only for having spent a little more than
+ *     its average this month).
  *
  * Spread over the days left. Pure: every figure comes in, in pesos.
  */
@@ -52,8 +56,10 @@ export interface AccountRoom {
   paymentsMinor: number;
   holdsMinor: number;
   keptMinor: number;
-  /** A card: what is usually spent with it a month. */
-  usualMinor: number;
+  /** A card: what the person's money leaves for the rest of the month, every account (`spendRoom.leftMinor`). */
+  allMinor: number;
+  /** A card: no income in the months looked at, so there is no figure. */
+  noIncome: boolean;
   /** The ceiling: what it holds free, or a card's available credit; null for none. */
   capMinor: number | null;
   /** The figure was cut down to that ceiling. */
@@ -80,6 +86,8 @@ export function accountRoom(input: {
   keptMinor: number;
   /** A card's available credit; null when it has no limit on record. */
   availableMinor?: number | null;
+  /** A card: the figure of every account (`spendRoom`). */
+  all?: { leftMinor: number; noIncome: boolean } | null;
   today: string;
 }): AccountRoom {
   const months = [...input.months].sort((a, b) => a.month.localeCompare(b.month));
@@ -94,18 +102,20 @@ export function accountRoom(input: {
   const base = {
     months: months.map(m => m.month), incomeMinor, receivedMinor, inflowMinor: 0,
     savePct: input.savePct, saveMinor: 0, outMinor: 0, payments: [] as RoomPayment[], paymentsMinor: 0,
-    holdsMinor: input.holdsMinor, keptMinor: 0, usualMinor: 0, capMinor: null as number | null, capped: false, wantedMinor: 0,
+    holdsMinor: input.holdsMinor, keptMinor: 0, allMinor: 0, noIncome: false, capMinor: null as number | null, capped: false, wantedMinor: 0,
     monthEnd: `${month}-${String(last).padStart(2, '0')}`, daysLeft,
   };
   const done = (room: Omit<AccountRoom, 'perDayMinor'>): AccountRoom => ({ ...room, perDayMinor: perDayOf(room.leftMinor, daysLeft) });
 
   if (input.kind === 'card') {
-    const usualMinor = average(months.map(m => m.outMinor));
-    const outMinor = Math.max(0, input.thisMonth.outMinor);
-    const wanted = usualMinor - outMinor;
+    const allMinor = input.all?.leftMinor ?? 0;
+    const noIncome = input.all?.noIncome ?? true;
     const cap = input.availableMinor ?? null;
-    const capped = cap !== null && cap < wanted;
-    return done({ ...base, mode: 'card', usualMinor, outMinor, capMinor: cap, capped, wantedMinor: wanted, leftMinor: capped ? Math.max(cap, 0) : wanted });
+    const capped = cap !== null && cap < allMinor;
+    return done({
+      ...base, mode: 'card', allMinor, noIncome, capMinor: cap, capped, wantedMinor: allMinor,
+      leftMinor: noIncome ? 0 : capped ? Math.max(cap, 0) : allMinor,
+    });
   }
 
   const free = input.holdsMinor - keptMinor - paymentsMinor;
