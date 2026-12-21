@@ -69,6 +69,17 @@
       </span>
     </section>
 
+    <!-- What is left to spend each month, the other answer people look for.
+         A tap opens the section that adds it up step by step. -->
+    <button type="button" class="left" [class.short]="result().leftPerMonthMinor < 0" (click)="goToSection('planning')">
+      <span class="left-tx">
+        <span class="left-tag">{{ text.leftTitle }}</span>
+        <span class="left-figure">{{ money(result().leftPerMonthMinor) }}</span>
+        <span class="left-line">{{ text.leftLine }}</span>
+        <span class="left-see">{{ text.leftSee }}<ion-icon name="chevron-forward-outline"></ion-icon></span>
+      </span>
+    </button>
+
     <!-- 2027 on: the reform still going through Congress, on by default,
          one switch to compare with today's rules (law.ts). -->
     @if (reformYear()) {

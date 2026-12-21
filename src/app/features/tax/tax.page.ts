@@ -86,7 +86,7 @@ const SECTION_FACE: Record<string, { icon: string; color: string }> = {
   tax: { icon: 'calculator', color: '#f0883a' },
   withholding: { icon: 'receipt', color: '#2ec4b6' },
   settle: { icon: 'flag', color: '#f0566a' },
-  planning: { icon: 'calendar', color: '#f5b83d' },
+  planning: { icon: 'wallet', color: '#f5b83d' },
   voluntary: { icon: 'leaf', color: '#34c98b' },
   notes: { icon: 'document-text', color: '#8a94ad' },
 };
@@ -412,9 +412,14 @@ export class TaxPage {
 
   /** A year without UVT: open Parámetros del año and scroll to it. */
   async goToParameters(): Promise<void> {
-    if (!this.isOpen('parameters')) this.toggle('parameters');
+    await this.goToSection('parameters');
+  }
+
+  /** Opens a section and brings it into view. */
+  async goToSection(id: string): Promise<void> {
+    if (!this.isOpen(id)) this.toggle(id);
     await new Promise(resolve => setTimeout(resolve, 30));
-    const target = document.getElementById('tax-parameters');
+    const target = document.getElementById('tax-' + id);
     const content = this.content();
     if (target && content) await content.scrollToPoint(0, target.offsetTop - 8, 300);
   }
@@ -475,7 +480,7 @@ export class TaxPage {
       if (this.owes()) return { text: `${this.text.box} 134 · ${t('ui.tax.keyToPay', { amount: this.plain(result.toPayMinor) })}` };
       return { text: `${this.text.box} 137 · ${t('ui.tax.keyInFavour', { amount: this.plain(result.inFavourMinor) })}` };
     }
-    if (id === 'planning') return { text: t('ui.tax.keySave', { amount: this.plain(result.savePerMonthMinor) }) };
+    if (id === 'planning') return { text: t('ui.tax.keyLeft', { amount: this.plain(result.leftPerMonthMinor) }), warn: result.leftPerMonthMinor < 0 };
     if (id === 'voluntary') return { text: t('ui.tax.keyRecommended', { amount: this.plain(result.voluntaryOptimalMinor) }) };
     if (id === 'notes') {
       const section = this.sections.find(one => one.id === 'notes');
