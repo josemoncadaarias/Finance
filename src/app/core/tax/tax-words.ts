@@ -118,12 +118,14 @@ function translateSection(section: FormSection, words: SectionWords | undefined)
  */
 export function formWithCaps(
   form: readonly FormSection[], caps: { globalCapUvt: number; labourExemptCapUvt: number },
+  inHand = '',
 ): FormSection[] {
   // Spanish groups four digits only by choice, so the dot is written here.
   const shown = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const fill = <T extends string | undefined>(text: T): T => (text === undefined ? text : text
     .replace(/\{globalCap\}/g, shown(caps.globalCapUvt))
-    .replace(/\{exemptCap\}/g, shown(caps.labourExemptCapUvt)) as T);
+    .replace(/\{exemptCap\}/g, shown(caps.labourExemptCapUvt))
+    .replace(/\{inHand\}/g, inHand) as T);
   return form.map(section => ({
     ...section,
     title: fill(section.title),

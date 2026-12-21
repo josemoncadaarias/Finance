@@ -856,3 +856,27 @@ test('what is left a month leaves the cesantías out and takes every payment typ
     - r.withheldPerMonthMinor - r.voluntaryPerMonthMinor - r.healthPaidPerMonthMinor
     - r.housingPaidPerMonthMinor - r.savePerMonthMinor);
 });
+
+test('an integral salary adds no prima nor cesantías to what reaches you, and says so', async () => {
+  const { inHandHint, TAX_TEXT } = await import('../../src/app/core/tax/tax-form.ts');
+  const { formWithCaps, taxWords } = await import('../../src/app/core/tax/tax-words.ts');
+  // sheetInputs is an integral salary: a prima or cesantías typed do nothing.
+  const plain = simulate(sheetInputs());
+  const typed = simulate(sheetInputs({ servicePrimaMinor: pesos(9_000_000), severanceMinor: pesos(9_000_000) }));
+  assert.equal(typed.inHandPerMonthMinor, plain.inHandPerMonthMinor);
+
+  assert.equal(inHandHint({ employment: 'integral' }, TAX_TEXT), TAX_TEXT.inHandIntegral);
+  assert.equal(inHandHint({ employment: 'integral', previousEmployment: 'ordinary' }, TAX_TEXT),
+    TAX_TEXT.inHandIntegralSeverance);
+  assert.equal(inHandHint({ employment: 'ordinary' }, TAX_TEXT), TAX_TEXT.inHandOrdinarySeverance);
+  assert.equal(inHandHint({ employment: 'ordinary', previousEmployment: 'none' }, TAX_TEXT), TAX_TEXT.inHandOrdinary);
+  assert.equal(inHandHint({ employment: 'independent' }, TAX_TEXT), TAX_TEXT.inHandIndependent);
+
+  for (const language of ['es', 'en']) {
+    const words = taxWords(language);
+    const form = formWithCaps(words.form, { globalCapUvt: 1340, labourExemptCapUvt: 790 },
+      inHandHint({ employment: 'integral' }, words.text));
+    const row = form.flatMap(s => s.rows).find(r => r.kind === 'computed' && r.key === 'inHandPerMonthMinor');
+    assert.equal(row.hint, words.text.inHandIntegral, language);
+  }
+});

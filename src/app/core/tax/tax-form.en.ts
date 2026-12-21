@@ -95,6 +95,12 @@ export const TAX_TEXT_EN: TaxText = {
   savePerMonth: 'Set aside {amount} every month to avoid surprises',
   taxLine: 'Tax {tax} · withholding {withheld}',
   leftTitle: 'Left to spend each month',
+  inHandOrdinarySeverance: 'Your salary, the prima and the interest on your cesantías, plus the fees, yields and other income you wrote, on average a month. It leaves out the cesantías, which go to the fund and not to your account.',
+  inHandOrdinary: 'Your salary and the prima, plus the fees, yields and other income you wrote, on average a month.',
+  inHandIntegralSeverance: "Your salario integral, which already holds the prima, and the interest on last year's cesantías, plus the fees, yields and other income you wrote, on average a month. It leaves out the cesantías, which go to the fund and not to your account.",
+  inHandIntegral: 'Your salario integral, which already holds the prima and the cesantías, plus the fees, yields and other income you wrote, on average a month.',
+  inHandIndependentSeverance: "What you bill for your work and the interest on last year's cesantías, plus the yields and other income you wrote, on average a month. It leaves out the cesantías, which go to the fund and not to your account.",
+  inHandIndependent: 'What you bill for your work, plus the yields and other income you wrote, on average a month.',
   leftLine: 'After taxes, contributions, policies and what you set aside for the tax',
   leftSee: 'See how it is worked out',
 
@@ -589,7 +595,7 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
     rows: {
       'computed.inHandPerMonthMinor': {
         label: 'What reaches you a month',
-        hint: 'Your salary, the prima, the interest on your cesantías, fees and yields, on average a month. It leaves out the cesantías, which go to the fund and not to your account.',
+        hint: '{inHand}',
       },
       'computed.contributionsPerMonthMinor': { label: 'Less health, pension and solidarity' },
       'computed.withheldPerMonthMinor': { label: 'Less withholding tax' },
