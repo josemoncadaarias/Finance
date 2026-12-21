@@ -370,7 +370,8 @@ next run's) and keep this table up to date:
 | 1.0.1237 | `2bd1f13` (2026-12-19) | #399 (a credit card's daily figure: what your money allows, up to its credit) |
 | 1.0.1238 | `d9e92b8` (2026-12-21) | #400 (the 2027 reform's conciliated text: 40 UVT per dependent outside the cap, the law's own fixed sums in the annual and monthly tables; the 4x1000 between own accounts freed by date from 2027, replaced by #401) |
 | 1.0.1239 | `52c4a21` (2026-12-21) | #401, #402 (the 4x1000 between one's own accounts marked per account: "Está a mi nombre", "Cobra el 4x1000 al pasar dinero a tus otras cuentas") |
-| next (1.0.1240) | - | #403 the tax simulator's "Falta publicar" for a draft UVT or an agreed minimum wage, and "Tope del 10 % por dependientes (UVT al mes)" |
+| 1.0.1240 | `45391d7` (2026-12-21) | #403, #404 (the tax simulator's "Falta publicar" for a draft UVT or an agreed minimum wage, and "Tope del 10 % por dependientes (UVT al mes)") |
+| next (1.0.1241) | - | the tax simulator's "Te queda para gastar cada mes": a card under the verdict and the section "Lo que te queda cada mes", step by step |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -1017,7 +1018,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1430 on 2026-12-21, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1431 on 2026-12-21, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -3176,6 +3177,24 @@ Pro's App Store products in RevenueCat.
    `tax-workbook.test.mjs`. Tax tour step `since: 8`. Checked in a browser.
    **To do when Congress decides**: in `law.ts`, drop or correct each part
    that changed, and say so in the card's words.
+   **What is left to spend each month** (Jose, 2026-12-21: "cuánto recibiré
+   neto ... dinero que ahora sí puede gastar"). It replaced "Salario neto
+   mensual promedio", which left out the health policies and housing
+   interest and counted the cesantías, which go to the fund. A card under
+   the verdict ("Te queda para gastar cada mes", red below zero) opens the
+   section "Lo que te queda cada mes" (id `planning`), which adds it up:
+   `inHandPerMonthMinor` (every income but the cesantías, over 12), less
+   contributions, withholding, voluntary contributions, the health policies
+   and the housing interest AS TYPED (`healthPaidPerMonthMinor`,
+   `housingPaidPerMonthMinor`, not the capped deductions), less
+   `savePerMonthMinor`, equals `leftPerMonthMinor`; each step is rounded a
+   month so the screen adds up. Only what is typed in the simulator counts,
+   never the person's movements; other debts and bills are not there, and a
+   refund is not added (the hints say so). `grossPerMonthMinor` and
+   `netPerMonthMinor` are gone; the spreadsheet's summary carries the new
+   figure, its section the same steps as live formulas. Tests in
+   `tax.test.mjs`. Tax tour step `since: 12`. Checked: tests and build; not
+   in a browser nor on the phone.
    **The inflationary component's estimate follows the IPC on record**
    (Jose, 2026-12-09: in December the simulator still said August's
    inflation). For the year in progress, past June, it is the DANE's
@@ -9523,6 +9542,8 @@ budget family (2/16, 1, 7), then the rest.
 - [ ] ARQ USD (2026-12-11): type the bank's 0.53 as Ahorro's balance, then
       Intereses → "Pasar intereses a mi saldo" with 21.14; the balance should
       read 0.53 and nothing should stay waiting.
+- [ ] The tax simulator's "Te queda para gastar cada mes" (2026-12-21, 1.0.1241):
+      check that the figure and its steps read clearly on the phone.
 - [ ] The 2027 reform in the tax simulator (2026-12-21: the conciliated
       text is in the app): once the President signs it, say whether anything
       changed; the UVT and minimum wage of 2027 once published.
