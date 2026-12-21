@@ -11,6 +11,15 @@
  * - A "depósito de bajo monto" pays nothing up to 65 UVT a month, the same way.
  * - Moving money between two accounts of the same person in the same bank
  *   pays nothing (num. 14): the app reads an account group (rule 9) as one bank.
+ * - From 2027 (Ley de Rescate Económico, art. 137 of the conciliated text,
+ *   Gaceta del Congreso 2042, 2026-12-20, read on 2026-12-21; Jose: "a partir
+ *   del año 2027"), num. 14 frees money between deposit products of one and
+ *   the same holder "independientemente de que estén abiertas en la misma o en
+ *   diferentes entidades": savings and current accounts, electronic and
+ *   low-amount deposits, SEDPE, brokers and collective investment funds. So a
+ *   transfer to another of the person's accounts in pesos (a bank account or
+ *   an investment, never a card, a loan or cash) pays nothing, in any bank
+ *   (`ownTransferFree`). The app takes every account in it as the person's own.
  *
  * The charge keeps its cents (Jose: "deja hasta los centavos").
  */
@@ -65,6 +74,21 @@ export function chargeOf(input: { kind: GmfKind | null; uvtMinor: number; usedMi
   const freeLeft = Math.max(0, range - used);
   const taxable = Math.max(0, amount - freeLeft);
   return { chargeMinor: gmfOf(taxable), taxableMinor: taxable, rangeMinor: range, usedMinor: used, freeLeftMinor: freeLeft };
+}
+
+/** The first day money between one person's own accounts in different banks pays nothing (art. 137). */
+export const OWN_TRANSFERS_FREE_FROM = '2027-01-01';
+
+/**
+ * Whether a transfer to `to` on `onDate` pays no 4x1000 because it stays
+ * among the person's own deposit products (art. 879 num. 14 as of 2027): an
+ * account in pesos that holds deposits - a bank account or an investment -
+ * and is not a loan. A card's payment, a loan's installment or cash still pay.
+ */
+export function ownTransferFree(to: { type: string; currency_code: string; isLoan: boolean }, onDate: string): boolean {
+  if (onDate < OWN_TRANSFERS_FREE_FROM) return false;
+  if (to.currency_code !== 'COP' || to.isLoan) return false;
+  return to.type === 'debit' || to.type === 'investment';
 }
 
 /** The settings key: `{ auto, categoryId }`. Travels in the backup. */

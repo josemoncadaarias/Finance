@@ -307,8 +307,9 @@ const TOUR_LIST = {
       { sel: 'app-tax .ui-titlebar .ui-round', title: 'tour.tax.5.title', text: 'tour.tax.5.text' },
       // 2026-12-08: the salary of each month, in Rentas de trabajo.
       { title: 'tour.tax.6.title', text: 'tour.tax.6.text', since: 5 },
-      // 2026-12-14: 2027 and later carry the reform still going through Congress.
-      { title: 'tour.tax.7.title', text: 'tour.tax.7.text', since: 6 },
+      // 2026-12-14: 2027 and later carry the reform; reworded 2026-12-21 for the
+      // conciliated text approved by Congress.
+      { title: 'tour.tax.7.title', text: 'tour.tax.7.text', since: 11 },
       { title: 'tour.tax.8.title', text: 'tour.tax.8.text', since: 7 },
       { title: 'tour.tax.9.title', text: 'tour.tax.9.text', since: 8 },
       { title: 'tour.tax.10.title', text: 'tour.tax.10.text', since: 10 },

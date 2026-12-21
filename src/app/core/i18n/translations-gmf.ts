@@ -23,7 +23,7 @@ export const GMF_ES = {
   'gmf.opt.low': 'Las cuentas digitales simplificadas. Sin 4x1000 hasta {range} al mes',
   'gmf.opt.exempt': 'Sin 4x1000 hasta {range} al mes. Solo puedes tener una cuenta marcada',
   'gmf.opt.none': 'Por ejemplo, una cuenta en otro país',
-  'gmf.sheet.note': 'Los topes salen de la UVT de cada año (350 y 65 UVT). Revisa en tu banco cuál de estas opciones tiene tu cuenta.',
+  'gmf.sheet.note': 'Los topes salen de la UVT de cada año (350 y 65 UVT). Revisa en tu banco cuál de estas opciones tiene tu cuenta. Desde 2027, el dinero que pasas a otra de tus cuentas en pesos no paga 4x1000, aunque esté en otro banco.',
   'gmf.mark.title': '¿Marcar {account} como exenta?',
   'gmf.mark.body': '{other} ya está marcada como exenta, y solo puede haber una cuenta marcada. Si marcas {account}, {other} pasa a cobrar 4x1000. Haz el mismo cambio en tus bancos: la app no lo hace por ti.',
   'gmf.mark.confirm': 'Marcar {account}',

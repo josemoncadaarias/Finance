@@ -279,10 +279,15 @@ quitando lo que no se fue"): the Ley de Rescate Económico (a bill) and Ley
 actualizar la app para tener lo último que se ha dejado en la reforma"):
 health to 6.5 % / 14 %, 36 UVT per dependent OUTSIDE the 1,180 UVT cap
 (Jose's choice on 2026-12-19, from both plenaries' wording), withholding from
-65 UVT, the agreed minimum wage. **Still a bill: after the conciliation (20-21 Dec) and
-the sanction, check the final text and update `core/tax/law.ts` -
-above all whether the 36 UVT per dependent are outside the cap
-(`DEPENDENTS_INSIDE_CAP_REFORM`).**
+65 UVT, the agreed minimum wage. **Brought to the conciliated text on
+2026-12-21** (Jose: "ya quedó aprobada, solo falta la sanción presidencial...
+recuerda hacer eso a partir del año 2027"), read article by article in the
+Gaceta del Congreso 2042: 40 UVT per dependent outside the cap (art. 52), the
+law's own fixed sums in art. 241 (33, 149, 821...) and art. 383's monthly
+table (65/9 %, 95/19 % +3, 150/28 % +13...), and from 2027 no 4x1000 on money
+between the person's own accounts in pesos in any bank (art. 137, `core/gmf`).
+**Only the President's signature is missing: if the signed law differs, update
+`core/tax/law.ts` and `core/gmf/gmf.ts`.**
 
 **iOS, steps 1 and 2 (2026-11-25)**: the iOS project and a workflow that
 builds it for the iPhone simulator and photographs every screen (Actions →
@@ -360,7 +365,9 @@ next run's) and keep this table up to date:
 | 1.0.1233 | `70b782a` (2026-12-14) | #393 (the tax simulator: withholding month by month, cesantías of the year before, the reform as a switch with dependents inside the cap) |
 | 1.0.1234 | `4fc1a13` (2026-12-16) | #394 (the tax simulator: the prima withheld apart, no withholding on cesantías or their interest, each month's figure and what was received shown) |
 | 1.0.1235 | `8b26229` (2026-12-18) | #395-#397 (notices swiped from anywhere, today from the clock on products and Más, an account's movements in an order chosen) |
-| next (1.0.1236) | - | the tax simulator's 2027 reform brought to the plenaries' text (health steps, 36 UVT per dependent outside the cap, withholding from 65 UVT, minimum wage 1.927.746) |
+| 1.0.1236 | `e341df7` (2026-12-19) | #398 (the tax simulator's 2027 reform brought to the plenaries' text: health steps, 36 UVT per dependent outside the cap, withholding from 65 UVT, minimum wage 1.927.746) |
+| 1.0.1237 | `2bd1f13` (2026-12-19) | #399 (a credit card's daily figure: what your money allows, up to its credit) |
+| next (1.0.1238) | - | the 2027 reform's conciliated text (40 UVT per dependent outside the cap, the law's own fixed sums in the annual and monthly tables) and no 4x1000 between one's own accounts in pesos from 2027 |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -1007,7 +1014,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1422 on 2026-12-19, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1429 on 2026-12-21, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -1141,6 +1148,18 @@ could not prove.
     spending saved (45.900,00 -> 183,60 tied to it), an exempt account inside
     its range (nothing) and past it, a transfer to cash, the delete dialog
     and both rows gone. Not on the phone.
+  - **From 2027, no 4x1000 between one's own accounts in any bank** (Jose,
+    2026-12-21, the reform's art. 137, art. 879 num. 14: deposit products of
+    one holder, "en la misma o en diferentes entidades"). A transfer dated
+    2027-01-01 or later to another account in pesos of type bank account or
+    investment that is not a loan pays nothing and does not count toward the
+    month's free range (`ownTransferFree` and `OWN_TRANSFERS_FREE_FROM` in
+    `gmf.ts`, the same rule in `usedInMonth`'s SQL; the form reads the loans
+    with `LoansRepository.ids`). A card's payment, a loan's installment and
+    cash still pay. ASSUMED: every account in the app is the person's own,
+    and the banks apply it without the person asking (to see in practice).
+    The account's 4x1000 sheet says it in one sentence. Tests in
+    `gmf.test.mjs` (invented); not checked in a browser nor on the phone.
 - **A cloud session reads Jose's newest backup from his Drive** (Jose,
   2026-12-01: he works from the phone and cannot keep a PC on). The Google
   Drive connector is connected to his claude.ai account, so every session
@@ -2857,7 +2876,45 @@ Pro's App Store products in RevenueCat.
      record, none is applied rather than invented.
    **The 2027 reform** (Jose, 2026-12-14: "incluir todo en 2027 la nueva
    reforma... y después mandar otra actualización quitando lo que no se
-   fue"). **Updated 2026-12-19 to the plenaries' text** (Jose: "lo último
+   fue"). **Updated 2026-12-21 to the conciliated text** (Jose: "La
+   reforma tributaria ya quedó aprobada, solo falta la sanción presidencial
+   ... hacer eso a partir del año 2027"). Read word for word in the Gaceta
+   del Congreso 2042 of 20 Dec 2026 (informe de conciliación and its TEXTO
+   CONCILIADO; found as a public PDF in Google Drive through the session's
+   Drive connector - camara.gov.co refused the session), approved by both
+   plenaries on 21 Dec; not sanctioned on 2026-12-21. It applies to the tax
+   year 2027 (art. 338 C.P.). What it settled, overriding the paragraphs
+   below where they differ:
+   - art. 48 (art. 241): 0 to 720 UVT 0 %, 720 to 1,090 9 %, then 19 % +33
+     UVT, 1,700 28 % +149, 4,100 33 % +821, 8,670 35 % +2,329, 18,970 37 %
+     +5,934, 31,000 39 % +10,385 - whole UVT, not "today's + 33.3"
+     (`RATE_BANDS_REFORM` written out);
+   - art. 47: the 25 % to 630 UVT a year; art. 51: 40 % to 1,180 UVT;
+   - art. 52 (art. 336 num. 3 inc. 2): "el trabajador podrá deducir, en
+     adición al límite establecido en el inciso anterior, cuarenta (40) UVT
+     por dependiente hasta un máximo de cuatro (4) dependientes" - OUTSIDE
+     the cap, 40 UVT (the Cámara's figure over the Senate's 36);
+     `CAPS_REFORM.dependentUvt` 40, `DEPENDENTS_INSIDE_CAP_REFORM` false;
+   - art. 53 (art. 383): monthly 0 to 65 UVT 0 %, 9 % to 95, 19 % +3, 150
+     28 % +13, 360 33 % +72, 640 35 % +164, 945 37 % +271, 2,300 39 % +772
+     (`WITHHOLDING_BANDS_REFORM` written out; the "+2.7" was an assumption);
+     art. 388's caps untouched, so `WITHHOLDING_CAPS` stays;
+   - art. 25 (health from 1 Jan 2027) as below - no change;
+   - art. 137 (art. 879 num. 14): no 4x1000 between deposit products of one
+     holder "independientemente de que estén abiertas en la misma o en
+     diferentes entidades" - built in `core/gmf` from 2027-01-01 (see "The
+     4x1000" under "How to work");
+   - not modelled, no box: dividends (art. 49, 10 % past 300 UVT), pensions
+     into the general cédula (art. 50), filing thresholds (art. 54: 1,040
+     UVT), the wealth tax repealed from 2027 (art. 166), art. 115's discount
+     of half the 4x1000 for business (art. 69), employers' exonerations.
+   `REFORM_TEXT` = 'conciliated-2026-12-20': a saved 2027 simulation with 0,
+   72 or 36 per dependent under the reform moves to 40, once. Jose's cases B,
+   C, F: B 25.947.073, C 31.095.979, F 33.608.251; withholding B and C
+   20.301.833, F 31.192.041 (each worked by hand in the test). UVT 2027 still
+   the DIAN's draft and the minimum wage the agreed 1.927.746: neither
+   published on 2026-12-21. Tax tour step 7 reworded, `since: 11`.
+   **Updated 2026-12-19 to the plenaries' text** (Jose: "lo último
    que se ha dejado en la reforma"; the figures below in brackets are the
    first-debate text they replace). Both plenaries approved the bill on
    18 Dec 2026 (Senate 56-24, Cámara 102-40); about 30 articles differ, a
@@ -9448,10 +9505,9 @@ budget family (2/16, 1, 7), then the rest.
 - [ ] ARQ USD (2026-12-11): type the bank's 0.53 as Ahorro's balance, then
       Intereses → "Pasar intereses a mi saldo" with 21.14; the balance should
       read 0.53 and nothing should stay waiting.
-- [ ] The 2027 reform in the tax simulator (2026-12-14): once Congress
-      votes the Ley de Rescate Económico (and the Court decides on delaying
-      Ley 2381), tell which parts passed so the app drops the rest; the UVT
-      and minimum wage of 2027 once published.
+- [ ] The 2027 reform in the tax simulator (2026-12-21: the conciliated
+      text is in the app): once the President signs it, say whether anything
+      changed; the UVT and minimum wage of 2027 once published.
 - [ ] One phone shows every screen ~6 % larger than another (2026-10-14):
       say whether its "Tamaño de pantalla" is set large; scaling the app
       down on narrow phones was proposed and not built.

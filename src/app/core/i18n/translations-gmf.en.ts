@@ -19,7 +19,7 @@ export const GMF_EN: Record<keyof typeof GMF_ES, string> = {
   'gmf.opt.low': 'Simplified digital accounts. No 4x1000 up to {range} a month',
   'gmf.opt.exempt': 'No 4x1000 up to {range} a month. Only one account can be marked',
   'gmf.opt.none': 'For example, an account abroad',
-  'gmf.sheet.note': 'The limits come from each year\'s UVT (350 and 65 UVT). Check with your bank which of these your account has.',
+  'gmf.sheet.note': 'The limits come from each year\'s UVT (350 and 65 UVT). Check with your bank which of these your account has. From 2027, money you move to another of your accounts in pesos pays no 4x1000, even at another bank.',
   'gmf.mark.title': 'Mark {account} as exempt?',
   'gmf.mark.body': '{other} is already marked as exempt, and only one account can be. If you mark {account}, {other} will be charged the 4x1000. Make the same change at your banks: the app does not do it for you.',
   'gmf.mark.confirm': 'Mark {account}',

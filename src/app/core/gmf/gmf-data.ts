@@ -10,7 +10,7 @@ import type { GmfKind, IsoDate } from '../database/types';
 import { CategoriesRepository } from '../database/repositories/categories.repository';
 import { TAX_KEYS, TaxParametersRepository } from '../database/repositories/tax-parameters.repository';
 import { TransactionsRepository } from '../database/repositories/transactions.repository';
-import { GMF_PREFS_KEY, UVT_2026_MINOR, looksLikeGmf, readGmfPrefs, type GmfPrefs } from './gmf';
+import { GMF_PREFS_KEY, OWN_TRANSFERS_FREE_FROM, UVT_2026_MINOR, looksLikeGmf, readGmfPrefs, type GmfPrefs } from './gmf';
 
 const marks = (ids: readonly number[]) => ids.map(() => '?').join(', ');
 
@@ -27,12 +27,15 @@ export async function uvtOn(db: SqlDriver, onDate: IsoDate): Promise<number> {
  * What left an account in the calendar month of `onDate`: its spending and
  * the money it sent to another bank, never the 4x1000 itself nor a move
  * between its own products or to another currency of the same account (the
- * same bank). `except` leaves out the movement being corrected.
+ * same bank). From 2027 a transfer to another of the person's own accounts
+ * in pesos (a bank account or an investment, not a loan) pays nothing in any
+ * bank, so it does not count either (`ownTransferFree`). `except` leaves out
+ * the movement being corrected.
  */
 export async function usedInMonth(db: SqlDriver, accountId: number, onDate: IsoDate,
   except: readonly number[] = [], gmfCategoryId: number | null = null): Promise<number> {
   const month = onDate.slice(0, 7);
-  const params: unknown[] = [accountId, `${month}-01`, `${month}-31`];
+  const params: unknown[] = [accountId, `${month}-01`, `${month}-31`, OWN_TRANSFERS_FREE_FROM];
   const skip = except.length ? `AND t.id NOT IN (${marks(except)})` : '';
   params.push(...except);
   const category = gmfCategoryId !== null ? 'AND (t.category_id IS NULL OR t.category_id <> ?)' : '';
@@ -46,6 +49,8 @@ export async function usedInMonth(db: SqlDriver, accountId: number, onDate: IsoD
      WHERE t.account_id = ? AND t.occurred_on BETWEEN ? AND ? AND t.amount_minor < 0
        AND t.gmf_for_transaction_id IS NULL
        AND NOT (other.id IS NOT NULL AND (b.id = a.id OR (a.group_id IS NOT NULL AND a.group_id = b.group_id)))
+       AND NOT (other.id IS NOT NULL AND t.occurred_on >= ? AND b.currency_code = 'COP'
+         AND b.type IN ('debit', 'investment') AND b.id NOT IN (SELECT account_id FROM loans))
        ${skip} ${category}`, params);
   return row?.total ?? 0;
 }
