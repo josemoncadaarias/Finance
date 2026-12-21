@@ -369,7 +369,8 @@ next run's) and keep this table up to date:
 | 1.0.1236 | `e341df7` (2026-12-19) | #398 (the tax simulator's 2027 reform brought to the plenaries' text: health steps, 36 UVT per dependent outside the cap, withholding from 65 UVT, minimum wage 1.927.746) |
 | 1.0.1237 | `2bd1f13` (2026-12-19) | #399 (a credit card's daily figure: what your money allows, up to its credit) |
 | 1.0.1238 | `d9e92b8` (2026-12-21) | #400 (the 2027 reform's conciliated text: 40 UVT per dependent outside the cap, the law's own fixed sums in the annual and monthly tables; the 4x1000 between own accounts freed by date from 2027, replaced by #401) |
-| next (1.0.1239) | - | #401 the 4x1000 between one's own accounts marked per account ("Está a mi nombre", "Cobra el 4x1000 al pasar dinero a tus otras cuentas"); the tax simulator's "Falta publicar" for a draft UVT or an agreed minimum wage, and "Tope del 10 % por dependientes (UVT al mes)" |
+| 1.0.1239 | `52c4a21` (2026-12-21) | #401, #402 (the 4x1000 between one's own accounts marked per account: "Está a mi nombre", "Cobra el 4x1000 al pasar dinero a tus otras cuentas") |
+| next (1.0.1240) | - | #403 the tax simulator's "Falta publicar" for a draft UVT or an agreed minimum wage, and "Tope del 10 % por dependientes (UVT al mes)" |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
