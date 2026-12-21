@@ -3390,6 +3390,8 @@ export const UI_EN: Record<keyof typeof UI_ES, string> = {
   'tour.entry.9.text': 'If the account pays the 4x1000, under the account you see how much is charged, and saving records it as a movement of its own, tied to the spending. If you correct or delete the spending, its 4x1000 follows. The switch leaves it out of that movement. If the account is exempt and you are still within its monthly limit, nothing is shown. If the photo of a receipt shows the 4x1000 apart, the spending is left without it and the 4x1000 is saved with the exact figure the bank charged.',
   'tour.accounts.8.title': 'How each account pays the 4x1000',
   'tour.accounts.8.text': 'When you edit a bank account in pesos, the 4x1000 row says how your bank charges it: it charges, low-amount deposit, marked as exempt, or no 4x1000. Only one account can be marked as exempt. With this, the app records the 4x1000 of your spending.',
+  'tour.accounts.9.title': 'Your accounts and the 4x1000',
+  'tour.accounts.9.text': 'When you edit an account, say whether it is in your name. In each bank\'s 4x1000, turn off "Charges the 4x1000 when you move money to your other accounts" once that bank stops charging it, as the 2027 reform says. From then on, moving money to another of your accounts in pesos pays no 4x1000.',
   'tour.entry.7.title': 'Fix or undo what you saved',
   'tour.entry.7.text': 'When you save, a notice with what was saved appears at the top for 5 seconds. It also shows when you save several at once from Movements to review. Tap it to correct the movement, or tap Undo if you saved it by mistake and it is removed. If you do nothing, the movement stays saved.',
 

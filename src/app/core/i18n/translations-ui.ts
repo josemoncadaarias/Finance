@@ -3394,6 +3394,8 @@ export const UI_ES = {
   'tour.entry.9.text': 'Si la cuenta paga 4x1000, debajo de la cuenta ves cuánto se cobra, y al guardar queda como un movimiento aparte, unido al gasto. Si corriges o borras el gasto, el 4x1000 cambia con él. Con el interruptor no lo registras en ese movimiento. Si la cuenta es exenta y aún estás dentro de su tope del mes, no ves nada. Si la foto de un recibo trae el 4x1000 aparte, el gasto queda sin él y el 4x1000 se guarda con el valor exacto que cobró el banco.',
   'tour.accounts.8.title': 'Cómo te cobra el 4x1000 cada cuenta',
   'tour.accounts.8.text': 'Al editar una cuenta bancaria en pesos, la fila 4x1000 dice cómo te cobra el banco: cobra, depósito de bajo monto, marcada como exenta o no cobra. Solo una cuenta puede estar marcada como exenta. Con esto, la app registra el 4x1000 de tus gastos.',
+  'tour.accounts.9.title': 'Tus cuentas y el 4x1000',
+  'tour.accounts.9.text': 'Al editar una cuenta, marca si está a tu nombre. En el 4x1000 de cada banco, apaga "Cobra el 4x1000 al pasar dinero a tus otras cuentas" cuando ese banco deje de cobrarlo, como dice la reforma de 2027. Desde ahí, pasar dinero a otra cuenta tuya en pesos no paga 4x1000.',
   'tour.entry.7.title': 'Corrige o deshaz lo que guardaste',
   'tour.entry.7.text': 'Al guardar, arriba aparece un aviso con lo que se guardó durante 5 segundos. Sale también al guardar varios a la vez desde Movimientos por revisar. Tócalo para corregir el movimiento, o toca Deshacer si lo guardaste por error y se quita. Si no haces nada, el movimiento queda guardado.',
 

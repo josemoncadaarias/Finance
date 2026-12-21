@@ -66,6 +66,10 @@ export interface NewAccount {
   card_rate_quoted?: 'ea' | 'mv' | null;
   /** Savings accounts in pesos: how the bank charges the 4x1000 (migration 067). Null: not set up. */
   gmf_kind?: GmfKind | null;
+  /** False: the account is someone else's (migration 069). True when absent. */
+  is_mine?: boolean;
+  /** False: its bank no longer charges the 4x1000 on money sent to another of the person's accounts. True when absent. */
+  gmf_charges_own?: boolean;
   sort_order?: number;
 }
 
@@ -90,7 +94,7 @@ export interface SetAsideOption {
 
 const COLUMNS = `id, name, type, currency_code, group_id, builtin_icon, custom_icon_id, color,
   credit_limit_minor, include_in_net_worth, opening_balance_minor, opening_balance_base_minor, opened_on,
-  statement_day, due_day, card_rate_scaled, card_rate_quoted, gmf_kind, archived, sort_order, created_at, updated_at`;
+  statement_day, due_day, card_rate_scaled, card_rate_quoted, gmf_kind, is_mine, gmf_charges_own, archived, sort_order, created_at, updated_at`;
 
 export class AccountsRepository {
   /**
@@ -187,6 +191,8 @@ export class AccountsRepository {
     if (account.card_rate_scaled != null) values['card_rate_scaled'] = account.card_rate_scaled;
     if (account.card_rate_quoted != null) values['card_rate_quoted'] = account.card_rate_quoted;
     if (account.gmf_kind != null) values['gmf_kind'] = account.gmf_kind;
+    if (account.is_mine === false) values['is_mine'] = 0;
+    if (account.gmf_charges_own === false) values['gmf_charges_own'] = 0;
     const columns = Object.keys(values);
     const result = await this.db.run(
       `INSERT INTO accounts (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
@@ -382,6 +388,8 @@ export class AccountsRepository {
     if (changes.card_rate_scaled !== undefined) set('card_rate_scaled', changes.card_rate_scaled);
     if (changes.card_rate_quoted !== undefined) set('card_rate_quoted', changes.card_rate_quoted);
     if (changes.gmf_kind !== undefined) set('gmf_kind', changes.gmf_kind);
+    if (changes.is_mine !== undefined) set('is_mine', changes.is_mine ? 1 : 0);
+    if (changes.gmf_charges_own !== undefined) set('gmf_charges_own', changes.gmf_charges_own ? 1 : 0);
     if (changes.sort_order !== undefined) set('sort_order', changes.sort_order);
     if (changes.group_id !== undefined) set('group_id', changes.group_id);
     if (changes.include_in_net_worth !== undefined) set('include_in_net_worth', changes.include_in_net_worth ? 1 : 0);

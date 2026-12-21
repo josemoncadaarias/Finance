@@ -273,6 +273,7 @@
             <small class="k">{{ 'gmf.label' | t }}</small>
             <b class="wrap">{{ gmfValue() }}</b>
             <small class="wrap">{{ gmfLine() }}</small>
+            @if (!gmfChargesOwn()) { <small class="wrap">{{ 'gmf.line.ownFree' | t }}</small> }
           </span>
           <ion-icon class="ui-chev" name="chevron-forward-outline"></ion-icon>
         </button>
@@ -288,6 +289,15 @@
         <button type="button" class="ui-switch" [class.on]="includeInNetWorth()" role="switch"
                 [attr.aria-checked]="includeInNetWorth()" [attr.aria-label]="'accounts.countsToNetWorth' | t"
                 (click)="includeInNetWorth.set(!includeInNetWorth())"></button>
+      </div>
+      <div class="ui-row plain">
+        <span class="ui-tx">
+          <b class="wrap">{{ 'accounts.isMine' | t }}</b>
+          <small class="wrap">{{ 'accounts.isMine.hint' | t }}</small>
+        </span>
+        <button type="button" class="ui-switch" [class.on]="isMine()" role="switch"
+                [attr.aria-checked]="isMine()" [attr.aria-label]="'accounts.isMine' | t"
+                (click)="isMine.set(!isMine())"></button>
       </div>
       @if (!isNew()) {
         <div class="ui-row plain">
@@ -395,6 +405,19 @@
           </button>
         }
       </div>
+      @if (gmfKind() !== null && gmfKind() !== 'none') {
+        <div class="ui-list">
+          <div class="ui-row plain">
+            <span class="ui-tx">
+              <b class="wrap">{{ 'gmf.chargesOwn' | t }}</b>
+              <small class="wrap">{{ 'gmf.chargesOwn.hint' | t }}</small>
+            </span>
+            <button type="button" class="ui-switch" [class.on]="gmfChargesOwn()" role="switch"
+                    [attr.aria-checked]="gmfChargesOwn()" [attr.aria-label]="'gmf.chargesOwn' | t"
+                    (click)="gmfChargesOwn.set(!gmfChargesOwn())"></button>
+          </div>
+        </div>
+      }
       <p class="explain">{{ 'gmf.sheet.note' | t }}</p>
     </div>
   </ng-template>

@@ -139,6 +139,8 @@ export class AccountEditorComponent implements OnInit {
   readonly builtinIcon = signal<string | null>('wallet');
   readonly customIconId = signal<number | null>(null);
   readonly includeInNetWorth = signal(true);
+  /** "Está a mi nombre" (migration 069): money sent to someone else's account always pays the 4x1000. */
+  readonly isMine = signal(true);
 
   // ---------------------------------------------------------------------------
   // The 4x1000 (migration 067, mockups 61a-61d)
@@ -150,6 +152,8 @@ export class AccountEditorComponent implements OnInit {
   /** The account marked exempt elsewhere, asked about before marking this one. */
   readonly gmfOther = signal<{ id: number; name: string } | null>(null);
   readonly askingMark = signal(false);
+  /** Whether this bank still charges the 4x1000 on money sent to the person's other accounts (migration 069). */
+  readonly gmfChargesOwn = signal(true);
   private readonly gmfUvt = signal(0);
   private readonly gmfUsed = signal(0);
 
@@ -484,6 +488,8 @@ export class AccountEditorComponent implements OnInit {
     });
     this.includeInNetWorth.set(account.include_in_net_worth === 1);
     this.gmfKind.set(account.gmf_kind ?? null);
+    this.isMine.set(account.is_mine !== 0);
+    this.gmfChargesOwn.set(account.gmf_charges_own !== 0);
     this.archived.set(account.archived === 1);
     this.openingBalance.set(AmountBuffer.from(account.opening_balance_minor));
     this.openedOn.set(account.opened_on);
@@ -635,6 +641,8 @@ export class AccountEditorComponent implements OnInit {
         custom_icon_id: this.customIconId(),
         ...(this.color() !== null ? { color: this.color()! } : {}),
         include_in_net_worth: this.includeInNetWorth(),
+        is_mine: this.isMine(),
+        gmf_charges_own: this.gmfChargesOwn(),
         opening_balance_minor: this.openingToSave(),
         opened_on: this.openedOn(),
         statement_day: this.isCredit() ? dayOf(this.statementDay()) : null,

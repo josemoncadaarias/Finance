@@ -179,6 +179,8 @@ const TOUR_LIST = {
       { title: 'tour.accounts.5.title', text: 'tour.accounts.5.text', since: 7 },
       { title: 'tour.accounts.7.title', text: 'tour.accounts.7.text', since: 6 },
       { title: 'tour.accounts.8.title', text: 'tour.accounts.8.text', since: 8 },
+      // 2026-12-21: whose an account is, and whether its bank still charges the 4x1000 between one's own accounts.
+      { title: 'tour.accounts.9.title', text: 'tour.accounts.9.text', since: 9 },
     ],
   },
   currencies: {

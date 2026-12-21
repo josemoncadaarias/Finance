@@ -84,6 +84,10 @@ export interface AccountRow {
   card_rate_quoted: 'ea' | 'mv' | null;
   /** How the bank charges the 4x1000 (migration 067); null while not set up. */
   gmf_kind: GmfKind | null;
+  /** 1: in the person's own name; 0: someone else's (migration 069). */
+  is_mine: SqlBool;
+  /** 1: its bank still charges the 4x1000 on money sent to another account of the person (migration 069). */
+  gmf_charges_own: SqlBool;
   archived: SqlBool;
   sort_order: number;
   created_at: IsoDateTime;

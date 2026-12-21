@@ -465,6 +465,8 @@ export const SPANISH = {
   'accounts.openedOn': 'Abierta el',
   'accounts.countsToNetWorth': "Sumar al patrimonio",
   'accounts.countsToNetWorth.hint': "Apágalo para inversiones o dinero guardado aparte que no quieres sumar",
+  'accounts.isMine': 'Está a mi nombre',
+  'accounts.isMine.hint': 'Apágalo si la cuenta es de otra persona: el dinero que le pases siempre paga 4x1000',
   'accounts.archive': 'Archivar',
   'accounts.delete': 'Eliminar esta cuenta',
   'accounts.delete.empty': 'No tiene movimientos, así que solo se borra la cuenta.',
