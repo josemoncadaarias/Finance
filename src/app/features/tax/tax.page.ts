@@ -44,6 +44,7 @@ import {
 import {
   TAX_FORM, rowApplies,
   type FieldFormat, type FormRow, type InputKey, type ResultKey,
+  inHandHint,
 } from '../../core/tax/tax-form';
 import { formWithCaps, sourceIn, taxWords } from '../../core/tax/tax-words';
 import type { EmploymentKind, TaxInputs } from '../../core/tax/types';
@@ -138,10 +139,13 @@ export class TaxPage {
   readonly inputs = signal<TaxInputs>(defaultInputs(new Date().getFullYear()));
   /** The caps the form's words name, so a label says the UVT really used. */
   private readonly capsShown = computed(() => `${this.inputs().globalCapUvt}|${this.inputs().labourExemptCapUvt}`);
+  /** What "Lo que te llega al mes" holds, said for this kind of salary. */
+  private readonly inHandShown = computed(() =>
+    inHandHint(this.inputs(), taxWords(this.i18n.language()).text));
   /** The form in the screen's language, with those caps written in. */
   readonly form = computed(() => {
     const [globalCapUvt, labourExemptCapUvt] = this.capsShown().split('|').map(Number);
-    return formWithCaps(taxWords(this.i18n.language()).form, { globalCapUvt, labourExemptCapUvt });
+    return formWithCaps(taxWords(this.i18n.language()).form, { globalCapUvt, labourExemptCapUvt }, this.inHandShown());
   });
 
   /** The year's UVT, minimum wage and inflationary component, with their standing. */

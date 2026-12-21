@@ -63,6 +63,18 @@ export type RowWhen =
   /** As 'reform', and only while the reform counts dependents inside the cap. */
   | 'dependentsInside';
 
+/** The words for what reaches the person a month, by the kind of salary. */
+export function inHandHint(
+  inputs: Pick<TaxInputs, 'employment' | 'previousEmployment'>,
+  text: Pick<TaxText, 'inHandOrdinarySeverance' | 'inHandOrdinary' | 'inHandIntegralSeverance'
+    | 'inHandIntegral' | 'inHandIndependentSeverance' | 'inHandIndependent'>,
+): string {
+  const severance = (inputs.previousEmployment ?? inputs.employment) === 'ordinary';
+  if (inputs.employment === 'ordinary') return severance ? text.inHandOrdinarySeverance : text.inHandOrdinary;
+  if (inputs.employment === 'integral') return severance ? text.inHandIntegralSeverance : text.inHandIntegral;
+  return severance ? text.inHandIndependentSeverance : text.inHandIndependent;
+}
+
 /**
  * `gloss` is only ever set by a translation: what the Spanish label of a box
  * means, shown beside it in the reader's language. Spanish rows have none.
@@ -169,6 +181,15 @@ export const TAX_TEXT = {
   savePerMonth: 'Aparta {amount} cada mes para no tener sorpresas',
   taxLine: 'Impuesto {tax} · retenciones {withheld}',
   leftTitle: 'Te queda para gastar cada mes',
+  // What "Lo que te llega al mes" holds, by the kind of salary: the prima
+  // only with an ordinary salary, the cesantías' interest only when last
+  // year's salary was ordinary (`inHandHint`).
+  inHandOrdinarySeverance: 'Tu salario, la prima y los intereses de las cesantías, más los honorarios, rendimientos y otros ingresos que escribiste, en promedio al mes. No cuenta las cesantías, porque van al fondo y no a tu cuenta.',
+  inHandOrdinary: 'Tu salario y la prima, más los honorarios, rendimientos y otros ingresos que escribiste, en promedio al mes.',
+  inHandIntegralSeverance: 'Tu salario integral, que ya trae la prima, y los intereses de las cesantías del año anterior, más los honorarios, rendimientos y otros ingresos que escribiste, en promedio al mes. No cuenta las cesantías, porque van al fondo y no a tu cuenta.',
+  inHandIntegral: 'Tu salario integral, que ya trae la prima y las cesantías, más los honorarios, rendimientos y otros ingresos que escribiste, en promedio al mes.',
+  inHandIndependentSeverance: 'Lo que facturas por tu trabajo y los intereses de las cesantías del año anterior, más los rendimientos y otros ingresos que escribiste, en promedio al mes. No cuenta las cesantías, porque van al fondo y no a tu cuenta.',
+  inHandIndependent: 'Lo que facturas por tu trabajo, más los rendimientos y otros ingresos que escribiste, en promedio al mes.',
   leftLine: 'Ya sin impuestos, aportes, pólizas ni lo que apartas para la renta',
   leftSee: 'Ver cómo se calcula',
 
@@ -676,7 +697,7 @@ export const TAX_FORM: readonly FormSection[] = [
     title: 'Lo que te queda cada mes',
     subtitle: 'Para gastar, ya pagado y guardado todo lo de abajo',
     rows: [
-      { kind: 'computed', key: 'inHandPerMonthMinor', format: 'money', label: 'Lo que te llega al mes', hint: 'Tu salario, la prima, los intereses de las cesantías, los honorarios y los rendimientos, en promedio al mes. No cuenta las cesantías, porque van al fondo y no a tu cuenta.' },
+      { kind: 'computed', key: 'inHandPerMonthMinor', format: 'money', label: 'Lo que te llega al mes', hint: '{inHand}' },
       { kind: 'computed', key: 'contributionsPerMonthMinor', format: 'money', label: 'Menos salud, pensión y solidaridad' },
       { kind: 'computed', key: 'withheldPerMonthMinor', format: 'money', label: 'Menos retención en la fuente' },
       { kind: 'computed', key: 'voluntaryPerMonthMinor', format: 'money', label: 'Menos aportes voluntarios a pensión, AFC o AVC' },

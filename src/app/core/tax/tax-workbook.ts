@@ -39,7 +39,7 @@ import {
 } from './law';
 import type { Language } from '../i18n/translations';
 import { parametersFor, type Sourced } from './defaults';
-import { rowApplies, type FieldFormat, type InputKey, type ResultKey, type TaxText } from './tax-form';
+import { inHandHint, rowApplies, type FieldFormat, type InputKey, type ResultKey, type TaxText } from './tax-form';
 import { formWithCaps, sourceIn, taxWords, withGloss } from './tax-words';
 import type { TaxInputs, UvtBand } from './types';
 
@@ -622,7 +622,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
 
   // ---- The form, section by section -------------------------------------
 
-  for (const section of formWithCaps(words.form, inputs)) {
+  for (const section of formWithCaps(words.form, inputs, inHandHint(inputs, text))) {
     blank();
     band('section', withGloss(section.title, section.titleGloss).toUpperCase()
       + (section.subtitle ? `  ·  ${section.subtitle}` : ''), 20);

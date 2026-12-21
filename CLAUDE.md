@@ -371,7 +371,8 @@ next run's) and keep this table up to date:
 | 1.0.1238 | `d9e92b8` (2026-12-21) | #400 (the 2027 reform's conciliated text: 40 UVT per dependent outside the cap, the law's own fixed sums in the annual and monthly tables; the 4x1000 between own accounts freed by date from 2027, replaced by #401) |
 | 1.0.1239 | `52c4a21` (2026-12-21) | #401, #402 (the 4x1000 between one's own accounts marked per account: "Está a mi nombre", "Cobra el 4x1000 al pasar dinero a tus otras cuentas") |
 | 1.0.1240 | `45391d7` (2026-12-21) | #403, #404 (the tax simulator's "Falta publicar" for a draft UVT or an agreed minimum wage, and "Tope del 10 % por dependientes (UVT al mes)") |
-| next (1.0.1241) | - | the tax simulator's "Te queda para gastar cada mes": a card under the verdict and the section "Lo que te queda cada mes", step by step |
+| 1.0.1241 | `adff9ea` (2026-12-21) | #405 (the tax simulator's "Te queda para gastar cada mes": a card under the verdict and the section "Lo que te queda cada mes", step by step) |
+| next (1.0.1242) | - | the tax simulator's "Lo que te llega al mes" says what it holds for the kind of salary (an integral salary no longer reads as if a prima were added) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -1018,7 +1019,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1431 on 2026-12-21, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1432 on 2026-12-21, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -3195,6 +3196,13 @@ Pro's App Store products in RevenueCat.
    figure, its section the same steps as live formulas. Tests in
    `tax.test.mjs`. Tax tour step `since: 12`. Checked: tests and build; not
    in a browser nor on the phone.
+   **Its first step says what it holds for the kind of salary** (Jose, the
+   same day, on an integral 2026: "¿cómo así que prima?"). The figure never
+   added a prima or cesantías to an integral salary (the engine gives 0);
+   only the hint was generic. The hint is now `{inHand}`, filled by
+   `formWithCaps` with `inHandHint` (`tax-form.ts`): ordinary, integral or
+   independent, and whether last year's ordinary salary brings cesantías'
+   interest this year.
    **The inflationary component's estimate follows the IPC on record**
    (Jose, 2026-12-09: in December the simulator still said August's
    inflation). For the year in progress, past June, it is the DANE's
@@ -9542,7 +9550,7 @@ budget family (2/16, 1, 7), then the rest.
 - [ ] ARQ USD (2026-12-11): type the bank's 0.53 as Ahorro's balance, then
       Intereses → "Pasar intereses a mi saldo" with 21.14; the balance should
       read 0.53 and nothing should stay waiting.
-- [ ] The tax simulator's "Te queda para gastar cada mes" (2026-12-21, 1.0.1241):
+- [ ] The tax simulator's "Te queda para gastar cada mes" (2026-12-21, 1.0.1241, its hint 1.0.1242):
       check that the figure and its steps read clearly on the phone.
 - [ ] The 2027 reform in the tax simulator (2026-12-21: the conciliated
       text is in the app): once the President signs it, say whether anything
