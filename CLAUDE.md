@@ -284,8 +284,9 @@ health to 6.5 % / 14 %, 36 UVT per dependent OUTSIDE the 1,180 UVT cap
 recuerda hacer eso a partir del año 2027"), read article by article in the
 Gaceta del Congreso 2042: 40 UVT per dependent outside the cap (art. 52), the
 law's own fixed sums in art. 241 (33, 149, 821...) and art. 383's monthly
-table (65/9 %, 95/19 % +3, 150/28 % +13...), and from 2027 no 4x1000 on money
-between the person's own accounts in pesos in any bank (art. 137, `core/gmf`).
+table (65/9 %, 95/19 % +3, 150/28 % +13...). The 4x1000 between the person's
+own accounts (art. 137) is marked per account, not by date (#401, see "The
+4x1000" under "How to work").
 **Only the President's signature is missing: if the signed law differs, update
 `core/tax/law.ts` and `core/gmf/gmf.ts`.**
 
@@ -367,7 +368,7 @@ next run's) and keep this table up to date:
 | 1.0.1235 | `8b26229` (2026-12-18) | #395-#397 (notices swiped from anywhere, today from the clock on products and Más, an account's movements in an order chosen) |
 | 1.0.1236 | `e341df7` (2026-12-19) | #398 (the tax simulator's 2027 reform brought to the plenaries' text: health steps, 36 UVT per dependent outside the cap, withholding from 65 UVT, minimum wage 1.927.746) |
 | 1.0.1237 | `2bd1f13` (2026-12-19) | #399 (a credit card's daily figure: what your money allows, up to its credit) |
-| next (1.0.1238) | - | the 2027 reform's conciliated text (40 UVT per dependent outside the cap, the law's own fixed sums in the annual and monthly tables) and no 4x1000 between one's own accounts in pesos from 2027 |
+| next (1.0.1238) | - | #400 the 2027 reform's conciliated text (40 UVT per dependent outside the cap, the law's own fixed sums in the annual and monthly tables); #401 the 4x1000 between one's own accounts marked per account ("Está a mi nombre", "Cobra el 4x1000 al pasar dinero a tus otras cuentas") |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -1014,7 +1015,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1429 on 2026-12-21, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1430 on 2026-12-21, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -1148,18 +1149,25 @@ could not prove.
     spending saved (45.900,00 -> 183,60 tied to it), an exempt account inside
     its range (nothing) and past it, a transfer to cash, the delete dialog
     and both rows gone. Not on the phone.
-  - **From 2027, no 4x1000 between one's own accounts in any bank** (Jose,
-    2026-12-21, the reform's art. 137, art. 879 num. 14: deposit products of
-    one holder, "en la misma o en diferentes entidades"). A transfer dated
-    2027-01-01 or later to another account in pesos of type bank account or
-    investment that is not a loan pays nothing and does not count toward the
-    month's free range (`ownTransferFree` and `OWN_TRANSFERS_FREE_FROM` in
+  - **The 4x1000 between one's own accounts, marked per account** (Jose,
+    2026-12-21, after the reform's art. 137 widened art. 879 num. 14 to
+    deposit products of one holder "en la misma o en diferentes entidades";
+    the law rules from its promulgation - art. 166 - but nobody knows when
+    each bank stops charging it, so Jose asked to mark it per account rather
+    than switch it on by date). Migration 069: `accounts.is_mine` ("Está a mi
+    nombre", a switch on every account, on by default) and
+    `accounts.gmf_charges_own` ("Cobra el 4x1000 al pasar dinero a tus otras
+    cuentas", in the account's 4x1000 sheet, on by default). Money sent from
+    an account whose switch is OFF to an account in the person's own name in
+    pesos, a bank account or an investment and not a loan, pays nothing and
+    does not count toward the month's free range (`ownTransferFree` in
     `gmf.ts`, the same rule in `usedInMonth`'s SQL; the form reads the loans
-    with `LoansRepository.ids`). A card's payment, a loan's installment and
-    cash still pay. ASSUMED: every account in the app is the person's own,
-    and the banks apply it without the person asking (to see in practice).
-    The account's 4x1000 sheet says it in one sentence. Tests in
-    `gmf.test.mjs` (invented); not checked in a browser nor on the phone.
+    with `LoansRepository.ids`). A card's payment, a loan's installment, cash
+    and someone else's account still pay. With every switch as it comes,
+    nothing changes. PR #400's rule "free from 2027-01-01 by itself" was
+    replaced the same day. Accounts tour step `since: 9`. Tests in
+    `gmf.test.mjs` (invented); not checked in a browser (no Playwright in
+    the session) nor on the phone.
 - **A cloud session reads Jose's newest backup from his Drive** (Jose,
   2026-12-01: he works from the phone and cannot keep a PC on). The Google
   Drive connector is connected to his claude.ai account, so every session
@@ -2902,8 +2910,8 @@ Pro's App Store products in RevenueCat.
    - art. 25 (health from 1 Jan 2027) as below - no change;
    - art. 137 (art. 879 num. 14): no 4x1000 between deposit products of one
      holder "independientemente de que estén abiertas en la misma o en
-     diferentes entidades" - built in `core/gmf` from 2027-01-01 (see "The
-     4x1000" under "How to work");
+     diferentes entidades" - built in `core/gmf` as a switch per account
+     (see "The 4x1000" under "How to work");
    - not modelled, no box: dividends (art. 49, 10 % past 300 UVT), pensions
      into the general cédula (art. 50), filing thresholds (art. 54: 1,040
      UVT), the wealth tax repealed from 2027 (art. 166), art. 115's discount
@@ -9508,6 +9516,10 @@ budget family (2/16, 1, 7), then the rest.
 - [ ] The 2027 reform in the tax simulator (2026-12-21: the conciliated
       text is in the app): once the President signs it, say whether anything
       changed; the UVT and minimum wage of 2027 once published.
+- [ ] The 4x1000 between his own accounts (2026-12-21): when each bank stops
+      charging it, turn off "Cobra el 4x1000 al pasar dinero a tus otras
+      cuentas" in that account's 4x1000; mark "Está a mi nombre" off on any
+      account that is someone else's.
 - [ ] One phone shows every screen ~6 % larger than another (2026-10-14):
       say whether its "Tamaño de pantalla" is set large; scaling the app
       down on narrow phones was proposed and not built.

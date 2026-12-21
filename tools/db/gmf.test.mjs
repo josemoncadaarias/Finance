@@ -97,21 +97,39 @@ test('what left the account this month: spending and money to another bank, not 
   assert.equal(await usedInMonth(db, verde, '2026-12-02', [spent]), 300_000_00, 'the movement being corrected is left out');
 });
 
-test('from 2027, money to another of one\'s own deposit accounts pays nothing, in any bank (art. 137)', () => {
-  const bank = { type: 'debit', currency_code: 'COP', isLoan: false };
-  assert.equal(ownTransferFree(bank, '2026-12-31'), false, 'not before 2027');
-  assert.equal(ownTransferFree(bank, '2027-01-01'), true);
-  assert.equal(ownTransferFree({ ...bank, type: 'investment' }, '2027-03-10'), true, 'a fund is a deposit product');
-  assert.equal(ownTransferFree({ ...bank, type: 'credit' }, '2027-03-10'), false, 'paying a card still pays');
-  assert.equal(ownTransferFree({ ...bank, type: 'cash' }, '2027-03-10'), false, 'taking cash out still pays');
-  assert.equal(ownTransferFree({ ...bank, isLoan: true }, '2027-03-10'), false, 'a loan\'s installment still pays');
-  assert.equal(ownTransferFree({ ...bank, currency_code: 'USD' }, '2027-03-10'), false, 'only accounts in pesos');
+test('money to one\'s own deposit account is free only once the bank stopped charging it (art. 137)', () => {
+  const still = { gmf_charges_own: 1 };
+  const stopped = { gmf_charges_own: 0 };
+  const mine = { type: 'debit', currency_code: 'COP', is_mine: 1, isLoan: false };
+  assert.equal(ownTransferFree(still, mine), false, 'every bank still charges by default');
+  assert.equal(ownTransferFree(stopped, mine), true);
+  assert.equal(ownTransferFree(stopped, { ...mine, type: 'investment' }), true, 'a fund is a deposit product');
+  assert.equal(ownTransferFree(stopped, { ...mine, is_mine: 0 }), false, 'someone else\'s account still pays');
+  assert.equal(ownTransferFree(stopped, { ...mine, type: 'credit' }), false, 'paying a card still pays');
+  assert.equal(ownTransferFree(stopped, { ...mine, type: 'cash' }), false, 'taking cash out still pays');
+  assert.equal(ownTransferFree(stopped, { ...mine, isLoan: true }), false, 'a loan\'s installment still pays');
+  assert.equal(ownTransferFree(stopped, { ...mine, currency_code: 'USD' }), false, 'only accounts in pesos');
 });
 
-test('from 2027 a transfer to one\'s own account elsewhere no longer counts toward the free range', async () => {
-  const { db, make, transactions, transfers } = await fresh();
+test('a new account is the person\'s own and its bank still charges; both can be changed', async () => {
+  const { accounts, make } = await fresh();
+  const id = await make('Ahorro Verde');
+  let row = await accounts.findById(id);
+  assert.equal(row.is_mine, 1);
+  assert.equal(row.gmf_charges_own, 1);
+  await accounts.update(id, { is_mine: false, gmf_charges_own: false });
+  row = await accounts.findById(id);
+  assert.equal(row.is_mine, 0);
+  assert.equal(row.gmf_charges_own, 0);
+  const other = await make('Cuenta de Ana', { is_mine: false });
+  assert.equal((await accounts.findById(other)).is_mine, 0);
+});
+
+test('a transfer to one\'s own account no longer counts toward the free range once the bank stopped charging it', async () => {
+  const { db, accounts, make, transactions, transfers } = await fresh();
   const verde = await make('Ahorro Verde');
   const azul = await make('Banco Azul');
+  const ana = await make('Cuenta de Ana', { is_mine: false });
   const card = await make('Tarjeta Lila', { type: 'credit' });
   const loan = await make('Préstamo Carro');
   await db.run(
@@ -119,14 +137,15 @@ test('from 2027 a transfer to one\'s own account elsewhere no longer counts towa
      VALUES (?, 1000000000, 60, '2026-01-01', '2026-02-01', '2026-01-01', '2026-01-01')`, [loan]);
   const food = await new CategoriesRepository(db).create({ name: 'Mercado', kind: 'expense', builtin_icon: 'basket' });
 
-  await transfers.create({ occurred_on: '2026-12-20', from: { account_id: verde, amount_minor: 200_000_00 }, to: { account_id: azul, amount_minor: 200_000_00 } });
-  assert.equal(await usedInMonth(db, verde, '2026-12-31'), 200_000_00, 'in 2026 another bank counts');
-
   await transactions.create({ account_id: verde, category_id: food, occurred_on: '2027-01-05', amount_minor: -50_000_00 });
   await transfers.create({ occurred_on: '2027-01-06', from: { account_id: verde, amount_minor: 300_000_00 }, to: { account_id: azul, amount_minor: 300_000_00 } });
+  await transfers.create({ occurred_on: '2027-01-06', from: { account_id: verde, amount_minor: 40_000_00 }, to: { account_id: ana, amount_minor: 40_000_00 } });
   await transfers.create({ occurred_on: '2027-01-07', from: { account_id: verde, amount_minor: 70_000_00 }, to: { account_id: card, amount_minor: 70_000_00 } });
   await transfers.create({ occurred_on: '2027-01-08', from: { account_id: verde, amount_minor: 90_000_00 }, to: { account_id: loan, amount_minor: 90_000_00 } });
-  assert.equal(await usedInMonth(db, verde, '2027-01-31'), 210_000_00, 'the spending, the card and the loan; not the own account');
+  assert.equal(await usedInMonth(db, verde, '2027-01-31'), 550_000_00, 'while the bank still charges, everything counts');
+
+  await accounts.update(verde, { gmf_charges_own: false });
+  assert.equal(await usedInMonth(db, verde, '2027-01-31'), 250_000_00, 'the spending, Ana, the card and the loan; not the own account');
 });
 
 test('the 4x1000 goes with its spending, its transfer, and is part of an undo', async () => {

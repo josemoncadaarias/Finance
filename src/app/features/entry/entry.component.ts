@@ -1210,8 +1210,8 @@ export class EntryComponent implements OnInit, OnDestroy {
     if (this.isTransfer()) {
       const to = this.toAccount();
       if (!to || this.gmfSameBank() || this.fromScope() !== 'both') return false;
-      // From 2027 money among the person's own deposit products pays nothing, in any bank (art. 137).
-      return !ownTransferFree({ ...to, isLoan: this.loanAccountIds().has(to.id) }, this.occurredOn());
+      // Money among the person's own deposit accounts pays nothing once this bank stopped charging it (art. 137, migration 069).
+      return !ownTransferFree(account, { ...to, isLoan: this.loanAccountIds().has(to.id) });
     }
     return this.kind() === 'expense' && (!this.asksScope() || this.scope() === 'both');
   });

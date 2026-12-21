@@ -443,6 +443,8 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'accounts.openedOn': 'Opened on',
   'accounts.countsToNetWorth': 'Counts towards net worth',
   'accounts.countsToNetWorth.hint': 'Turn it off for brokers or money set aside you do not want added in',
+  'accounts.isMine': 'It is in my name',
+  'accounts.isMine.hint': 'Turn it off if the account belongs to someone else: money you send to it always pays the 4x1000',
   'accounts.archive': 'Archive',
   'accounts.delete': 'Delete this account',
   'accounts.delete.empty': 'It has no movements. It just goes.',
