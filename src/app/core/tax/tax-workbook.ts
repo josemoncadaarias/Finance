@@ -417,11 +417,15 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
   voluntaryPerMonthMinor: (_, o) => cents(`${o('voluntaryMinor')}/12`),
   withheldPerMonthMinor: (_, o) => cents(`${o('withheldMinor')}/12`),
   voluntaryMissingPerMonthMinor: (_, o) => cents(`MAX(${o('voluntaryOptimalMinor')}-${o('voluntaryMinor')},0)/12`),
-  grossPerMonthMinor: (i, o) =>
-    cents(`(${o('grossLabourMinor')}+${i('feeIncomeMinor')}+${i('capitalIncomeMinor')}+${i('otherIncomeMinor')})/12`),
-  netPerMonthMinor: (_, o) =>
-    `${o('grossPerMonthMinor')}-${cents(`${o('contributionsMinor')}/12`)}`
-    + `-${cents(`${o('voluntaryMinor')}/12`)}-${cents(`${o('withheldMinor')}/12`)}`,
+  inHandPerMonthMinor: (i, o, _ranges, inputs) =>
+    cents(`(${o('grossLabourMinor')}${severance(inputs) ? `-${i('severanceMinor')}` : ''}`
+      + `+${i('feeIncomeMinor')}+${i('capitalIncomeMinor')}+${i('otherIncomeMinor')})/12`),
+  healthPaidPerMonthMinor: i => cents(`${i('healthPolicyMinor')}/12`),
+  housingPaidPerMonthMinor: i => cents(`${i('housingInterestMinor')}/12`),
+  leftPerMonthMinor: (_, o) =>
+    `${o('inHandPerMonthMinor')}-${o('contributionsPerMonthMinor')}-${o('withheldPerMonthMinor')}`
+    + `-${o('voluntaryPerMonthMinor')}-${o('healthPaidPerMonthMinor')}-${o('housingPaidPerMonthMinor')}`
+    + `-${o('savePerMonthMinor')}`,
 
   // The engine's closed form: max(t1, min(t2, t3)), never below zero.
   roomMinor: (i, o) => {
@@ -606,6 +610,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
     { label: text.toPay, key: 'toPayMinor' },
     { label: text.inFavour, key: 'inFavourMinor' },
     { label: text.sheetSavePerMonth, key: 'savePerMonthMinor' },
+    { label: text.sheetLeftPerMonth, key: 'leftPerMonthMinor' },
   ];
   band('section', text.sheetSummary.toUpperCase(), 20);
   for (const line of summary) {

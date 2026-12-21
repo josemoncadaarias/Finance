@@ -94,6 +94,9 @@ export const TAX_TEXT_EN: TaxText = {
   settled: 'Nothing to pay, nothing back',
   savePerMonth: 'Set aside {amount} every month to avoid surprises',
   taxLine: 'Tax {tax} · withholding {withheld}',
+  leftTitle: 'Left to spend each month',
+  leftLine: 'After taxes, contributions, policies and what you set aside for the tax',
+  leftSee: 'See how it is worked out',
 
   saving: 'Saving…',
   saved: 'Saved',
@@ -155,6 +158,7 @@ export const TAX_TEXT_EN: TaxText = {
   sheetLegendComputed: 'Automatic calculation: do not edit it, it is locked. If you really need to: Review › Unprotect Sheet.',
   sheetSummary: 'Summary',
   sheetSavePerMonth: 'Monthly saving for the balance to pay',
+  sheetLeftPerMonth: 'Left to spend a month',
   sheetEmployment: 'Kind of contract',
   sheetBaseShare: '% of the salary you contribute on (IBC)',
   sheetBaseShareHint: '100% with an ordinary salary, 70% with an integral salary and 40% as self-employed. If your contract changes, adjust this % and the health and pension ones.',
@@ -580,16 +584,31 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
   },
 
   planning: {
-    title: 'Planning your year',
+    title: "What's left each month",
+    subtitle: 'To spend, once everything below is paid and set aside',
     rows: {
-      'computed.grossPerMonthMinor': { label: 'Average gross monthly income' },
-      'computed.contributionsPerMonthMinor': { label: 'Mandatory contributions a month' },
-      'computed.voluntaryPerMonthMinor': { label: 'Voluntary contribution a month' },
-      'computed.withheldPerMonthMinor': { label: 'Withholding tax a month' },
-      'computed.netPerMonthMinor': { label: 'Average net monthly salary' },
+      'computed.inHandPerMonthMinor': {
+        label: 'What reaches you a month',
+        hint: 'Your salary, the prima, the interest on your cesantías, fees and yields, on average a month. It leaves out the cesantías, which go to the fund and not to your account.',
+      },
+      'computed.contributionsPerMonthMinor': { label: 'Less health, pension and solidarity' },
+      'computed.withheldPerMonthMinor': { label: 'Less withholding tax' },
+      'computed.voluntaryPerMonthMinor': { label: 'Less voluntary pension, AFC or AVC contributions' },
+      'computed.healthPaidPerMonthMinor': {
+        label: 'Less prepaid health and health policies',
+        hint: 'What you wrote that you pay in the year, spread over the months.',
+      },
+      'computed.housingPaidPerMonthMinor': {
+        label: 'Less housing or ICETEX interest',
+        hint: 'What you wrote that you pay in the year, spread over the months.',
+      },
       'computed.savePerMonthMinor': {
-        label: 'Monthly saving for the balance to pay',
-        hint: 'Set it aside every month and the payment arrives with the money already saved.',
+        label: 'Less what you set aside for the tax',
+        hint: 'Set it aside every month and the tax payment arrives with the money already saved.',
+      },
+      'computed.leftPerMonthMinor': {
+        label: 'Left to spend a month',
+        hint: "It is an average over the year. It only takes away the payments you wrote in this simulator: other debts or fixed bills are not here. Nor does it add a refund you may get.",
       },
     },
   },

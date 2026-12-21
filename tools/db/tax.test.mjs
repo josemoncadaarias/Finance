@@ -119,8 +119,13 @@ test('it reproduces the spreadsheet, line for line', () => {
   closeTo(out.inFavourMinor, 0, 'B128 saldo a favor');
   closeTo(out.savePerMonthMinor, 16_168.59, 'B137 ahorro mensual sugerido');
 
-  closeTo(out.grossPerMonthMinor, 23_595_098.33, 'B131 ingreso bruto mensual');
-  closeTo(out.netPerMonthMinor, 19_374_273.81, 'B135 salario neto mensual');
+  // B131 and B135 of the sheet (gross and net a month) are what reaches the
+  // person and what is left once contributions, voluntary and withholding
+  // are out; the app goes on to take the health policies (4,437,700 / 12)
+  // and the saving for the balance to pay.
+  closeTo(out.inHandPerMonthMinor, 23_595_098.33, 'B131 ingreso bruto mensual');
+  closeTo(out.healthPaidPerMonthMinor, 369_808.33, 'pólizas de salud al mes');
+  closeTo(out.leftPerMonthMinor, 19_374_273.81 - 369_808.33 - 16_168.59, 'B135 menos pólizas y ahorro');
 
   closeTo(out.roomMinor, 4_256_384, 'B141 espacio disponible');
   closeTo(out.voluntaryCeilingMinor, 84_942_354, 'B144 tope absoluto aporte voluntario');
@@ -823,4 +828,31 @@ test('a rate typed for one month changes only that month', () => {
   // Emptied again, nothing moves.
   const back = simulate({ ...base, monthlyHealthOverridesScaled: Array(12).fill(null) });
   assert.deepEqual(back, usual);
+});
+
+test('what is left a month leaves the cesantías out and takes every payment typed', () => {
+  // The cesantías go to the fund: typing more of them adds income to the
+  // return, never money to spend.
+  const ordinary = { ...sheetInputs(), employment: 'ordinary', baseShareScaled: undefined,
+    healthScaled: undefined, pensionScaled: undefined, previousEmployment: 'ordinary' };
+  const interest = { severanceInterestMinor: pesos(1_200_000) };
+  const some = simulate({ ...ordinary, ...interest, severanceMinor: pesos(10_000_000) });
+  const more = simulate({ ...ordinary, ...interest, severanceMinor: pesos(20_000_000) });
+  assert.ok(more.grossLabourMinor - some.grossLabourMinor >= pesos(10_000_000));
+  assert.equal(more.inHandPerMonthMinor, some.inHandPerMonthMinor);
+
+  // 1,200,000 of housing interest a year is 100,000 less to spend a month.
+  const base = simulate(sheetInputs());
+  const withHousing = simulate(sheetInputs({ housingInterestMinor: pesos(1_200_000) }));
+  assert.equal(withHousing.housingPaidPerMonthMinor, pesos(100_000));
+  const taxSaved = withHousing.savePerMonthMinor - base.savePerMonthMinor;
+  assert.equal(withHousing.leftPerMonthMinor,
+    base.leftPerMonthMinor - pesos(100_000) - taxSaved
+      - (withHousing.withheldPerMonthMinor - base.withheldPerMonthMinor));
+
+  // The steps on the screen add up to the figure.
+  const r = base;
+  assert.equal(r.leftPerMonthMinor, r.inHandPerMonthMinor - r.contributionsPerMonthMinor
+    - r.withheldPerMonthMinor - r.voluntaryPerMonthMinor - r.healthPaidPerMonthMinor
+    - r.housingPaidPerMonthMinor - r.savePerMonthMinor);
 });

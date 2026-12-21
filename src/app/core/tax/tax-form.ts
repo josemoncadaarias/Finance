@@ -168,6 +168,9 @@ export const TAX_TEXT = {
   settled: 'Ni pagas ni te devuelven',
   savePerMonth: 'Aparta {amount} cada mes para no tener sorpresas',
   taxLine: 'Impuesto {tax} · retenciones {withheld}',
+  leftTitle: 'Te queda para gastar cada mes',
+  leftLine: 'Ya sin impuestos, aportes, pólizas ni lo que apartas para la renta',
+  leftSee: 'Ver cómo se calcula',
 
   saving: 'Guardando…',
   saved: 'Guardado',
@@ -229,6 +232,7 @@ export const TAX_TEXT = {
   sheetLegendComputed: 'Cálculo automático: no lo edites, está bloqueado. Si de verdad lo necesitas: Revisar › Desproteger hoja.',
   sheetSummary: 'Resumen',
   sheetSavePerMonth: 'Ahorro mensual para el saldo a pagar',
+  sheetLeftPerMonth: 'Te queda para gastar al mes',
   sheetEmployment: 'Tipo de contrato',
   sheetBaseShare: '% del salario sobre el que cotizas (IBC)',
   sheetBaseShareHint: '100% con salario ordinario, 70% con salario integral y 40% como independiente. Si cambias de contrato, ajusta este % y los de salud y pensión.',
@@ -669,14 +673,17 @@ export const TAX_FORM: readonly FormSection[] = [
 
   {
     id: 'planning',
-    title: 'Para planear tu año',
+    title: 'Lo que te queda cada mes',
+    subtitle: 'Para gastar, ya pagado y guardado todo lo de abajo',
     rows: [
-      { kind: 'computed', key: 'grossPerMonthMinor', format: 'money', label: 'Ingreso bruto mensual promedio' },
-      { kind: 'computed', key: 'contributionsPerMonthMinor', format: 'money', label: 'Aportes obligatorios al mes' },
-      { kind: 'computed', key: 'voluntaryPerMonthMinor', format: 'money', label: 'Aporte voluntario al mes' },
-      { kind: 'computed', key: 'withheldPerMonthMinor', format: 'money', label: 'Retención en la fuente al mes' },
-      { kind: 'computed', key: 'netPerMonthMinor', format: 'money', label: 'Salario neto mensual promedio', total: true },
-      { kind: 'computed', key: 'savePerMonthMinor', format: 'money', label: 'Ahorro mensual para el saldo a pagar', hint: 'Apártalo cada mes y el pago llega con la plata ya guardada.', total: true },
+      { kind: 'computed', key: 'inHandPerMonthMinor', format: 'money', label: 'Lo que te llega al mes', hint: 'Tu salario, la prima, los intereses de las cesantías, los honorarios y los rendimientos, en promedio al mes. No cuenta las cesantías, porque van al fondo y no a tu cuenta.' },
+      { kind: 'computed', key: 'contributionsPerMonthMinor', format: 'money', label: 'Menos salud, pensión y solidaridad' },
+      { kind: 'computed', key: 'withheldPerMonthMinor', format: 'money', label: 'Menos retención en la fuente' },
+      { kind: 'computed', key: 'voluntaryPerMonthMinor', format: 'money', label: 'Menos aportes voluntarios a pensión, AFC o AVC' },
+      { kind: 'computed', key: 'healthPaidPerMonthMinor', format: 'money', label: 'Menos medicina prepagada y pólizas de salud', hint: 'Lo que escribiste que pagas en el año, repartido al mes.' },
+      { kind: 'computed', key: 'housingPaidPerMonthMinor', format: 'money', label: 'Menos intereses de vivienda o ICETEX', hint: 'Lo que escribiste que pagas en el año, repartido al mes.' },
+      { kind: 'computed', key: 'savePerMonthMinor', format: 'money', label: 'Menos lo que apartas para pagar la renta', hint: 'Apártalo cada mes y el pago de la renta llega con la plata ya guardada.' },
+      { kind: 'computed', key: 'leftPerMonthMinor', format: 'money', label: 'Te queda para gastar al mes', hint: 'Es un promedio del año. Solo resta los pagos que escribiste en este simulador: otras deudas o gastos fijos no están aquí. Tampoco suma un saldo a favor que te devuelvan.', total: true },
     ],
   },
 

@@ -289,8 +289,16 @@ export interface TaxResult {
   voluntaryPerMonthMinor: number;
   withheldPerMonthMinor: number;
   voluntaryMissingPerMonthMinor: number;
-  grossPerMonthMinor: number;
-  netPerMonthMinor: number;
+  /** What reaches the person's hands in an average month: every income
+   *  but the cesantías, which go to the fund. */
+  inHandPerMonthMinor: number;
+  /** Prepaid health and health policies as paid, a month (not the capped deduction). */
+  healthPaidPerMonthMinor: number;
+  /** Housing or ICETEX interest as paid, a month. */
+  housingPaidPerMonthMinor: number;
+  /** What is left to spend in an average month, once taxes, contributions,
+   *  those payments and the saving for the balance to pay are out. */
+  leftPerMonthMinor: number;
   roomMinor: number;
   voluntaryCeilingMinor: number;
   voluntaryOptimalMinor: number;
