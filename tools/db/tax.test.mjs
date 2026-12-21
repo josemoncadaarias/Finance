@@ -445,12 +445,12 @@ test('each parameter says whether it is official, borrowed or estimated', async 
   // 2027 is agreed (15 Dec 2026) but not decreed: said to be an estimate.
   const wage2027 = minimumWageFor(2027);
   assert.equal(wage2027.value, pesos(1_927_746));
-  assert.equal(wage2027.standing, 'estimate');
+  assert.equal(wage2027.standing, 'pending');
   assert.equal(wage2027.fromYear, 2027);
   // A year with nothing at all borrows the latest one, and says so.
   assert.equal(minimumWageFor(2028).standing, 'reference');
   assert.equal(minimumWageFor(2028).fromYear, 2027);
-  assert.equal(uvtFor(2027).standing, 'estimate', 'the DIAN draft of November 2026');
+  assert.equal(uvtFor(2027).standing, 'pending', 'the DIAN draft of November 2026');
   assert.equal(uvtFor(2028).standing, 'reference');
 
   // The inflationary component. Published the year after, so for the year in
