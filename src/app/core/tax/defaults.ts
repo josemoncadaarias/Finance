@@ -25,7 +25,12 @@ import type { DepositWeek, InflationMonth } from '../inflation/inflation';
 import { CAPS_REFORM, REFORM_FROM_YEAR, REFORM_TEXT, capsOf, underReform, withReform } from './law';
 import type { TaxInputs } from './types';
 
-export type Standing = 'official' | 'reference' | 'estimate';
+/**
+ * 'pending': the year's own figure, known but not yet published as law - a
+ * DIAN draft resolution, a minimum wage agreed and not yet decreed (Jose,
+ * 2026-12-21: "Falta publicar", not "Estimado", which read as the app's guess).
+ */
+export type Standing = 'official' | 'reference' | 'estimate' | 'pending';
 
 /** A parameter's value for a year, and how much to trust it. */
 export interface Sourced {
@@ -229,7 +234,7 @@ export function uvtFor(year: number): Sourced {
   const [fromYear, entry] = latestAtOrBefore(UVT, year) ?? earliest(UVT);
   return {
     value: entry.minor,
-    standing: fromYear !== year ? 'reference' : entry.draft ? 'estimate' : 'official',
+    standing: fromYear !== year ? 'reference' : entry.draft ? 'pending' : 'official',
     fromYear,
     source: entry.source,
     sourceEn: entry.sourceEn,
@@ -252,7 +257,7 @@ export function minimumWageFor(year: number): Sourced {
   const [fromYear, entry] = latestAtOrBefore(MINIMUM_WAGE, year) ?? earliest(MINIMUM_WAGE);
   return {
     value: entry.minor,
-    standing: fromYear !== year ? 'reference' : entry.draft ? 'estimate' : 'official',
+    standing: fromYear !== year ? 'reference' : entry.draft ? 'pending' : 'official',
     fromYear,
     source: entry.source,
     sourceEn: entry.sourceEn,

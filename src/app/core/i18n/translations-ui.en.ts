@@ -1944,6 +1944,8 @@ export const UI_EN: Record<keyof typeof UI_ES, string> = {
   'ui.tax.allOfficial': 'All official',
   'ui.tax.estOne': '1 estimated',
   'ui.tax.estMany': '{count} estimated',
+  'ui.tax.pendingOne': '1 not yet published',
+  'ui.tax.pendingMany': '{count} not yet published',
   'ui.tax.noUvt': 'The {year} UVT is missing',
   'ui.tax.toParameters': 'Go to the year\'s parameters',
   'ui.tax.keyToPay': 'to pay {amount}',

@@ -973,6 +973,7 @@ function referenceLine(
 ): string {
   const standing = sourced.standing === 'official' ? text.standingOfficial
     : sourced.standing === 'estimate' ? text.standingEstimate
+    : sourced.standing === 'pending' ? text.standingPending
     : fill(text.standingReference, { year: sourced.fromYear });
   return `${label}: ${shown} · ${standing} · ${sourceIn(sourced, language)}`;
 }

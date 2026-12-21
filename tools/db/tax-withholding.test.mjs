@@ -220,11 +220,11 @@ test('the form says the caps it really uses', () => {
   }
 });
 
-test('2027: UVT 55.673 and the agreed minimum wage of 1.927.746, both estimates until published', () => {
+test('2027: UVT 55.673 and the agreed minimum wage of 1.927.746, both pending until published', () => {
   const inputs = defaultInputs(2027, TODAY);
   assert.equal(inputs.uvtMinor, pesos(55_673));
   assert.equal(inputs.minimumWageMinor, pesos(1_927_746));
-  assert.equal(minimumWageFor(2027).standing, 'estimate');
+  assert.equal(minimumWageFor(2027).standing, 'pending');
   // A 2027 simulation saved with the scenario the app suggested before moves
   // to the agreed figure, once; a typed one stays.
   assert.equal(withDefaults(2027, { minimumWageMinor: pesos(1_869_441) }).minimumWageMinor, pesos(1_927_746));

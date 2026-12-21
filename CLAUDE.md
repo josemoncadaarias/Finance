@@ -369,7 +369,7 @@ next run's) and keep this table up to date:
 | 1.0.1236 | `e341df7` (2026-12-19) | #398 (the tax simulator's 2027 reform brought to the plenaries' text: health steps, 36 UVT per dependent outside the cap, withholding from 65 UVT, minimum wage 1.927.746) |
 | 1.0.1237 | `2bd1f13` (2026-12-19) | #399 (a credit card's daily figure: what your money allows, up to its credit) |
 | 1.0.1238 | `d9e92b8` (2026-12-21) | #400 (the 2027 reform's conciliated text: 40 UVT per dependent outside the cap, the law's own fixed sums in the annual and monthly tables; the 4x1000 between own accounts freed by date from 2027, replaced by #401) |
-| next (1.0.1239) | - | #401 the 4x1000 between one's own accounts marked per account ("Está a mi nombre", "Cobra el 4x1000 al pasar dinero a tus otras cuentas") |
+| next (1.0.1239) | - | #401 the 4x1000 between one's own accounts marked per account ("Está a mi nombre", "Cobra el 4x1000 al pasar dinero a tus otras cuentas"); the tax simulator's "Falta publicar" for a draft UVT or an agreed minimum wage, and "Tope del 10 % por dependientes (UVT al mes)" |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -2922,7 +2922,15 @@ Pro's App Store products in RevenueCat.
    C, F: B 25.947.073, C 31.095.979, F 33.608.251; withholding B and C
    20.301.833, F 31.192.041 (each worked by hand in the test). UVT 2027 still
    the DIAN's draft and the minimum wage the agreed 1.927.746: neither
-   published on 2026-12-21. Tax tour step 7 reworded, `since: 11`.
+   published on 2026-12-21 (checked that day: actualicese.com and
+   goyenlegal.com say the DIAN's resolution is not out; no decree for the
+   wage found on mintrabajo or presidencia). A parameter marked `draft` (a
+   DIAN draft, a wage agreed and not decreed) now has the standing
+   `pending`, said "Falta publicar" (Jose, 2026-12-21: "Estimado" read as the
+   app's guess); `estimate` stays for the inflationary component worked out
+   from the IPC. The art. 387 box is "Tope del 10 % por dependientes (UVT al
+   mes)" - 32 UVT, not the 40 UVT per dependent of art. 336. Tax tour step 7
+   reworded, `since: 11`.
    **Updated 2026-12-19 to the plenaries' text** (Jose: "lo último
    que se ha dejado en la reforma"; the figures below in brackets are the
    first-debate text they replace). Both plenaries approved the bill on

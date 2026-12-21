@@ -1948,6 +1948,8 @@ export const UI_ES = {
   'ui.tax.allOfficial': 'Todos oficiales',
   'ui.tax.estOne': '1 estimado',
   'ui.tax.estMany': '{count} estimados',
+  'ui.tax.pendingOne': '1 sin publicar',
+  'ui.tax.pendingMany': '{count} sin publicar',
   'ui.tax.noUvt': 'Falta la UVT de {year}',
   'ui.tax.toParameters': 'Ir a Parámetros del año',
   'ui.tax.keyToPay': 'a pagar {amount}',

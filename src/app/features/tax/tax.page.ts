@@ -458,6 +458,7 @@ export class TaxPage {
       const all = [p.uvt, p.minimumWage, p.inflationary];
       const borrowed = all.filter(one => one.standing === 'reference');
       const estimated = all.filter(one => one.standing === 'estimate').length;
+      const pending = all.filter(one => one.standing === 'pending').length;
       const uvt = t('ui.tax.uvt', { uvt: this.format(inputs.uvtMinor, 'money') });
       const parts = [uvt];
       if (borrowed.length > 0) {
@@ -465,6 +466,7 @@ export class TaxPage {
         parts.push(borrowed.length === 1 ? t('ui.tax.refOne', { year: from })
           : t('ui.tax.refMany', { count: borrowed.length, year: from }));
       }
+      if (pending > 0) parts.push(pending === 1 ? t('ui.tax.pendingOne') : t('ui.tax.pendingMany', { count: pending }));
       if (estimated > 0) parts.push(estimated === 1 ? t('ui.tax.estOne') : t('ui.tax.estMany', { count: estimated }));
       if (parts.length === 1) parts.push(t('ui.tax.allOfficial'));
       return { text: parts.join(' · '), warn: this.anyFromLater() };
@@ -1080,6 +1082,7 @@ export class TaxPage {
   standingLabel(sourced: Sourced): string {
     if (sourced.standing === 'official') return this.text.standingOfficial;
     if (sourced.standing === 'estimate') return this.text.standingEstimate;
+    if (sourced.standing === 'pending') return this.text.standingPending;
     if (borrowedFromLater(sourced, this.year())) {
       return fill(this.text.standingLater, { year: sourced.fromYear });
     }
