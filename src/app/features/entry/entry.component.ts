@@ -50,7 +50,7 @@ import { cashInRoom, holdingsOf, interestWaiting, whatItHolds } from '../../core
 import { balanceAfter } from '../../core/yields/balance-after';
 import { coverFor, type CoverRoute } from '../../core/yields/cover';
 import { coverOf, dropCover, linkCover, type CoverLink } from '../../core/database/repositories/cover-links';
-import { chargeOf, type GmfPrefs } from '../../core/gmf/gmf';
+import { chargeOf, ownTransferFree, type GmfPrefs } from '../../core/gmf/gmf';
 import { chosenCategory, dropGmf, gmfCategory, gmfOfMovement, readPrefs, usedInMonth, uvtOn, writeGmf, writePrefs, type GmfRow } from '../../core/gmf/gmf-data';
 import { DEFAULT_SCOPE, rewriteScoped, scopeOfMovement, usualScope, writeScoped, type EntryScope } from '../../core/yields/entry-scope';
 import { transferEffect } from '../../core/transfers/transfer-effect';
@@ -438,6 +438,8 @@ export class EntryComponent implements OnInit, OnDestroy {
   readonly browsingCategories = signal(false);
   readonly categorySearch = signal('');
   readonly accounts = signal<AccountRow[]>([]);
+  /** The accounts that are loans: money into one is no transfer among one's own deposits (the 4x1000 of 2027). */
+  private readonly loanAccountIds = signal<ReadonlySet<number>>(new Set());
 
   /**
    * How the account picker is ordered: by name, or by how much each is used.
@@ -1205,7 +1207,12 @@ export class EntryComponent implements OnInit, OnDestroy {
     // The bank said it charged it: written whatever the account's setting.
     if (this.receiptGmf() !== null) return this.kind() === 'expense' && (!this.asksScope() || this.scope() === 'both');
     if (account.gmf_kind == null || account.gmf_kind === 'none') return false;
-    if (this.isTransfer()) return this.toAccountId() !== null && !this.gmfSameBank() && this.fromScope() === 'both';
+    if (this.isTransfer()) {
+      const to = this.toAccount();
+      if (!to || this.gmfSameBank() || this.fromScope() !== 'both') return false;
+      // From 2027 money among the person's own deposit products pays nothing, in any bank (art. 137).
+      return !ownTransferFree({ ...to, isLoan: this.loanAccountIds().has(to.id) }, this.occurredOn());
+    }
     return this.kind() === 'expense' && (!this.asksScope() || this.scope() === 'both');
   });
 
@@ -1928,6 +1935,7 @@ export class EntryComponent implements OnInit, OnDestroy {
 
     this.categories.set(categories);
     this.accounts.set(accounts);
+    void new LoansRepository(driver).ids().then(ids => this.loanAccountIds.set(new Set(ids)));
     void new AccountsRepository(this.database.driver).timesUsed()
       .then(counts => this.useCounts.set(counts));
 

@@ -12,48 +12,37 @@
  * here if it falls):
  *
  * - **Ley de Rescate Económico** (PL 477/2026 Cámara, 328/2026 Senado).
- *   Approved in first debate by the joint economic committees on 3-4 Dec
- *   2026, then by the Senate plenary (early 18 Dec, 56-24) and the Cámara
- *   plenary (18 Dec, 102-40). The two texts differ in about 30 articles, so a
- *   conciliation committee meets on 20 Dec and both plenaries vote its text
- *   on 21 Dec; then it needs the President's sanction. NOT law on 2026-12-19.
- *   What this file follows, as of 2026-12-19 (Senate and Cámara agree on all
- *   of it, per the press; the plenaries' own text was not reachable):
- *   - art. 241: a new band of 9% from 720 to 1,090 UVT; above it the bands of
- *     today (the Senate kept 35% and 37%, and 39% only above 31,000 UVT;
- *     the first-debate text had 39% from 8,670). Worked as Jose set it out
- *     on 2026-12-14: today's table plus 33.3 UVT;
- *   - the 25% exempt labour income cap from 790 to 630 UVT; the overall cap
- *     of art. 336 from 1,340 to 1,180 UVT;
- *   - 36 UVT per dependent, at most four, replacing the 72 (both plenaries;
- *     the first-debate text kept 72), OUTSIDE the 1,180 UVT, as today's 72
- *     are: the Senate took the additional deduction of art. 336 num. 3 out
- *     of the repeals and cut it to 36 UVT, "adicional al límite general de
- *     deducciones" (El Espectador, 17-18 Dec); the Cámara, "un beneficio
- *     adicional al límite general" (Infobae, 19 Dec); Goyen Legal's summary
- *     of the Senate's definitive text, art. 151, "fuera del tope (art. 336
- *     ET)". The official text itself was not readable from here (scanned or
- *     unreachable PDFs): to check against the conciliated text voted on
- *     21 Dec 2026. Chosen by Jose on 2026-12-19 (`DEPENDENTS_INSIDE_CAP_REFORM`);
- *   - health contributions by steps of the IBC in minimum wages from
- *     1 January 2027, on the whole IBC: employee 4% to 3, 4.5% to 4, 5.5% to
- *     10, 6% to 20, 6.5% above (to the 25 minimum wages of the ceiling);
- *     independent 12.5% to 3, 13% to 4, 13.5% to 10, 14% above. The
- *     first-debate text went to 9% and 15.5%;
- *   - the monthly withholding of art. 383 starts at 65 UVT, with 9% to 95
- *     UVT (El Tiempo on the Senate's text). The bands above are an
- *     assumption: today's with 2.7 UVT more in each fixed sum, the same
- *     reading as the annual table's 33.3 (the bill as filed printed 3, 13,
- *     72 and 164, and 39% from 640 UVT, which the Senate dropped from the
- *     annual table).
- *   Sources (read 2026-12-19): senado.gov.co (18 Dec), El Tiempo (18 Dec: the
- *   Senate's text, its figures, and the Cámara's vote), Infobae (19 Dec: the
- *   Cámara's text), La República (19 Dec: top bands, 36 UVT, health to
- *   6.5%), Valora Analitik (18 Dec: independents), Vanguardia (19 Dec:
- *   conciliation dates, health agreed by both).
+ *   Approved by both plenaries on 18 Dec 2026 and conciliated: informe de
+ *   conciliación of 20 Dec 2026, Gaceta del Congreso 2042 (texto conciliado
+ *   at its end), voted by both plenaries on 20-21 Dec. Waiting only for the
+ *   President's sanction on 2026-12-21. The articles on personal income
+ *   tax, read word for word in the texto conciliado:
+ *   - art. 48 (art. 241 E.T.): 0% to 720 UVT, 9% to 1,090, 19% (+33) to
+ *     1,700, 28% (+149) to 4,100, 33% (+821) to 8,670, 35% (+2,329) to
+ *     18,970, 37% (+5,934) to 31,000, 39% (+10,385) above;
+ *   - art. 47 (art. 206 num. 10): the 25% exempt, capped at 630 UVT a year;
+ *   - art. 51 (art. 336 num. 3, inc. 1): 40%, and at most 1,180 UVT a year;
+ *   - art. 52 (art. 336 num. 3, inc. 2): "el trabajador podrá deducir, en
+ *     adición al límite establecido en el inciso anterior, cuarenta (40) UVT
+ *     por dependiente hasta un máximo de cuatro (4) dependientes" - OUTSIDE
+ *     the cap (the Cámara's 40 UVT was kept over the Senate's 36);
+ *   - art. 53 (art. 383): monthly withholding 0% to 65 UVT, 9% to 95, 19%
+ *     (+3) to 150, 28% (+13) to 360, 33% (+72) to 640, 35% (+164) to 945,
+ *     37% (+271) to 2,300, 39% (+772) above;
+ *   - art. 25 (art. 204 Ley 100): health from 1 January 2027, employee 4% to
+ *     3 minimum wages, 4.5% to 4, 5.5% to 10, 6% to 20, 6.5% to 25 (the
+ *     employer 8.5%); independent 12.5% to 3, 13% to 4, 13.5% to 10, 14% to
+ *     25. Each rate on the whole IBC.
+ *   Art. 241 and art. 383 apply to tax year 2027: an annual tax is changed
+ *   from the period after the law (art. 338 of the Constitution); the law
+ *   rules from its promulgation (art. 166).
  *   Not modelled, the simulator having no box for them: the filing threshold
- *   (1,040 UVT), dividends (10% past 300 UVT), the wealth tax, and the 4x1000
- *   between one person's accounts in different banks.
+ *   (art. 54: 1,040 UVT), dividends (art. 49: 10% past 300 UVT), the wealth
+ *   tax (repealed from 1 January 2027, art. 166 num. 11), pensions joining
+ *   the general schedule (art. 50, art. 331 E.T.) and the 50% of the 4x1000
+ *   as a discount for a business (art. 69). The 4x1000 between one person's
+ *   own accounts at different entities (art. 137, art. 879 num. 14) lives in
+ *   `core/gmf`.
  * - **Ley 2381 de 2024** (the pension reform): already law, so NOT part of
  *   the switch: in force from 1 April 2027 per Sentencia C-264 de 2026; the
  *   Court refused to put it off (Auto 1532 de 2026, 15 Dec 2026), with a
@@ -97,7 +86,7 @@ export const REFORM_FROM_YEAR = 2027;
  * The text of the reform this file follows. A simulation saved under an
  * earlier one has its suggested figures moved on once (`withDefaults`).
  */
-export const REFORM_TEXT = 'plenaries-2026-12-18';
+export const REFORM_TEXT = 'conciliated-2026-12-20';
 
 /** The table of art. 241 E.T. as Ley 2277 de 2022 left it. */
 export const RATE_BANDS_CURRENT: readonly UvtBand[] = [
@@ -110,22 +99,21 @@ export const RATE_BANDS_CURRENT: readonly UvtBand[] = [
   { fromUvt: 31000, rateScaled: 390_000, plusUvt: 10352 },
 ];
 
-/** What the reform's band of 9% between 720 and 1,090 UVT adds below 1,090: 370 × 9%. */
-export const REFORM_NEW_BAND_UVT = 33.3;
-
 /**
- * The table of art. 241 under the Ley de Rescate Económico, as Jose set it
- * out (2026-12-14): 0% to 720 UVT, 9% from 720 to 1,090, and from 1,090 UVT
- * the table of today with 33.3 UVT more in every band's `plus` (so 28% from
- * 1,700 adds 149.3, the law's 116 plus 33.3 - not the 149.2 that 33.3 + 610 ×
- * 19% would give, since today's 116 is itself the law's rounding of 115.9).
+ * The table of art. 241 under the Ley de Rescate Económico (texto conciliado,
+ * art. 48): 0% to 720 UVT, 9% from 720 to 1,090, and from 1,090 UVT today's
+ * rates with the law's own fixed sums, rounded to the UVT (33, 149, 821,
+ * 2,329, 5,934, 10,385).
  */
 export const RATE_BANDS_REFORM: readonly UvtBand[] = [
   { fromUvt: 0, rateScaled: 0, plusUvt: 0 },
   { fromUvt: 720, rateScaled: 90_000, plusUvt: 0 },
-  ...RATE_BANDS_CURRENT.filter(band => band.fromUvt >= 1090).map(band => ({
-    ...band, plusUvt: Math.round((band.plusUvt + REFORM_NEW_BAND_UVT) * 10) / 10,
-  })),
+  { fromUvt: 1090, rateScaled: 190_000, plusUvt: 33 },
+  { fromUvt: 1700, rateScaled: 280_000, plusUvt: 149 },
+  { fromUvt: 4100, rateScaled: 330_000, plusUvt: 821 },
+  { fromUvt: 8670, rateScaled: 350_000, plusUvt: 2329 },
+  { fromUvt: 18970, rateScaled: 370_000, plusUvt: 5934 },
+  { fromUvt: 31000, rateScaled: 390_000, plusUvt: 10385 },
 ];
 
 /**
@@ -193,18 +181,17 @@ export const HEALTH_INDEPENDENT_REFORM: WageSteps = {
 
 /**
  * The caps of the form that change with the reform, and what each was. Under
- * the plenaries' text the deduction per dependent is 36 UVT (at most four),
- * replacing the 72.
+ * the texto conciliado (art. 52) the deduction per dependent is 40 UVT (at
+ * most four), replacing the 72.
  */
 export const CAPS_CURRENT = { labourExemptCapUvt: 790, globalCapUvt: 1340, dependentUvt: 72 } as const;
-export const CAPS_REFORM = { labourExemptCapUvt: 630, globalCapUvt: 1180, dependentUvt: 36 } as const;
+export const CAPS_REFORM = { labourExemptCapUvt: 630, globalCapUvt: 1180, dependentUvt: 40 } as const;
 
 /**
  * Whether, under the reform, the UVT per dependent count inside the overall
- * cap. Jose read the first-debate text that way (2026-12-14): it repealed the
- * additional deduction. Both plenaries kept it at 36 UVT, additional to the
- * cap (sources above), so Jose chose outside on 2026-12-19. One place to flip
- * if the conciliated text (21 Dec 2026) says otherwise.
+ * cap. The first-debate text repealed the additional deduction, which left
+ * them inside; the texto conciliado (art. 52) keeps it "en adición al límite
+ * establecido en el inciso anterior": outside, as Jose chose on 2026-12-19.
  */
 export const DEPENDENTS_INSIDE_CAP_REFORM = false;
 
@@ -228,21 +215,21 @@ export const WITHHOLDING_BANDS: readonly UvtBand[] = [
   { fromUvt: 2300, rateScaled: 390_000, plusUvt: 770 },
 ];
 
-/** What the reform's band of 9% between 65 and 95 UVT adds below 95: 30 × 9%. */
-export const REFORM_WITHHOLDING_NEW_BAND_UVT = 2.7;
-
 /**
- * The monthly withholding under the Ley de Rescate Económico: 0 to 65 UVT,
- * 9% from 65 to 95 (reported of the Senate's text), and from 95 UVT today's
- * table with 2.7 UVT more in every fixed sum - an assumption, read the way
- * Jose read the annual table; see the head of this file.
+ * The monthly withholding under the Ley de Rescate Económico (texto
+ * conciliado, art. 53, art. 383 E.T.): 0 to 65 UVT, 9% to 95, 19% (+3) to
+ * 150, 28% (+13) to 360, 33% (+72) to 640, 35% (+164) to 945, 37% (+271) to
+ * 2,300 and 39% (+772) above.
  */
 export const WITHHOLDING_BANDS_REFORM: readonly UvtBand[] = [
   { fromUvt: 0, rateScaled: 0, plusUvt: 0 },
   { fromUvt: 65, rateScaled: 90_000, plusUvt: 0 },
-  ...WITHHOLDING_BANDS.filter(band => band.fromUvt >= 95).map(band => ({
-    ...band, plusUvt: Math.round((band.plusUvt + REFORM_WITHHOLDING_NEW_BAND_UVT) * 10) / 10,
-  })),
+  { fromUvt: 95, rateScaled: 190_000, plusUvt: 3 },
+  { fromUvt: 150, rateScaled: 280_000, plusUvt: 13 },
+  { fromUvt: 360, rateScaled: 330_000, plusUvt: 72 },
+  { fromUvt: 640, rateScaled: 350_000, plusUvt: 164 },
+  { fromUvt: 945, rateScaled: 370_000, plusUvt: 271 },
+  { fromUvt: 2300, rateScaled: 390_000, plusUvt: 772 },
 ];
 
 /**

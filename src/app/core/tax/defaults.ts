@@ -531,12 +531,13 @@ export function withDefaults(year: number, stored: Partial<TaxInputs>): TaxInput
   // Once per simulation, when it was saved under an earlier text of the
   // reform (`reformText`): the UVT per dependent went 72 -> 0 (the bill as
   // filed) -> 72 inside the cap (first debate) -> 36 (both plenaries,
-  // 2026-12-18), so a figure an earlier text suggested moves to today's; and
+  // 2026-12-18) -> 40 outside the cap (texto conciliado, 2026-12-20), so a
+  // figure an earlier text suggested moves to today's; and
   // the 2027 minimum wage the app suggested before the agreement moves to the
   // agreed one. Any other figure was typed and stays; so does whatever the
   // person types afterwards, the simulation then carrying today's text.
   if (year >= REFORM_FROM_YEAR && stored.reformText !== REFORM_TEXT) {
-    if (underReform(merged) && (stored.dependentUvt === 0 || stored.dependentUvt === 72)) {
+    if (underReform(merged) && (stored.dependentUvt === 0 || stored.dependentUvt === 72 || stored.dependentUvt === 36)) {
       merged.dependentUvt = CAPS_REFORM.dependentUvt;
     }
     if (year === 2027 && stored.minimumWageMinor === MINIMUM_WAGE_2027_SCENARIO_MINOR) {

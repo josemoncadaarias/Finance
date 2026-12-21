@@ -3328,7 +3328,7 @@ export const UI_ES = {
   'tour.tax.6.title': "Salario y aportes de cada mes",
   'tour.tax.6.text': "En Rentas de trabajo, toca «Salario y aportes de cada mes» para abrirlo. Cada mes tiene su tarjeta: el salario de ese mes, que puedes tocar y cambiar, y lo que pagas a salud, pensión y fondo de solidaridad, cada uno con su porcentaje. Al final está el total del año.",
   'tour.tax.7.title': "Reforma de 2027",
-  'tour.tax.7.text': "Desde el año gravable 2027 el simulador calcula con la reforma que está en el Congreso: nueva tabla de tarifas, topes más bajos y salud por escalas. Arriba del formulario hay un interruptor para comparar con las normas de hoy, y la (i) explica cada cambio.",
+  'tour.tax.7.text': "Desde el año gravable 2027 el simulador calcula con la reforma que aprobó el Congreso: nueva tabla de tarifas, nueva tabla de retención, topes más bajos, 40 UVT por cada dependiente y salud por escalas. Arriba del formulario hay un interruptor para comparar con las normas de hoy, y la (i) explica cada cambio.",
   'tour.tax.8.title': "Prima y cesantías",
   'tour.tax.8.text': "Con salario ordinario, Rentas de trabajo suma la prima de servicios, las cesantías que te consignaron este año y sus intereses. La app los calcula con tu salario; si tus certificados dicen otra cifra, escríbela. Las cesantías quedan exentas según tu salario promedio.",
   'tour.tax.9.title': "Los topes de cada deducción",

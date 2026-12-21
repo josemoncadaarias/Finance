@@ -16,7 +16,7 @@ import { CategoriesRepository } from '../../src/app/core/database/repositories/c
 import { TransactionsRepository } from '../../src/app/core/database/repositories/transactions.repository.ts';
 import { TransfersRepository } from '../../src/app/core/database/repositories/transfers.repository.ts';
 import { snapshotMovement } from '../../src/app/core/database/repositories/undo-delete.ts';
-import { chargeOf, freeRangeOf, gmfOf, looksLikeGmf, readGmfPrefs } from '../../src/app/core/gmf/gmf.ts';
+import { chargeOf, freeRangeOf, gmfOf, looksLikeGmf, ownTransferFree, readGmfPrefs } from '../../src/app/core/gmf/gmf.ts';
 import {
   gmfCategory, gmfOfMovement, markedAccount, readPrefs, sameBank, setGmfKind, usedInMonth, uvtOn, writeGmf, writePrefs,
 } from '../../src/app/core/gmf/gmf-data.ts';
@@ -95,6 +95,38 @@ test('what left the account this month: spending and money to another bank, not 
   await writeGmf(db, { forId: spent, accountId: verde, productId: null, onDate: '2026-12-02', chargeMinor: 183_60, categoryId: category, description: '4x1000 de Mercado' });
   assert.equal(await usedInMonth(db, verde, '2026-12-02'), 345_900_00, 'the 4x1000 itself never counts');
   assert.equal(await usedInMonth(db, verde, '2026-12-02', [spent]), 300_000_00, 'the movement being corrected is left out');
+});
+
+test('from 2027, money to another of one\'s own deposit accounts pays nothing, in any bank (art. 137)', () => {
+  const bank = { type: 'debit', currency_code: 'COP', isLoan: false };
+  assert.equal(ownTransferFree(bank, '2026-12-31'), false, 'not before 2027');
+  assert.equal(ownTransferFree(bank, '2027-01-01'), true);
+  assert.equal(ownTransferFree({ ...bank, type: 'investment' }, '2027-03-10'), true, 'a fund is a deposit product');
+  assert.equal(ownTransferFree({ ...bank, type: 'credit' }, '2027-03-10'), false, 'paying a card still pays');
+  assert.equal(ownTransferFree({ ...bank, type: 'cash' }, '2027-03-10'), false, 'taking cash out still pays');
+  assert.equal(ownTransferFree({ ...bank, isLoan: true }, '2027-03-10'), false, 'a loan\'s installment still pays');
+  assert.equal(ownTransferFree({ ...bank, currency_code: 'USD' }, '2027-03-10'), false, 'only accounts in pesos');
+});
+
+test('from 2027 a transfer to one\'s own account elsewhere no longer counts toward the free range', async () => {
+  const { db, make, transactions, transfers } = await fresh();
+  const verde = await make('Ahorro Verde');
+  const azul = await make('Banco Azul');
+  const card = await make('Tarjeta Lila', { type: 'credit' });
+  const loan = await make('Préstamo Carro');
+  await db.run(
+    `INSERT INTO loans (account_id, principal_minor, installments, disbursed_on, first_due_on, created_at, updated_at)
+     VALUES (?, 1000000000, 60, '2026-01-01', '2026-02-01', '2026-01-01', '2026-01-01')`, [loan]);
+  const food = await new CategoriesRepository(db).create({ name: 'Mercado', kind: 'expense', builtin_icon: 'basket' });
+
+  await transfers.create({ occurred_on: '2026-12-20', from: { account_id: verde, amount_minor: 200_000_00 }, to: { account_id: azul, amount_minor: 200_000_00 } });
+  assert.equal(await usedInMonth(db, verde, '2026-12-31'), 200_000_00, 'in 2026 another bank counts');
+
+  await transactions.create({ account_id: verde, category_id: food, occurred_on: '2027-01-05', amount_minor: -50_000_00 });
+  await transfers.create({ occurred_on: '2027-01-06', from: { account_id: verde, amount_minor: 300_000_00 }, to: { account_id: azul, amount_minor: 300_000_00 } });
+  await transfers.create({ occurred_on: '2027-01-07', from: { account_id: verde, amount_minor: 70_000_00 }, to: { account_id: card, amount_minor: 70_000_00 } });
+  await transfers.create({ occurred_on: '2027-01-08', from: { account_id: verde, amount_minor: 90_000_00 }, to: { account_id: loan, amount_minor: 90_000_00 } });
+  assert.equal(await usedInMonth(db, verde, '2027-01-31'), 210_000_00, 'the spending, the card and the loan; not the own account');
 });
 
 test('the 4x1000 goes with its spending, its transfer, and is part of an undo', async () => {

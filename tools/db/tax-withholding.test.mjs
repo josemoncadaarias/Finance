@@ -9,9 +9,10 @@
 // Cases A to F are Jose's own, with the figures he worked out by hand: two
 // dependents, prepaid health 497.022,40 a month, UVT 55.673, minimum wage
 // 1.869.441. Every other figure is invented. The reform's cases (B, C, F)
-// moved on 2026-12-19 to the plenaries' text: health by its new steps, 36
-// UVT per dependent (outside the cap) and the withholding table from 65 UVT - worked by hand
-// below; his figures were worked under the first-debate text.
+// moved to the conciliated text (Gaceta del Congreso 2042, 2026-12-20): health
+// by its new steps, 40 UVT per dependent outside the cap (art. 52), the new
+// fixed sums of art. 241 (art. 48) and the new monthly table (art. 53) -
+// worked by hand below; his figures were worked under the first-debate text.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -57,15 +58,23 @@ const integral = { employment: 'integral', monthlySalaryMinor: pesos(22_761_765)
  * is new deduction: 1.122.368 less tax at 28%. In B and F the rest came to
  * 62.416.690,80, under the cap, so inside it only 731.007 of the dependents
  * had fit; outside, all of it counts: 731.007 more deduction, 204.682 less
- * tax. Withholding (procedimiento 1) does not use the 36 UVT.
+ * tax. Withholding (procedimiento 1) does not use them.
+ *
+ * The conciliated text (2026-12-20) moves three more things. 40 UVT per
+ * dependent (art. 52): 2 x 4 x 55.673 = 445.384 more deduction, 124.707,52
+ * less tax at 28%. The fixed sums of art. 241 are whole UVT (art. 48: 149 at
+ * 1,700, not 149,3): 0,3 x 55.673 = 16.701,90 less in B, C and F. And the
+ * monthly table adds 13 UVT at 150 (art. 53), not 12,7: 16.702 more
+ * withheld each month (an integral salary withholds 0,3 UVT more each month
+ * too). B: 26.088.482,60 - 124.707,52 - 16.701,90 = 25.947.073,18.
  */
 const CASES = {
   'A) ordinary, no reform, no cesantías': [year2027(false, { ...ordinary, severanceMinor: 0 }), 21_918_038, 19_263_551, 2_654_487],
-  'B) ordinary, reform, no cesantías': [year2027(true, { ...ordinary, severanceMinor: 0 }), 26_088_483, 20_068_005, 6_020_478],
-  'C) ordinary with cesantías and interest, reform': [year2027(true, withSeverance), 31_237_389, 20_068_005, 11_169_384],
+  'B) ordinary, reform, no cesantías': [year2027(true, { ...ordinary, severanceMinor: 0 }), 25_947_073, 20_301_833, 5_645_240],
+  'C) ordinary with cesantías and interest, reform': [year2027(true, withSeverance), 31_095_979, 20_301_833, 10_794_146],
   'D) ordinary with cesantías and interest, no reform': [year2027(false, withSeverance), 27_066_944, 19_263_551, 7_803_393],
   'E) integral, no reform': [year2027(false, integral), 29_082_267, 29_990_850, -908_583],
-  'F) integral, reform': [year2027(true, integral), 33_749_661, 30_991_617, 2_758_044],
+  'F) integral, reform': [year2027(true, integral), 33_608_251, 31_192_041, 2_416_210],
 };
 
 /** Jose rounds to the peso; the app keeps the cents. */
@@ -104,21 +113,21 @@ test('case B month by month: the pay through the table, the prima apart in June 
   // January: health 6% (1.160.700) + pension 4% (773.800) + solidarity 1%
   // (193.450) = 2.127.950; net 17.217.050; dependent 1.781.536 (32 UVT),
   // prepaid 497.022,40, the 25% to 3.665.139,17: 5.943.697,57 off, base
-  // 11.273.352,43 = 202,4923 UVT; (202,4923 - 150) x 28% + 12,7 = 27,3978
-  // UVT = 1.525.320. From April the solidarity fund is 1.8%: 1.481.987.
+  // 11.273.352,43 = 202,4923 UVT; (202,4923 - 150) x 28% + 13 = 27,6978
+  // UVT = 1.542.022 (art. 53). From April the solidarity fund is 1.8%: 1.498.689.
   assert.deepEqual(months.map(month => month.salaryWorkedMinor / 100), [
-    1_525_320, 1_525_320, 1_525_320, 1_481_987, 1_481_987, 1_481_987,
-    1_481_987, 1_481_987, 1_481_987, 1_481_987, 1_481_987, 1_481_987,
+    1_542_022, 1_542_022, 1_542_022, 1_498_689, 1_498_689, 1_498_689,
+    1_498_689, 1_498_689, 1_498_689, 1_498_689, 1_498_689, 1_498_689,
   ], 'June and December withhold on their pay as any month');
   const june = months[5];
   assert.equal(june.primaMinor, pesos(19_345_000 / 2), 'half the prima in June');
   assert.equal(june.incomeMinor, pesos(19_345_000), 'the prima is not added to the pay');
   // The pay's 25% took the whole month's 790/12 UVT (3.665.139,17): the
   // prima's 25% gets nothing. 9.672.500 / 55.673 = 173,738 UVT;
-  // (173,738 - 150) x 28% + 12,7 = 19,3466 UVT.
+  // (173,738 - 150) x 28% + 13 = 19,6466 UVT.
   assert.equal(june.primaExemptMinor, 0);
-  assert.equal(june.primaWorkedMinor, pesos(1_077_081));
-  assert.equal(june.withheldMinor, pesos(1_481_987 + 1_077_081));
+  assert.equal(june.primaWorkedMinor, pesos(1_093_783));
+  assert.equal(june.withheldMinor, pesos(1_498_689 + 1_093_783));
   assert.equal(months[6].primaMinor, 0);
 });
 
@@ -144,7 +153,7 @@ test('the cesantías and their interest are received, and carry no withholding',
 test('a month typed from the payslip counts as typed; the rest are worked out', () => {
   const [inputs] = CASES['B) ordinary, reform, no cesantías'];
   const typed = { ...inputs, monthlyWithholdingMinor: [pesos(1_000_000), ...Array(11).fill(null)] };
-  assert.equal(simulate(typed).monthlyWithheldMinor, pesos(20_068_005 - 1_525_320 + 1_000_000));
+  assert.equal(simulate(typed).monthlyWithheldMinor, pesos(20_301_833 - 1_542_022 + 1_000_000));
   const sheet = taxSheet(typed, TODAY);
   assert.ok(!sheet.followingCells.includes(sheet.monthCells[0]), 'January is a figure');
   assert.ok(sheet.followingCells.includes(sheet.monthCells[1]), 'February follows the formula');
@@ -155,7 +164,7 @@ test('cesantías come from LAST year\'s salary, and only after an ordinary year'
   const benefits = benefitsOf(base);
   assert.equal(benefits.severanceMinor, pesos(19_345_000));
   assert.equal(benefits.severanceInterestMinor, pesos(2_321_400));
-  toThePeso(simulate(base).taxMinor, 31_237_389, 'the same as case C, worked out');
+  toThePeso(simulate(base).taxMinor, 31_095_979, 'the same as case C, worked out');
 
   for (const before of ['integral', 'independent', 'none']) {
     const none = benefitsOf({ ...base, previousEmployment: before, severanceMinor: pesos(5_000_000) });
@@ -181,21 +190,21 @@ test('in the spreadsheet the cesantías follow last year\'s salary', () => {
   assert.equal(effectiveInput(inputs, 'previousMonthlySalaryMinor'), pesos(10_000_000));
 });
 
-test('under the reform 36 UVT per dependent, outside the cap', () => {
+test('under the reform 40 UVT per dependent, outside the cap (art. 52)', () => {
   const [on] = CASES['B) ordinary, reform, no cesantías'];
   const result = simulate(on);
-  assert.equal(on.dependentUvt, 36);
-  assert.equal(result.dependentsMinor, 2 * 36 * pesos(55_673), 'outside the cap, as today');
+  assert.equal(on.dependentUvt, 40);
+  assert.equal(result.dependentsMinor, 2 * 40 * pesos(55_673), 'outside the cap, as today');
   assert.equal(result.dependentsInCapMinor, 0, 'nothing inside it');
   const [off] = CASES['A) ordinary, no reform, no cesantías'];
   assert.equal(simulate(off).dependentsInCapMinor, 0);
   assert.equal(simulate(off).dependentsMinor, 2 * 72 * pesos(55_673));
 });
 
-test('the reform\'s table: 9% from 720 to 1,090 UVT, then today\'s plus 33.3 UVT', () => {
+test('the reform\'s table: 9% from 720 to 1,090 UVT, then the law\'s own fixed sums (art. 48)', () => {
   assert.deepEqual(RATE_BANDS_REFORM.map(band => [band.fromUvt, band.rateScaled / 10_000, band.plusUvt]), [
-    [0, 0, 0], [720, 9, 0], [1090, 19, 33.3], [1700, 28, 149.3], [4100, 33, 821.3],
-    [8670, 35, 2329.3], [18970, 37, 5934.3], [31000, 39, 10385.3],
+    [0, 0, 0], [720, 9, 0], [1090, 19, 33], [1700, 28, 149], [4100, 33, 821],
+    [8670, 35, 2329], [18970, 37, 5934], [31000, 39, 10385],
   ]);
 });
 
@@ -230,9 +239,10 @@ test('a saved simulation keeps a typed withholding; twelve zeros become the app\
   const never = withDefaults(2026, { monthlyWithholdingMinor: Array(12).fill(0) });
   assert.ok(never.monthlyWithholdingMinor.every(month => month === null));
   // A 2027 simulation saved under an earlier text of the reform (0, or the
-  // first debate's 72) gets the plenaries' 36, once.
-  assert.equal(withDefaults(2027, { reform: true, dependentUvt: 0 }).dependentUvt, 36);
-  assert.equal(withDefaults(2027, { reform: true, dependentUvt: 72 }).dependentUvt, 36);
+  // first debate's 72, or the plenaries' 36) gets the conciliated 40, once.
+  assert.equal(withDefaults(2027, { reform: true, dependentUvt: 0 }).dependentUvt, 40);
+  assert.equal(withDefaults(2027, { reform: true, dependentUvt: 72 }).dependentUvt, 40);
+  assert.equal(withDefaults(2027, { reform: true, dependentUvt: 36 }).dependentUvt, 40);
   assert.equal(withDefaults(2027, { reform: true, dependentUvt: 50 }).dependentUvt, 50, 'a typed figure stays');
   assert.equal(withDefaults(2027, { reform: false, dependentUvt: 0 }).dependentUvt, 0, 'off, a 0 was typed');
   const today = { ...defaultInputs(2027, TODAY), reform: true, dependentUvt: 72 };
