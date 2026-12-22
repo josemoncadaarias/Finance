@@ -3335,7 +3335,7 @@ export const UI_EN: Record<keyof typeof UI_ES, string> = {
   'tour.tax.10.title': "Each month's withholding and last year's cesantías",
   'tour.tax.10.text': "Each month shows the withholding the app works out and what you receive that month. The prima of June and December has its own withholding, worked out apart, as the law says. The cesantías and their interest carry no withholding. If your payslip says another figure, type it over. The cesantías you receive this year depend on last year's salary: choose which one you had.",
   'tour.tax.11.title': "What's left each month",
-  'tour.tax.11.text': "Under the result you see how much is left to spend each month: what reaches you, less taxes, contributions, health policies, housing interest and what you set aside for the tax. Tap it to see the steps.",
+  'tour.tax.11.text': "Under the result you see how much is left to spend each month: what reaches you, less taxes, contributions, health policies, housing interest and what you set aside for the tax. Tap it to see the steps, with what is left from your salary apart, to compare with your payslip.",
   'tour.review.1.title': "Movements to review",
   'tour.review.1.text': "Movements the app read from a statement or your banks' messages. Nothing is saved until you confirm it.",
   'tour.review.2.title': "Each statement or bank, on one row",

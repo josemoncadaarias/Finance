@@ -414,18 +414,24 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
 
   savePerMonthMinor: (_, o) => cents(`${o('toPayMinor')}/12`),
   contributionsPerMonthMinor: (_, o) => cents(`${o('contributionsMinor')}/12`),
-  voluntaryPerMonthMinor: (_, o) => cents(`${o('voluntaryMinor')}/12`),
-  withheldPerMonthMinor: (_, o) => cents(`${o('withheldMinor')}/12`),
   voluntaryMissingPerMonthMinor: (_, o) => cents(`MAX(${o('voluntaryOptimalMinor')}-${o('voluntaryMinor')},0)/12`),
-  inHandPerMonthMinor: (i, o, _ranges, inputs) =>
-    cents(`(${o('grossLabourMinor')}${severance(inputs) ? `-${i('severanceMinor')}` : ''}`
-      + `+${i('feeIncomeMinor')}+${i('capitalIncomeMinor')}+${i('otherIncomeMinor')})/12`),
+  payrollInPerMonthMinor: (i, o, _ranges, inputs) =>
+    cents(`(${o('grossLabourMinor')}${severance(inputs) ? `-${i('severanceMinor')}` : ''})/12`),
+  payrollWithheldPerMonthMinor: (_, o) => cents(`${o('monthlyWithheldMinor')}/12`),
+  voluntaryPayrollPerMonthMinor: i => cents(`${i('voluntaryPayrollMinor')}/12`),
   healthPaidPerMonthMinor: i => cents(`${i('healthPolicyMinor')}/12`),
+  payrollLeftPerMonthMinor: (_, o) =>
+    `${o('payrollInPerMonthMinor')}-${o('contributionsPerMonthMinor')}-${o('payrollWithheldPerMonthMinor')}`
+    + `-${o('voluntaryPayrollPerMonthMinor')}-${o('healthPaidPerMonthMinor')}`,
+  otherInPerMonthMinor: i =>
+    cents(`(${i('feeIncomeMinor')}+${i('capitalIncomeMinor')}+${i('otherIncomeMinor')})/12`),
+  otherWithheldPerMonthMinor: (_, o) => cents(`${o('extraWithheldMinor')}/12`),
+  otherLeftPerMonthMinor: (_, o) => `${o('otherInPerMonthMinor')}-${o('otherWithheldPerMonthMinor')}`,
+  voluntaryOwnPerMonthMinor: i => cents(`${i('voluntaryOwnMinor')}/12`),
   housingPaidPerMonthMinor: i => cents(`${i('housingInterestMinor')}/12`),
   leftPerMonthMinor: (_, o) =>
-    `${o('inHandPerMonthMinor')}-${o('contributionsPerMonthMinor')}-${o('withheldPerMonthMinor')}`
-    + `-${o('voluntaryPerMonthMinor')}-${o('healthPaidPerMonthMinor')}-${o('housingPaidPerMonthMinor')}`
-    + `-${o('savePerMonthMinor')}`,
+    `${o('payrollLeftPerMonthMinor')}+${o('otherLeftPerMonthMinor')}-${o('voluntaryOwnPerMonthMinor')}`
+    + `-${o('housingPaidPerMonthMinor')}-${o('savePerMonthMinor')}`,
 
   // The engine's closed form: max(t1, min(t2, t3)), never below zero.
   roomMinor: (i, o) => {

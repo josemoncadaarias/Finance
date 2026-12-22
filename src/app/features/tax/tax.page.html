@@ -76,6 +76,9 @@
         <span class="left-tag">{{ text.leftTitle }}</span>
         <span class="left-figure">{{ money(result().leftPerMonthMinor) }}</span>
         <span class="left-line">{{ text.leftLine }}</span>
+        @if (result().otherLeftPerMonthMinor !== 0) {
+          <span class="left-split">{{ fill(text.leftSplit, { payroll: plain(result().payrollLeftPerMonthMinor), other: plain(result().otherLeftPerMonthMinor) }) }}</span>
+        }
         <span class="left-see">{{ text.leftSee }}<ion-icon name="chevron-forward-outline"></ion-icon></span>
       </span>
     </button>
