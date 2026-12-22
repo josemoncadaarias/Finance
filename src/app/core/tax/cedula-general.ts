@@ -712,21 +712,29 @@ export function simulate(input: TaxInputs): TaxResult {
 
   // ---- What it means for the year ahead ------------------------------------
 
-  // What is left to spend: what reaches the person's hands (the cesantías
-  // go to the fund, so they are out), less every payment the form knows of,
-  // each rounded a month as the screen shows it, so the steps add up.
-  const inHandPerMonthMinor = Math.round(
-    (grossLabourMinor - benefits.severanceMinor
-      + input.feeIncomeMinor + input.capitalIncomeMinor + input.otherIncomeMinor) / 12);
+  // What is left to spend, in two parts: the salary (what a payslip shows:
+  // pay less contributions, payroll withholding, payroll voluntary
+  // contributions and prepaid health) and the other income (less what was
+  // withheld from it outside the payroll); then the payments made apart
+  // and the saving for the balance to pay. The cesantías go to the fund, so
+  // they are out. Each step is rounded a month as the screen shows it, so
+  // the steps add up.
+  const payrollInPerMonthMinor = Math.round((grossLabourMinor - benefits.severanceMinor) / 12);
+  const contributionsPerMonthMinor = Math.round(contributionsMinor / 12);
+  const payrollWithheldPerMonthMinor = Math.round(monthlyWithheldMinor / 12);
+  const voluntaryPayrollPerMonthMinor = Math.round(input.voluntaryPayrollMinor / 12);
   const healthPaidPerMonthMinor = Math.round(input.healthPolicyMinor / 12);
+  const payrollLeftPerMonthMinor = payrollInPerMonthMinor - contributionsPerMonthMinor
+    - payrollWithheldPerMonthMinor - voluntaryPayrollPerMonthMinor - healthPaidPerMonthMinor;
+  const otherInPerMonthMinor = Math.round(
+    (input.feeIncomeMinor + input.capitalIncomeMinor + input.otherIncomeMinor) / 12);
+  const otherWithheldPerMonthMinor = Math.round(extraWithheldMinor / 12);
+  const otherLeftPerMonthMinor = otherInPerMonthMinor - otherWithheldPerMonthMinor;
+  const voluntaryOwnPerMonthMinor = Math.round(input.voluntaryOwnMinor / 12);
   const housingPaidPerMonthMinor = Math.round(input.housingInterestMinor / 12);
-  const leftPerMonthMinor = inHandPerMonthMinor
-    - Math.round(contributionsMinor / 12)
-    - Math.round(withheldMinor / 12)
-    - Math.round(voluntaryMinor / 12)
-    - healthPaidPerMonthMinor
-    - housingPaidPerMonthMinor
-    - Math.round(toPayMinor / 12);
+  const savePerMonthMinor = Math.round(toPayMinor / 12);
+  const leftPerMonthMinor = payrollLeftPerMonthMinor + otherLeftPerMonthMinor
+    - voluntaryOwnPerMonthMinor - housingPaidPerMonthMinor - savePerMonthMinor;
 
   // ---- Room left for a voluntary pension contribution ----------------------
   //
@@ -786,13 +794,18 @@ export function simulate(input: TaxInputs): TaxResult {
     creditedMinor,
     toPayMinor,
     inFavourMinor,
-    savePerMonthMinor: Math.round(toPayMinor / 12),
-    contributionsPerMonthMinor: Math.round(contributionsMinor / 12),
-    voluntaryPerMonthMinor: Math.round(voluntaryMinor / 12),
-    withheldPerMonthMinor: Math.round(withheldMinor / 12),
+    savePerMonthMinor,
+    contributionsPerMonthMinor,
     voluntaryMissingPerMonthMinor: Math.round(Math.max(voluntaryOptimalMinor - voluntaryMinor, 0) / 12),
-    inHandPerMonthMinor,
+    payrollInPerMonthMinor,
+    payrollWithheldPerMonthMinor,
+    voluntaryPayrollPerMonthMinor,
     healthPaidPerMonthMinor,
+    payrollLeftPerMonthMinor,
+    otherInPerMonthMinor,
+    otherWithheldPerMonthMinor,
+    otherLeftPerMonthMinor,
+    voluntaryOwnPerMonthMinor,
     housingPaidPerMonthMinor,
     leftPerMonthMinor,
     roomMinor,
