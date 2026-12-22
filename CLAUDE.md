@@ -373,7 +373,7 @@ next run's) and keep this table up to date:
 | 1.0.1240 | `45391d7` (2026-12-21) | #403, #404 (the tax simulator's "Falta publicar" for a draft UVT or an agreed minimum wage, and "Tope del 10 % por dependientes (UVT al mes)") |
 | 1.0.1241 | `adff9ea` (2026-12-21) | #405 (the tax simulator's "Te queda para gastar cada mes": a card under the verdict and the section "Lo que te queda cada mes", step by step) |
 | 1.0.1242 | `edb64a5` (2026-12-21) | #406 (the tax simulator's "Lo que te llega al mes" says what it holds for the kind of salary) |
-| next (1.0.1243) | - | the tax simulator's "Te queda para gastar cada mes" split into what is left from the salary (to compare with a payslip) and what the other income adds |
+| next (1.0.1243) | - | #407 (the tax simulator's "Te queda para gastar cada mes" split into what is left from the salary (to compare with a payslip) and what the other income adds); #408 (the tax simulator free during the closed test: no PRO tag on it, the Pro screen and the tour no longer name it) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -3788,6 +3788,17 @@ Pro's App Store products in RevenueCat.
      detectados. Desbloquea para guardarlos con un toque"; typing them by hand
      stays free), the rest of the report and its spreadsheet, the tax
      simulator, creating categories, own pictures.
+   - **The tax simulator is free during the closed test** (Jose, 2026-12-22:
+     testers are invited from a Telegram finance group that comes for the
+     simulator, and a lock would make them leave before the 14 days). One
+     line in `plan.ts` (`tax.free` = Infinity); the Más row's PRO tag, the
+     Pro screen's perk and the Más tour's Pro step no longer name it. **To
+     charge again**: `tax.free` back to 0, the test line in
+     `paywall-plan.test.mjs`, and the words of `pro.perk.report.text` and
+     `tour.more.7.text` (es/en). Watch for then: the lock is the whole
+     `/tax` route (`proGuard`), so a tester's saved simulation would no
+     longer open - against rule 21, 1. Decide with Jose whether saved
+     simulations stay readable before charging again.
    - **Built (2026-10-15, mockups `34a`-`34h`, approved by Jose)**: the table
      and `PaywallService` (`core/paywall/`), which answers everything unlocked
      while there is no store, so nobody notices anything. On the Finance Pro

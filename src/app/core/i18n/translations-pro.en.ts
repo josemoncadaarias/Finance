@@ -15,7 +15,7 @@ export const PRO_EN: Record<keyof typeof PRO_ES, string> = {
   'pro.perk.debts': 'Loans, caps and goals',
   'pro.perk.debts.text': 'No limit, with extra payments',
   'pro.perk.report': 'Full report and Excel',
-  'pro.perk.report.text': 'Plus the income-tax simulator and your own pictures',
+  'pro.perk.report.text': 'Plus your own pictures',
   'pro.perk.assistant': 'The assistant, no limit',
   'pro.perk.assistant.text': 'Ask it anything. Without Pro you get 20 free questions every month',
   'pro.yearly': 'Yearly',

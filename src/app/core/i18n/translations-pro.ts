@@ -18,7 +18,7 @@ export const PRO_ES = {
   'pro.perk.debts': 'Préstamos, topes y metas',
   'pro.perk.debts.text': "Sin límite, con abonos a capital",
   'pro.perk.report': 'Reporte completo y en Excel',
-  'pro.perk.report.text': 'También el simulador de renta y tus propias imágenes',
+  'pro.perk.report.text': 'También tus propias imágenes',
   'pro.perk.assistant': 'El asistente, sin límite',
   'pro.perk.assistant.text': 'Pregúntale lo que quieras. Sin Pro, tienes 20 preguntas gratis cada mes',
   'pro.yearly': 'Anual',
