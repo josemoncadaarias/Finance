@@ -315,8 +315,9 @@ const TOUR_LIST = {
       { title: 'tour.tax.8.title', text: 'tour.tax.8.text', since: 7 },
       { title: 'tour.tax.9.title', text: 'tour.tax.9.text', since: 8 },
       { title: 'tour.tax.10.title', text: 'tour.tax.10.text', since: 10 },
-      // 2026-12-21: what is left to spend each month, under the verdict.
-      { sel: 'app-tax button.left', title: 'tour.tax.11.title', text: 'tour.tax.11.text', since: 12 },
+      // 2026-12-21: what is left to spend each month, under the verdict;
+      // 2026-12-22 split into the salary and the other income.
+      { sel: 'app-tax button.left', title: 'tour.tax.11.title', text: 'tour.tax.11.text', since: 13 },
     ],
   },
   review: {

@@ -286,18 +286,30 @@ export interface TaxResult {
   inFavourMinor: number;
   savePerMonthMinor: number;
   contributionsPerMonthMinor: number;
-  voluntaryPerMonthMinor: number;
-  withheldPerMonthMinor: number;
   voluntaryMissingPerMonthMinor: number;
-  /** What reaches the person's hands in an average month: every income
-   *  but the cesantías, which go to the fund. */
-  inHandPerMonthMinor: number;
+  /** The salary's part of a month, as a payslip shows it: every labour
+   *  income but the cesantías, which go to the fund. */
+  payrollInPerMonthMinor: number;
+  /** The payroll withholding, a month (procedimiento 1, or as typed). */
+  payrollWithheldPerMonthMinor: number;
+  /** Voluntary contributions made through the payroll, a month. */
+  voluntaryPayrollPerMonthMinor: number;
   /** Prepaid health and health policies as paid, a month (not the capped deduction). */
   healthPaidPerMonthMinor: number;
+  /** What is left of the salary a month: what a payslip pays. */
+  payrollLeftPerMonthMinor: number;
+  /** Fees, yields and other income, a month. */
+  otherInPerMonthMinor: number;
+  /** What was withheld from them outside the payroll, a month. */
+  otherWithheldPerMonthMinor: number;
+  /** What the other income adds a month, once its withholding is out. */
+  otherLeftPerMonthMinor: number;
+  /** Voluntary contributions made outside the payroll, a month. */
+  voluntaryOwnPerMonthMinor: number;
   /** Housing or ICETEX interest as paid, a month. */
   housingPaidPerMonthMinor: number;
-  /** What is left to spend in an average month, once taxes, contributions,
-   *  those payments and the saving for the balance to pay are out. */
+  /** What is left to spend in an average month: both parts, less the
+   *  payments made apart and the saving for the balance to pay. */
   leftPerMonthMinor: number;
   roomMinor: number;
   voluntaryCeilingMinor: number;

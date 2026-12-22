@@ -3339,7 +3339,7 @@ export const UI_ES = {
   'tour.tax.10.title': 'Retención de cada mes y cesantías del año anterior',
   'tour.tax.10.text': 'Cada mes muestra la retención en la fuente que calcula la app y lo que recibes ese mes. La prima de junio y de diciembre tiene su propia retención, calculada aparte, como dice la ley. Las cesantías y sus intereses no tienen retención. Si tu desprendible dice otra cifra, escríbela encima. Las cesantías que recibes este año dependen de tu salario del año anterior: elige cuál tuviste.',
   'tour.tax.11.title': "Lo que te queda cada mes",
-  'tour.tax.11.text': "Bajo el resultado ves cuánto te queda para gastar cada mes: lo que te llega, menos impuestos, aportes, pólizas de salud, intereses de vivienda y lo que apartas para la renta. Tócalo para ver el cálculo paso a paso.",
+  'tour.tax.11.text': "Bajo el resultado ves cuánto te queda para gastar cada mes: lo que te llega, menos impuestos, aportes, pólizas de salud, intereses de vivienda y lo que apartas para la renta. Tócalo para ver el cálculo paso a paso, con lo que te queda de tu salario aparte, para compararlo con tu colilla de pago.",
   'tour.review.1.title': "Movimientos por revisar",
   'tour.review.1.text': "Movimientos que la app leyó de un extracto o de los mensajes de tus bancos. Nada se guarda hasta que tú lo confirmes.",
   'tour.review.2.title': "Cada extracto o banco, en una fila",

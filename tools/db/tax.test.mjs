@@ -119,12 +119,15 @@ test('it reproduces the spreadsheet, line for line', () => {
   closeTo(out.inFavourMinor, 0, 'B128 saldo a favor');
   closeTo(out.savePerMonthMinor, 16_168.59, 'B137 ahorro mensual sugerido');
 
-  // B131 and B135 of the sheet (gross and net a month) are what reaches the
-  // person and what is left once contributions, voluntary and withholding
-  // are out; the app goes on to take the health policies (4,437,700 / 12)
-  // and the saving for the balance to pay.
-  closeTo(out.inHandPerMonthMinor, 23_595_098.33, 'B131 ingreso bruto mensual');
+  // B131 and B135 of the sheet (gross and net a month) split in two: the
+  // salary as a payslip shows it, and the other income less its own
+  // withholding; then the saving for the balance to pay.
+  closeTo(out.payrollInPerMonthMinor, 22_761_765, 'salario al mes (B16 / 12)');
+  closeTo(out.payrollWithheldPerMonthMinor, 2_757_666.67, 'retención de nómina al mes (B110 / 12)');
   closeTo(out.healthPaidPerMonthMinor, 369_808.33, 'pólizas de salud al mes');
+  closeTo(out.payrollLeftPerMonthMinor, 22_761_765 - 1_433_991.19 - 2_757_666.67 - 369_808.33, 'te queda del salario');
+  closeTo(out.otherInPerMonthMinor, 833_333.33, 'otros ingresos al mes');
+  closeTo(out.otherWithheldPerMonthMinor, 29_166.67, 'retenciones adicionales al mes (B118 / 12)');
   closeTo(out.leftPerMonthMinor, 19_374_273.81 - 369_808.33 - 16_168.59, 'B135 menos pólizas y ahorro');
 
   closeTo(out.roomMinor, 4_256_384, 'B141 espacio disponible');
@@ -352,8 +355,8 @@ test('the monthly lines match the spreadsheet too', async () => {
   // B132 to B134 and B147: the per-month figures the planning section shows.
   const out = simulate(sheetInputs());
   closeTo(out.contributionsPerMonthMinor, 1_433_991.19, 'B132 aportes obligatorios al mes');
-  closeTo(out.voluntaryPerMonthMinor, 0, 'B133 aporte voluntario al mes');
-  closeTo(out.withheldPerMonthMinor, 2_786_833.33, 'B134 retención al mes');
+  closeTo(out.voluntaryPayrollPerMonthMinor + out.voluntaryOwnPerMonthMinor, 0, 'B133 aporte voluntario al mes');
+  closeTo(out.payrollWithheldPerMonthMinor + out.otherWithheldPerMonthMinor, 2_786_833.33, 'B134 retención al mes');
   closeTo(out.voluntaryMissingPerMonthMinor, 354_698.67, 'B147 faltante mensual');
 });
 
@@ -839,7 +842,7 @@ test('what is left a month leaves the cesantías out and takes every payment typ
   const some = simulate({ ...ordinary, ...interest, severanceMinor: pesos(10_000_000) });
   const more = simulate({ ...ordinary, ...interest, severanceMinor: pesos(20_000_000) });
   assert.ok(more.grossLabourMinor - some.grossLabourMinor >= pesos(10_000_000));
-  assert.equal(more.inHandPerMonthMinor, some.inHandPerMonthMinor);
+  assert.equal(more.payrollInPerMonthMinor, some.payrollInPerMonthMinor);
 
   // 1,200,000 of housing interest a year is 100,000 less to spend a month.
   const base = simulate(sheetInputs());
@@ -848,13 +851,15 @@ test('what is left a month leaves the cesantías out and takes every payment typ
   const taxSaved = withHousing.savePerMonthMinor - base.savePerMonthMinor;
   assert.equal(withHousing.leftPerMonthMinor,
     base.leftPerMonthMinor - pesos(100_000) - taxSaved
-      - (withHousing.withheldPerMonthMinor - base.withheldPerMonthMinor));
+      - (withHousing.payrollWithheldPerMonthMinor - base.payrollWithheldPerMonthMinor));
 
   // The steps on the screen add up to the figure.
   const r = base;
-  assert.equal(r.leftPerMonthMinor, r.inHandPerMonthMinor - r.contributionsPerMonthMinor
-    - r.withheldPerMonthMinor - r.voluntaryPerMonthMinor - r.healthPaidPerMonthMinor
-    - r.housingPaidPerMonthMinor - r.savePerMonthMinor);
+  assert.equal(r.payrollLeftPerMonthMinor, r.payrollInPerMonthMinor - r.contributionsPerMonthMinor
+    - r.payrollWithheldPerMonthMinor - r.voluntaryPayrollPerMonthMinor - r.healthPaidPerMonthMinor);
+  assert.equal(r.otherLeftPerMonthMinor, r.otherInPerMonthMinor - r.otherWithheldPerMonthMinor);
+  assert.equal(r.leftPerMonthMinor, r.payrollLeftPerMonthMinor + r.otherLeftPerMonthMinor
+    - r.voluntaryOwnPerMonthMinor - r.housingPaidPerMonthMinor - r.savePerMonthMinor);
 });
 
 test('an integral salary adds no prima nor cesantías to what reaches you, and says so', async () => {
@@ -863,7 +868,7 @@ test('an integral salary adds no prima nor cesantías to what reaches you, and s
   // sheetInputs is an integral salary: a prima or cesantías typed do nothing.
   const plain = simulate(sheetInputs());
   const typed = simulate(sheetInputs({ servicePrimaMinor: pesos(9_000_000), severanceMinor: pesos(9_000_000) }));
-  assert.equal(typed.inHandPerMonthMinor, plain.inHandPerMonthMinor);
+  assert.equal(typed.payrollInPerMonthMinor, plain.payrollInPerMonthMinor);
 
   assert.equal(inHandHint({ employment: 'integral' }, TAX_TEXT), TAX_TEXT.inHandIntegral);
   assert.equal(inHandHint({ employment: 'integral', previousEmployment: 'ordinary' }, TAX_TEXT),
@@ -876,7 +881,7 @@ test('an integral salary adds no prima nor cesantías to what reaches you, and s
     const words = taxWords(language);
     const form = formWithCaps(words.form, { globalCapUvt: 1340, labourExemptCapUvt: 790 },
       inHandHint({ employment: 'integral' }, words.text));
-    const row = form.flatMap(s => s.rows).find(r => r.kind === 'computed' && r.key === 'inHandPerMonthMinor');
+    const row = form.flatMap(s => s.rows).find(r => r.kind === 'computed' && r.key === 'payrollInPerMonthMinor');
     assert.equal(row.hint, words.text.inHandIntegral, language);
   }
 });
