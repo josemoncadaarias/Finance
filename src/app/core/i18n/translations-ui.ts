@@ -3190,7 +3190,7 @@ export const UI_ES = {
   'tour.accounts.7.title': "Configura tu tarjeta de crédito",
   'tour.accounts.7.text': "Al crear o editar tu tarjeta, ingresa el cupo total y el cupo disponible que aparecen en tu banco. Con esta información, la aplicación calculará cuánto debes o si tienes saldo a favor.\n\n¿No conoces el cupo total? Puedes registrar únicamente el valor que debes. Tus movimientos registrados no se modificarán.",
   'tour.more.7.title': "Finance Pro",
-  'tour.more.7.text': "La versión gratuita incluye las funciones básicas. Con Finance Pro puedes usar otras monedas, más extractos, más cuentas con intereses, préstamos, topes y metas, más bancos leídos desde sus notificaciones, el reporte completo con su Excel, el simulador de renta y crear tus propias categorías. Consulta aquí tu plan actual.",
+  'tour.more.7.text': "La versión gratuita incluye las funciones básicas. Con Finance Pro puedes usar otras monedas, más extractos, más cuentas con intereses, préstamos, topes y metas, más bancos leídos desde sus notificaciones, el reporte completo con su Excel y crear tus propias categorías. Consulta aquí tu plan actual.",
   'tour.pro.1.title': "Qué incluye",
   'tour.pro.1.text': "Todo lo que la app puede hacer, sin límites. Lo que ya registraste siempre lo puedes ver, pagues o no.",
   'tour.pro.2.title': "Plan anual o mensual",

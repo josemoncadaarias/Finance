@@ -21,8 +21,11 @@ test('the free allowances Jose decided', () => {
   assert.equal(canUse('noticeMovements', 14, false), true);
   assert.equal(canUse('noticeMovements', 15, false), false);
   assert.equal(PLAN.noticeMovements.per, 'month');
-  for (const f of ['currencies', 'tax', 'ownImages', 'reportExport', 'reportFull', 'stocks'])
+  for (const f of ['currencies', 'ownImages', 'reportExport', 'reportFull', 'stocks'])
     assert.equal(canUse(f, 0, false), false, f);
+  // Jose, 2026-12-22: the tax simulator is free during the closed test.
+  assert.equal(canUse('tax', 0, false), true);
+  assert.equal(canUse('tax', 100, false), true);
   for (const f of ['loans', 'limits', 'goals']) {
     assert.equal(canUse(f, 0, false), true, f);
     assert.equal(canUse(f, 1, false), false, f);

@@ -51,7 +51,11 @@ export const PLAN: Record<Feature, Allowance> = {
   goals: { free: 1, per: 'ever' },
   reportFull: { free: 0, per: 'ever' },
   reportExport: { free: 0, per: 'ever' },
-  tax: { free: 0, per: 'ever' },
+  // Jose, 2026-12-22: free while testers try the app in Google Play's closed
+  // test (a finance group is invited for the simulator); paid again after it
+  // by setting `free` back to 0. Note for that day: the lock is on the whole
+  // screen, so a tester's saved simulation would no longer open.
+  tax: { free: Infinity, per: 'ever' },
   // Jose, 2026-10-30: a few free ("me parece demasiado cobrar por eso").
   // Counted as the person creates them, never the ones the app brings.
   newCategories: { free: 5, per: 'ever' },

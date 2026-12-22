@@ -79,6 +79,8 @@ export class MorePage {
   readonly demo = inject(DemoService);
   private readonly view = inject(ViewPrefsService);
   readonly pro = inject(PaywallService);
+  /** The tax simulator is free during the closed test (plan.ts); no PRO tag while it is. */
+  readonly taxPaid = PLAN.tax.free === 0;
   readonly feedback = inject(FeedbackService);
   /** Movements saved from bank messages this month, for the free card. */
   private readonly messagesUsed = signal(0);

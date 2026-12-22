@@ -3186,7 +3186,7 @@ export const UI_EN: Record<keyof typeof UI_ES, string> = {
   'tour.accounts.7.title': "Set up your credit card",
   'tour.accounts.7.text': "When you create or edit your card, enter the total limit and the available credit your bank shows. With that, the app works out how much you owe or whether you have a balance in your favour.\n\nDon't know the total limit? You can enter only what you owe. The movements you already recorded will not change.",
   'tour.more.7.title': "Finance Pro",
-  'tour.more.7.text': "The free version includes the basics. With Finance Pro you can use other currencies, more statements, more accounts with interest, loans, caps and goals, more banks read from their notifications, the full report with its Excel file, the income tax simulator, and create your own categories. See your current plan here.",
+  'tour.more.7.text': "The free version includes the basics. With Finance Pro you can use other currencies, more statements, more accounts with interest, loans, caps and goals, more banks read from their notifications, the full report with its Excel file, and create your own categories. See your current plan here.",
   'tour.pro.1.title': "What it includes",
   'tour.pro.1.text': "Everything the app can do, without limits. What you already recorded is always yours to see, paying or not.",
   'tour.pro.2.title': "Yearly or monthly plan",
