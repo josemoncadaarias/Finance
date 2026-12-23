@@ -76,6 +76,22 @@ export function inHandHint(
 }
 
 /**
+ * The words under "% aporte a salud": the flat rate of each kind of work, or,
+ * under the 2027 reform, the steps of the IBC in minimum wages for this kind
+ * of work (`healthStepsOf`). `sheet` is the spreadsheet, which carries the
+ * reform's switch, so from 2027 it always explains the steps.
+ */
+export function healthHint(
+  inputs: Pick<TaxInputs, 'employment' | 'year' | 'reform'>,
+  text: Pick<TaxText, 'healthFlat' | 'healthEmployeeReform' | 'healthIndependentReform'>,
+  sheet = false,
+): string {
+  const reform = sheet ? inputs.year >= REFORM_FROM_YEAR : underReform(inputs);
+  if (!reform) return text.healthFlat;
+  return inputs.employment === 'independent' ? text.healthIndependentReform : text.healthEmployeeReform;
+}
+
+/**
  * `gloss` is only ever set by a translation: what the Spanish label of a box
  * means, shown beside it in the reader's language. Spanish rows have none.
  */
@@ -190,6 +206,12 @@ export const TAX_TEXT = {
   inHandIntegral: 'Tu salario integral, que ya trae la prima y las cesantías, en promedio al mes.',
   inHandIndependentSeverance: 'Lo que facturas por tu trabajo y los intereses de las cesantías del año anterior, en promedio al mes. No cuenta las cesantías, porque van al fondo y no a tu cuenta.',
   inHandIndependent: 'Lo que facturas por tu trabajo, en promedio al mes.',
+  // The hint of "% aporte a salud" (`healthHint`): the flat rule before the
+  // 2027 reform, its steps under it (law.ts HEALTH_EMPLOYEE_REFORM and
+  // HEALTH_INDEPENDENT_REFORM).
+  healthFlat: '4% como empleado, 12,5% como independiente.',
+  healthEmployeeReform: 'Con la reforma de 2027, el porcentaje depende de cuántos salarios mínimos es tu IBC: 4% hasta 3 salarios mínimos, 4,5% hasta 4, 5,5% hasta 10, 6% hasta 20 y 6,5% por encima de 20. El porcentaje de tu tramo se aplica a todo tu IBC. Sin la reforma, es el 4%.',
+  healthIndependentReform: 'Con la reforma de 2027, el porcentaje depende de cuántos salarios mínimos es tu IBC: 12,5% hasta 3 salarios mínimos, 13% hasta 4, 13,5% hasta 10 y 14% por encima de 10. El porcentaje de tu tramo se aplica a todo tu IBC. Sin la reforma, es el 12,5%.',
   leftLine: 'Ya sin impuestos, aportes, pólizas ni lo que apartas para la renta',
   leftSee: 'Ver cómo se calcula',
   leftSplit: 'De tu salario {payroll} · de otros ingresos {other}',
@@ -449,7 +471,7 @@ export const TAX_FORM: readonly FormSection[] = [
         label: 'De lo no salarial, lo que sí cuenta para el IBC',
         hint: 'Lo que pasa del 40% de tu pago mensual. Ya está sumado en el IBC.',
       },
-      { kind: 'input', key: 'healthScaled', format: 'percent', label: '% aporte a salud', hint: '4% como empleado, 12,5% como independiente.' },
+      { kind: 'input', key: 'healthScaled', format: 'percent', label: '% aporte a salud', hint: '{healthRule}' },
       { kind: 'input', key: 'pensionScaled', format: 'percent', label: '% aporte a pensión', hint: '4% como empleado, 16% como independiente.' },
       {
         kind: 'input', key: 'solidarityScaled', format: 'percent',

@@ -44,7 +44,7 @@ import {
 import {
   TAX_FORM, rowApplies,
   type FieldFormat, type FormRow, type InputKey, type ResultKey,
-  inHandHint,
+  healthHint, inHandHint,
 } from '../../core/tax/tax-form';
 import { formWithCaps, sourceIn, taxWords } from '../../core/tax/tax-words';
 import type { EmploymentKind, TaxInputs } from '../../core/tax/types';
@@ -142,10 +142,14 @@ export class TaxPage {
   /** What "Lo que te llega al mes" holds, said for this kind of salary. */
   private readonly inHandShown = computed(() =>
     inHandHint(this.inputs(), taxWords(this.i18n.language()).text));
+  /** The health rate's hint: the flat rule, or the 2027 reform's steps. */
+  private readonly healthRuleShown = computed(() =>
+    healthHint(this.inputs(), taxWords(this.i18n.language()).text));
   /** The form in the screen's language, with those caps written in. */
   readonly form = computed(() => {
     const [globalCapUvt, labourExemptCapUvt] = this.capsShown().split('|').map(Number);
-    return formWithCaps(taxWords(this.i18n.language()).form, { globalCapUvt, labourExemptCapUvt }, this.inHandShown());
+    return formWithCaps(taxWords(this.i18n.language()).form, { globalCapUvt, labourExemptCapUvt },
+      this.inHandShown(), this.healthRuleShown());
   });
 
   /** The year's UVT, minimum wage and inflationary component, with their standing. */
