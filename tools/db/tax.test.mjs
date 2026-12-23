@@ -885,3 +885,26 @@ test('an integral salary adds no prima nor cesantías to what reaches you, and s
     assert.equal(row.hint, words.text.inHandIntegral, language);
   }
 });
+
+test('the health rate says the flat rule before the reform and its steps under it', async () => {
+  const { healthHint, TAX_TEXT } = await import('../../src/app/core/tax/tax-form.ts');
+  const { formWithCaps, taxWords } = await import('../../src/app/core/tax/tax-words.ts');
+  assert.equal(healthHint({ employment: 'ordinary', year: 2026 }, TAX_TEXT), TAX_TEXT.healthFlat);
+  assert.equal(healthHint({ employment: 'ordinary', year: 2027, reform: false }, TAX_TEXT), TAX_TEXT.healthFlat);
+  assert.equal(healthHint({ employment: 'integral', year: 2027 }, TAX_TEXT), TAX_TEXT.healthEmployeeReform);
+  assert.equal(healthHint({ employment: 'independent', year: 2027 }, TAX_TEXT), TAX_TEXT.healthIndependentReform);
+  // The spreadsheet from 2027 carries the switch, so it explains the steps.
+  assert.equal(healthHint({ employment: 'ordinary', year: 2027, reform: false }, TAX_TEXT, true),
+    TAX_TEXT.healthEmployeeReform);
+  // The words name the steps law.ts really uses.
+  assert.match(TAX_TEXT.healthEmployeeReform, /4% hasta 3 .*4,5% hasta 4, 5,5% hasta 10, 6% hasta 20 y 6,5% por encima de 20/);
+  assert.match(TAX_TEXT.healthIndependentReform, /12,5% hasta 3 .*13% hasta 4, 13,5% hasta 10 y 14% por encima de 10/);
+
+  for (const language of ['es', 'en']) {
+    const words = taxWords(language);
+    const form = formWithCaps(words.form, { globalCapUvt: 1180, labourExemptCapUvt: 630 }, '',
+      healthHint({ employment: 'ordinary', year: 2027 }, words.text));
+    const row = form.flatMap(s => s.rows).find(r => r.kind === 'input' && r.key === 'healthScaled');
+    assert.equal(row.hint, words.text.healthEmployeeReform, language);
+  }
+});

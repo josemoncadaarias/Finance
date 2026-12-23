@@ -115,17 +115,21 @@ function translateSection(section: FormSection, words: SectionWords | undefined)
  * `{exemptCap}` in titles, labels, hints and notes become the UVT the
  * simulation really uses (Jose, 2026-12-14: the label said 1.340 while 2027
  * used 1.180). Figures keep Colombian formatting in both languages.
+ * `{inHand}` and `{healthRule}` become words chosen for the inputs
+ * (`inHandHint`, `healthHint`).
  */
 export function formWithCaps(
   form: readonly FormSection[], caps: { globalCapUvt: number; labourExemptCapUvt: number },
   inHand = '',
+  healthRule = '',
 ): FormSection[] {
   // Spanish groups four digits only by choice, so the dot is written here.
   const shown = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const fill = <T extends string | undefined>(text: T): T => (text === undefined ? text : text
     .replace(/\{globalCap\}/g, shown(caps.globalCapUvt))
     .replace(/\{exemptCap\}/g, shown(caps.labourExemptCapUvt))
-    .replace(/\{inHand\}/g, inHand) as T);
+    .replace(/\{inHand\}/g, inHand)
+    .replace(/\{healthRule\}/g, healthRule) as T);
   return form.map(section => ({
     ...section,
     title: fill(section.title),

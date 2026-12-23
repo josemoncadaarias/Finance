@@ -373,7 +373,8 @@ next run's) and keep this table up to date:
 | 1.0.1240 | `45391d7` (2026-12-21) | #403, #404 (the tax simulator's "Falta publicar" for a draft UVT or an agreed minimum wage, and "Tope del 10 % por dependientes (UVT al mes)") |
 | 1.0.1241 | `adff9ea` (2026-12-21) | #405 (the tax simulator's "Te queda para gastar cada mes": a card under the verdict and the section "Lo que te queda cada mes", step by step) |
 | 1.0.1242 | `edb64a5` (2026-12-21) | #406 (the tax simulator's "Lo que te llega al mes" says what it holds for the kind of salary) |
-| next (1.0.1243) | - | #407 (the tax simulator's "Te queda para gastar cada mes" split into what is left from the salary (to compare with a payslip) and what the other income adds); #408 (the tax simulator free during the closed test: no PRO tag on it, the Pro screen and the tour no longer name it) |
+| 1.0.1243 | `5c94843` (2026-12-22) | #407 (the tax simulator's "Te queda para gastar cada mes" split into what is left from the salary (to compare with a payslip) and what the other income adds); #408 (the tax simulator free during the closed test: no PRO tag on it, the Pro screen and the tour no longer name it) |
+| next (1.0.1244) | - | the tax simulator's "% aporte a salud" hint: the flat rate before the 2027 reform, the steps of the IBC in minimum wages under it |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app

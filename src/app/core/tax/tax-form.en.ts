@@ -101,6 +101,9 @@ export const TAX_TEXT_EN: TaxText = {
   inHandIntegral: 'Your salario integral, which already holds the prima and the cesantías, on average a month.',
   inHandIndependentSeverance: "What you bill for your work and the interest on last year's cesantías, on average a month. It leaves out the cesantías, which go to the fund and not to your account.",
   inHandIndependent: 'What you bill for your work, on average a month.',
+  healthFlat: '4% as an employee, 12,5% as self-employed.',
+  healthEmployeeReform: 'With the 2027 reform, the rate depends on how many minimum wages your IBC is: 4% up to 3 minimum wages, 4,5% up to 4, 5,5% up to 10, 6% up to 20 and 6,5% above 20. The rate of your step applies to your whole IBC. Without the reform, it is 4%.',
+  healthIndependentReform: 'With the 2027 reform, the rate depends on how many minimum wages your IBC is: 12,5% up to 3 minimum wages, 13% up to 4, 13,5% up to 10 and 14% above 10. The rate of your step applies to your whole IBC. Without the reform, it is 12,5%.',
   leftLine: 'After taxes, contributions, policies and what you set aside for the tax',
   leftSee: 'See how it is worked out',
   leftSplit: 'From your salary {payroll} · from other income {other}',
@@ -333,7 +336,7 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
         label: 'Of the non-salary payments, what does count for the IBC',
         hint: 'What passes 40% of your monthly pay. Already added into the IBC.',
       },
-      'input.healthScaled': { label: 'Health contribution %', hint: '4% as an employee, 12,5% as self-employed.' },
+      'input.healthScaled': { label: 'Health contribution %', hint: '{healthRule}' },
       'input.pensionScaled': { label: 'Pension contribution %', hint: '4% as an employee, 16% as self-employed.' },
       'input.solidarityScaled': {
         label: 'Pension solidarity fund %',
