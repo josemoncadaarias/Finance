@@ -13,7 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import jsdom from 'jsdom';
 
-import { monthsOfPay, payslipOf, simulate } from '../../src/app/core/tax/cedula-general.ts';
+import { freeOfMonth, monthsOfPay, payslipOf, simulate } from '../../src/app/core/tax/cedula-general.ts';
 import { defaultInputs, fillGaps } from '../../src/app/core/tax/defaults.ts';
 import { SPREADSHEET_2026 } from './tax-spreadsheet-2026.mjs';
 import {
@@ -306,10 +306,15 @@ function assertPayslipsMatch(sheet, inputs, overrides, story) {
   const { value } = evaluatorFor(sheet.spec, overrides);
   const slips = payslipOf(inputs);
   assert.equal(sheet.payslipMonthCells.length, slips.length, `${story}: one payslip cell per month`);
+  const result = simulate(inputs);
   slips.forEach((slip, at) => {
     const got = value(sheet.payslipMonthCells[at]);
     assert.ok(Math.abs(got - slip.netMinor / 100) <= 0.05,
       `${story}: payslip of month ${at + 1} works out to ${got}, the app says ${slip.netMinor / 100}`);
+    const free = freeOfMonth(slip, result).freeMinor / 100;
+    const gotFree = value(sheet.payslipFreeCells[at]);
+    assert.ok(Math.abs(gotFree - free) <= 0.05,
+      `${story}: free of month ${at + 1} works out to ${gotFree}, the app says ${free}`);
   });
 }
 

@@ -3341,7 +3341,7 @@ export const UI_ES = {
   'tour.tax.11.title': "Lo que te queda cada mes",
   'tour.tax.11.text': "Bajo el resultado ves cuánto te queda para gastar cada mes: lo que te llega, menos impuestos, aportes, pólizas de salud, intereses de vivienda y lo que apartas para la renta. Tócalo para ver el cálculo paso a paso.",
   'tour.tax.12.title': 'Lo que te llega en la colilla',
-  'tour.tax.12.text': 'Si eres empleado, bajo el resultado ves primero lo que te llega en la colilla de un mes normal, y aparte los meses que cambian, como junio y diciembre si recibes prima. Debajo está lo que te queda para gastar en promedio al mes. Tócalo para ver tu colilla mes a mes: qué te pagan y qué te descuentan.',
+  'tour.tax.12.text': 'Si eres empleado, bajo el resultado ves primero lo que te llega en la colilla de un mes normal y lo que te queda libre ese mes, ya sin lo que apartas para la renta ni tus aportes propios. Aparte ves los meses que cambian, como junio y diciembre si recibes prima. Tócalo para ver tu colilla mes a mes: qué te pagan, qué te descuentan y qué te queda libre.',
   'tour.review.1.title': "Movimientos por revisar",
   'tour.review.1.text': "Movimientos que la app leyó de un extracto o de los mensajes de tus bancos. Nada se guarda hasta que tú lo confirmes.",
   'tour.review.2.title': "Cada extracto o banco, en una fila",

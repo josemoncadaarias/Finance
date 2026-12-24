@@ -34,7 +34,7 @@ import { YieldsRepository } from '../../core/database/repositories/yields.reposi
 import { YieldsReportService } from '../../core/report/yields-report.service';
 import { TaxSimulationsRepository } from '../../core/database/repositories/tax-simulations.repository';
 import {
-  BENEFIT_KEYS, EMPLOYMENT_DEFAULTS, benefitsOf, monthOfPay, monthsOfPay, payslipOf, previousEmploymentOf, previousSalaryOf,
+  BENEFIT_KEYS, EMPLOYMENT_DEFAULTS, benefitsOf, freeOfMonth, monthOfPay, monthsOfPay, payslipOf, previousEmploymentOf, previousSalaryOf,
   simulate, usualPayslipOf, withholdingOf, type MonthOfPay, type PayslipMonth,
 } from '../../core/tax/cedula-general';
 import { REFORM_FROM_YEAR, rateBandsOf, underReform, withReform } from '../../core/tax/law';
@@ -807,20 +807,37 @@ export class TaxPage {
   /** The month of the payslip list that is open, one at a time. */
   readonly payslipOpen = signal<number | null>(null);
 
+  /** What is left free each month once the person's own payments come off its payslip. */
+  readonly payslipFree = computed(() => {
+    const result = this.result();
+    return this.payslip().map(slip => freeOfMonth(slip, result));
+  });
+
+  /** The usual month's free figure: the same month the card shows first. */
+  readonly usualFree = computed(() => {
+    const usual = this.usualPayslip();
+    return usual ? this.payslipFree()[usual.month]?.freeMinor ?? null : null;
+  });
+
   /** The months that differ because of the prima or the cesantías' interest, said under the usual one. */
   readonly payslipExtras = computed(() => {
     const months = this.payslip();
-    const lines: { label: string; netMinor: number }[] = [];
+    const free = this.payslipFree();
+    const lines: { label: string; netMinor: number; freeMinor: number }[] = [];
     const interest = months[0];
-    if (interest && interest.interestMinor > 0) lines.push({ label: this.text.payslipInterest, netMinor: interest.netMinor });
+    if (interest && interest.interestMinor > 0) {
+      lines.push({ label: this.text.payslipInterest, netMinor: interest.netMinor, freeMinor: free[0].freeMinor });
+    }
     const june = months[5];
     const december = months[11];
     const withPrima = (month?: PayslipMonth): month is PayslipMonth => !!month && month.primaMinor > 0;
     if (withPrima(june) && withPrima(december) && june.netMinor === december.netMinor) {
-      lines.push({ label: this.text.payslipPrimaBoth, netMinor: june.netMinor });
+      lines.push({ label: this.text.payslipPrimaBoth, netMinor: june.netMinor, freeMinor: free[5].freeMinor });
     } else {
-      if (withPrima(june)) lines.push({ label: this.text.payslipJune, netMinor: june.netMinor });
-      if (withPrima(december)) lines.push({ label: this.text.payslipDecember, netMinor: december.netMinor });
+      if (withPrima(june)) lines.push({ label: this.text.payslipJune, netMinor: june.netMinor, freeMinor: free[5].freeMinor });
+      if (withPrima(december)) {
+        lines.push({ label: this.text.payslipDecember, netMinor: december.netMinor, freeMinor: free[11].freeMinor });
+      }
     }
     return lines;
   });

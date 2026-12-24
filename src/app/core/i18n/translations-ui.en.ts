@@ -3337,7 +3337,7 @@ export const UI_EN: Record<keyof typeof UI_ES, string> = {
   'tour.tax.11.title': "What's left each month",
   'tour.tax.11.text': "Under the result you see how much is left to spend each month: what reaches you, less taxes, contributions, health policies, housing interest and what you set aside for the tax. Tap it to see the steps.",
   'tour.tax.12.title': 'What reaches you on your payslip',
-  'tour.tax.12.text': "If you are an employee, under the result you first see what a usual month's payslip brings, and apart the months that change, like June and December if you receive the prima. Under it is what is left to spend on average a month. Tap it to see your payslip month by month: what you are paid and what is taken off.",
+  'tour.tax.12.text': "If you are an employee, under the result you first see what a usual month's payslip brings and what is left free that month, once what you set aside for the tax and your own contributions are taken off. Apart you see the months that change, like June and December if you receive the prima. Tap it to see your payslip month by month: what you are paid, what is taken off and what is left free.",
   'tour.review.1.title': "Movements to review",
   'tour.review.1.text': "Movements the app read from a statement or your banks' messages. Nothing is saved until you confirm it.",
   'tour.review.2.title': "Each statement or bank, on one row",

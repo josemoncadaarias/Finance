@@ -80,8 +80,18 @@
           <span class="left-tag">{{ text.payslipTitle }}</span>
           <span class="left-figure">{{ money(usual.netMinor) }}</span>
           <span class="left-line">{{ payslipCountLine(usual.count) }}</span>
+          @if (usualFree() !== null) {
+            <span class="left-pair free" [class.short]="usualFree()! < 0">
+              <span>{{ text.payslipFree }}</span><b>{{ money(usualFree()!) }}</b>
+            </span>
+          }
           @for (extra of payslipExtras(); track extra.label) {
-            <span class="left-pair"><span>{{ extra.label }}</span><b>{{ money(extra.netMinor) }}</b></span>
+            <span class="left-extra">
+              <span class="left-pair"><span>{{ extra.label }}</span><b>{{ money(extra.netMinor) }}</b></span>
+              <span class="left-pair sub" [class.short]="extra.freeMinor < 0">
+                <span>{{ text.payslipFree }}</span><b>{{ money(extra.freeMinor) }}</b>
+              </span>
+            </span>
           }
           <span class="left-pair average" [class.short]="result().leftPerMonthMinor < 0">
             <span>{{ text.payslipAverage }}</span><b>{{ money(result().leftPerMonthMinor) }}</b>
@@ -522,13 +532,17 @@
                             <div class="payslip" [class.open]="payslipOpen() === i" [class.off]="slip.grossMinor <= 0">
                               <button type="button" class="payslip-head" (click)="togglePayslip(i)"
                                       [attr.aria-expanded]="payslipOpen() === i" [disabled]="slip.grossMinor <= 0">
+                                @let free = payslipFree()[i];
                                 <span class="payslip-name">
                                   <b>{{ name }}</b>
                                   @if (slip.primaMinor > 0) { <small class="payslip-tag">{{ text.payslipWithPrima }}</small> }
                                   @if (slip.interestMinor > 0) { <small class="payslip-tag">{{ text.payslipWithInterest }}</small> }
                                 </span>
                                 @if (slip.grossMinor > 0) {
-                                  <b class="payslip-net" [class.owes]="slip.netMinor < 0">{{ money(slip.netMinor) }}</b>
+                                  <span class="payslip-figures">
+                                    <b class="payslip-net" [class.owes]="slip.netMinor < 0">{{ money(slip.netMinor) }}</b>
+                                    <small class="payslip-free" [class.owes]="free.freeMinor < 0">{{ text.payslipFreeShort }} {{ money(free.freeMinor) }}</small>
+                                  </span>
                                   <ion-icon class="ui-chev" [name]="payslipOpen() === i ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
                                 } @else {
                                   <small class="payslip-net mu">{{ text.payslipNotWorked }}</small>
@@ -545,6 +559,17 @@
                                   @if (slip.voluntaryMinor > 0) { <span><small>{{ text.payslipVoluntary }}</small><b>{{ money(slip.voluntaryMinor) }}</b></span> }
                                   @if (slip.healthPolicyMinor > 0) { <span><small>{{ text.payslipHealth }}</small><b>{{ money(slip.healthPolicyMinor) }}</b></span> }
                                   <span class="total"><small>{{ text.payslipNet }}</small><b>{{ money(slip.netMinor) }}</b></span>
+                                  @if (free.otherMinor !== 0) { <span><small>{{ text.payslipOtherIn }}</small><b>{{ money(free.otherMinor) }}</b></span> }
+                                  @if (free.voluntaryOwnMinor > 0) { <span><small>{{ text.payslipVoluntaryOwn }}</small><b>{{ money(free.voluntaryOwnMinor) }}</b></span> }
+                                  @if (free.housingMinor > 0) { <span><small>{{ text.payslipHousing }}</small><b>{{ money(free.housingMinor) }}</b></span> }
+                                  @if (free.saveMinor > 0) { <span><small>{{ text.payslipSave }}</small><b>{{ money(free.saveMinor) }}</b></span> }
+                                  <span class="total free" [class.owes]="free.freeMinor < 0">
+                                    <small>{{ text.payslipFree }}
+                                      <span class="ui-info" role="button" (click)="$event.stopPropagation(); info.set(text.payslipFreeHint)"
+                                            [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span>
+                                    </small>
+                                    <b>{{ money(free.freeMinor) }}</b>
+                                  </span>
                                 </div>
                               }
                             </div>

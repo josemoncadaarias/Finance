@@ -480,6 +480,42 @@ export function payslipOf(input: TaxInputs): PayslipMonth[] {
   });
 }
 
+/** What is left free in a month once the person's own payments are taken off its payslip. */
+export interface MonthFree {
+  /** What the other income adds a month, less what was withheld from it (the year's average). */
+  otherMinor: number;
+  /** Voluntary contributions paid outside the payroll, a month. */
+  voluntaryOwnMinor: number;
+  /** Housing or ICETEX interest paid, a month. */
+  housingMinor: number;
+  /** What is set aside each month for the income tax. */
+  saveMinor: number;
+  /** The payslip's net plus the other income, less the three above. */
+  freeMinor: number;
+}
+
+/**
+ * A month's payslip turned into what is left free that month (Jose,
+ * 2026-12-24: "cuanto me va quedar neto neto de acuerdo a ese mes y quitando
+ * lo que ahorro para impuesto de renta, lo que paso a pensión voluntaria").
+ * The payslip is that month's own; the rest are the same monthly figures
+ * "Te queda para gastar cada mes" takes off, so the twelve months average to
+ * `leftPerMonthMinor` to the rounding.
+ */
+export function freeOfMonth(
+  slip: Pick<PayslipMonth, 'netMinor'>,
+  result: Pick<TaxResult, 'otherLeftPerMonthMinor' | 'voluntaryOwnPerMonthMinor' | 'housingPaidPerMonthMinor' | 'savePerMonthMinor'>,
+): MonthFree {
+  const otherMinor = result.otherLeftPerMonthMinor;
+  const voluntaryOwnMinor = result.voluntaryOwnPerMonthMinor;
+  const housingMinor = result.housingPaidPerMonthMinor;
+  const saveMinor = result.savePerMonthMinor;
+  return {
+    otherMinor, voluntaryOwnMinor, housingMinor, saveMinor,
+    freeMinor: slip.netMinor + otherMinor - voluntaryOwnMinor - housingMinor - saveMinor,
+  };
+}
+
 /**
  * The payslip of a usual month: among the months worked with no prima and no
  * cesantías' interest, the net most of them share (the earliest on a tie).
