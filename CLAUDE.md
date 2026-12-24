@@ -376,7 +376,7 @@ next run's) and keep this table up to date:
 | 1.0.1243 | `5c94843` (2026-12-22) | #407 (the tax simulator's "Te queda para gastar cada mes" split into what is left from the salary (to compare with a payslip) and what the other income adds); #408 (the tax simulator free during the closed test: no PRO tag on it, the Pro screen and the tour no longer name it) |
 | 1.0.1244 | `3f6c357` (2026-12-23) | #409 (the tax simulator's "% aporte a salud" hint: the flat rate before the 2027 reform, the steps of the IBC in minimum wages under it) |
 | 1.0.1245 | `21cafa7` (2026-12-24) | #410 (the tax simulator shows first what reaches the account on a usual month's payslip, June and December with the prima and January with the cesantías' interest apart, then the year's average; "Tu colilla, mes a mes" in "Lo que te queda cada mes" and in the spreadsheet) |
-| next (1.0.1246) | - | what is left free each month beside each payslip: the payslip plus the other income, less own voluntary contributions, housing interest and the saving for the tax; on the card, in "Tu colilla, mes a mes" and in the spreadsheet |
+| next (1.0.1246) | - | #411 (what is left free each month beside each payslip: the payslip plus the other income, less own voluntary contributions, housing interest and the saving for the tax; on the card, in "Tu colilla, mes a mes" and in the spreadsheet) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
