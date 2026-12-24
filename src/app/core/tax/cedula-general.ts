@@ -401,6 +401,105 @@ export function withholdingOf(
   });
 }
 
+/**
+ * One month's payslip (colilla): what the employer pays that month and what
+ * it takes off, as the app works it out (Jose, 2026-12-24: "mostrar primero
+ * lo que llegara tal cual en la colilla ... las primas solo llegan en junio y
+ * diciembre"). The yearly figures of "Lo que te queda cada mes" are these
+ * twelve months averaged; this is the month as it reaches the account.
+ */
+export interface PayslipMonth {
+  /** The month's salary (`MonthOfPay.payMinor`). */
+  payMinor: number;
+  /** Half the legal prima, in June and December only. */
+  primaMinor: number;
+  /** The cesantías' interest, in January only. The cesantías go to the fund and are never here. */
+  interestMinor: number;
+  /** "Otros ingresos laborales" spread evenly over the months worked. */
+  otherMinor: number;
+  /** pay + prima + interest + other. */
+  grossMinor: number;
+  contributionsMinor: number;
+  /** The month's withholding: the payslip's figure if typed, else the app's (pay and prima). */
+  withheldMinor: number;
+  /** Payroll voluntary contributions, as typed, spread over the months worked. */
+  voluntaryMinor: number;
+  /** Prepaid health and health policies, as typed, spread over the months worked. */
+  healthPolicyMinor: number;
+  /** What reaches the account: gross less everything taken off. */
+  netMinor: number;
+}
+
+/** The usual payslip of the year: the figure most months share, and how many share it. */
+export interface UsualPayslip {
+  netMinor: number;
+  /** The first month (0 = January) that pays it. */
+  month: number;
+  /** How many months of the year pay exactly this. */
+  count: number;
+}
+
+/**
+ * A yearly figure spread evenly over the months worked, each its share to the
+ * cent (the spreadsheet does the same with ROUND, so the two agree).
+ */
+function spreadOver(totalMinor: number, worked: readonly boolean[]): number[] {
+  const count = worked.filter(Boolean).length;
+  if (count === 0 || totalMinor === 0) return worked.map(() => 0);
+  const share = Math.round(totalMinor / count);
+  return worked.map(on => (on ? share : 0));
+}
+
+/**
+ * The twelve payslips of the year, January first, from the same months the
+ * rest of the simulator works with (`monthsOfPay`, `benefitsOf`,
+ * `withholdingOf`), so the twelve add up to the year: their average is
+ * "Te queda de tu salario" (`payrollLeftPerMonthMinor`) to the rounding.
+ * Only employees have a payslip; an independent gets an empty list.
+ */
+export function payslipOf(input: TaxInputs): PayslipMonth[] {
+  if (input.employment === 'independent') return [];
+  const months = monthsOfPay(input);
+  const benefits = benefitsOf(input, months);
+  const withholding = withholdingOf(input, months, benefits);
+  const worked = months.map(month => month.payMinor > 0);
+  const other = spreadOver(input.otherLabourIncomeMinor, worked);
+  const voluntary = spreadOver(input.voluntaryPayrollMinor, worked);
+  const health = spreadOver(input.healthPolicyMinor, worked);
+  return months.map((month, at) => {
+    const primaMinor = withholding[at].primaMinor;
+    const interestMinor = withholding[at].interestMinor;
+    const grossMinor = month.payMinor + primaMinor + interestMinor + other[at];
+    const contributionsMinor = month.contributionsMinor;
+    const withheldMinor = withholding[at].withheldMinor;
+    return {
+      payMinor: month.payMinor, primaMinor, interestMinor, otherMinor: other[at], grossMinor,
+      contributionsMinor, withheldMinor, voluntaryMinor: voluntary[at], healthPolicyMinor: health[at],
+      netMinor: grossMinor - contributionsMinor - withheldMinor - voluntary[at] - health[at],
+    };
+  });
+}
+
+/**
+ * The payslip of a usual month: among the months worked with no prima and no
+ * cesantías' interest, the net most of them share (the earliest on a tie).
+ * Null when no such month exists.
+ */
+export function usualPayslipOf(months: readonly PayslipMonth[]): UsualPayslip | null {
+  const counts = new Map<number, UsualPayslip>();
+  months.forEach((month, at) => {
+    if (month.payMinor <= 0 || month.primaMinor > 0 || month.interestMinor > 0) return;
+    const seen = counts.get(month.netMinor);
+    if (seen) seen.count++;
+    else counts.set(month.netMinor, { netMinor: month.netMinor, month: at, count: 1 });
+  });
+  let best: UsualPayslip | null = null;
+  for (const one of counts.values()) {
+    if (!best || one.count > best.count || (one.count === best.count && one.month < best.month)) best = one;
+  }
+  return best;
+}
+
 /** The tax owed on a base expressed in UVT, by the table of art. 241. */
 export function taxInUvt(baseUvt: number, bands: readonly UvtBand[] = RATE_BANDS): number {
   let owed = 0;

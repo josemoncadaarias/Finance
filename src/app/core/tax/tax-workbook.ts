@@ -29,7 +29,7 @@ import {
   CONTRIBUTION_CEILING_WAGES, DEPENDENT_DEDUCTION_SHARE_SCALED, E_INVOICE_SHARE_SCALED,
   NON_SALARY_FREE_SHARE_SCALED, SEVERANCE_INTEREST_SCALED,
   EMPLOYMENT_DEFAULTS, HOUSING_INTEREST_CAP_UVT, MAX_DEPENDENTS, RATE_SCALE, SEVERANCE_EXEMPT_STEPS,
-  benefitsOf, monthOfPay, monthsOfPay, previousEmploymentOf, previousSalaryOf, receivesSeverance, simulate, withholdingOf,
+  benefitsOf, monthOfPay, monthsOfPay, payslipOf, previousEmploymentOf, previousSalaryOf, receivesSeverance, simulate, withholdingOf,
 } from './cedula-general';
 import {
   CAPS_CURRENT, CAPS_REFORM, HEALTH_EMPLOYEE_REFORM, HEALTH_INDEPENDENT_REFORM, RATE_BANDS_CURRENT,
@@ -462,6 +462,8 @@ export interface TaxSheet {
   resultCells: Partial<Record<ResultKey, { ref: string; format: FieldFormat }>>;
   monthCells: string[];
   extraCells: string[];
+  /** Each month's payslip net, January first; empty for an independent. */
+  payslipMonthCells: string[];
   /**
    * Each month's salary, January first. Yellow and unlocked: while the month
    * is the usual one it holds a formula following the monthly salary, and
@@ -505,6 +507,8 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
   const pensionMonthCells: string[] = [];
   const solidarityMonthCells: string[] = [];
   const contribMonthCells: string[] = [];
+  const primaMonthCells: string[] = [];
+  const payslipMonthCells: string[] = [];
   const followingCells: string[] = [];
   let reformCell: string | null = null;
   const formulas: { cell: SheetCell; build: () => string; cached: number | string }[] = [];
@@ -834,6 +838,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
                 const exemptRef = cellRef(line, EXEMPT_COL);
                 const primaRef = cellRef(line, PRIMA_COL);
                 const primaBase = cellRef(line, PRIMA_BASE_COL);
+                primaMonthCells.push(primaRef);
                 const uvt = () => i('uvtMinor');
                 const monthly = (uvts: number | string) => cents(`${uvts}*${uvt()}/12`);
                 const helper = (col: number, style: string, build: () => string, cached: number) =>
@@ -890,6 +895,63 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
                   followingCells.push(ref);
                 }
                 monthCells.push(ref);
+              });
+              break;
+            }
+
+            case 'payslipMonths': {
+              // Each month's payslip as `payslipOf`: beside it what is
+              // paid (salary, prima, interest, other labour income spread
+              // over the months worked), the contributions, the withholding
+              // and the other deductions spread the same way.
+              const slips = payslipOf(inputs);
+              if (slips.length === 0) break;
+              const head = next();
+              put(head, LABEL, 'labelBold', { text: text.sheetPayslipHead });
+              put(head, HINT, 'hint', { text: text.sheetPayslipHint });
+              put(head, HEALTH_COL, 'labelBold', { text: text.sheetPayslipGross });
+              put(head, PENSION_COL, 'labelBold', { text: text.sheetPayslipContributions });
+              put(head, SOLIDARITY_COL, 'labelBold', { text: text.sheetPayslipWithheld });
+              put(head, CONTRIB_COL, 'labelBold', { text: text.sheetPayslipOthers });
+              const worked = () => `(${ranges.pay.map(pay => `IF(${pay}>0,1,0)`).join('+')})`;
+              const share = (total: string) => `IF(${worked()}=0,0,${cents(`${total}/${worked()}`)})`;
+              slips.forEach((slip, at) => {
+                const line = next();
+                put(line, LABEL, 'label', { text: fill(text.sheetPayslipMonth, { month: words.months[at] }) });
+                const net = put(line, VALUE, 'computedMoney');
+                payslipMonthCells.push(cellRef(line, VALUE));
+                const gross = cellRef(line, HEALTH_COL);
+                const contributions = cellRef(line, PENSION_COL);
+                const withheld = cellRef(line, SOLIDARITY_COL);
+                const others = cellRef(line, CONTRIB_COL);
+                const pay = () => ranges.pay[at];
+                const interest = () => (severance(inputs) && at === 0 ? `+${i('severanceInterestMinor')}` : '');
+                formulas.push({
+                  cell: put(line, HEALTH_COL, 'computedMoney'),
+                  build: () => `${pay()}+${primaMonthCells[at]}${interest()}`
+                    + `+IF(${pay()}>0,${share(i('otherLabourIncomeMinor'))},0)`,
+                  cached: sheetValue(slip.grossMinor, 'money'),
+                });
+                formulas.push({
+                  cell: put(line, PENSION_COL, 'computedMoney'),
+                  build: () => contribMonthCells[at],
+                  cached: sheetValue(slip.contributionsMinor, 'money'),
+                });
+                formulas.push({
+                  cell: put(line, SOLIDARITY_COL, 'computedMoney'),
+                  build: () => monthCells[at],
+                  cached: sheetValue(slip.withheldMinor, 'money'),
+                });
+                formulas.push({
+                  cell: put(line, CONTRIB_COL, 'computedMoney'),
+                  build: () => `IF(${pay()}>0,${share(i('voluntaryPayrollMinor'))}+${share(i('healthPolicyMinor'))},0)`,
+                  cached: sheetValue(slip.voluntaryMinor + slip.healthPolicyMinor, 'money'),
+                });
+                formulas.push({
+                  cell: net,
+                  build: () => `${gross}-${contributions}-${withheld}-${others}`,
+                  cached: sheetValue(slip.netMinor, 'money'),
+                });
               });
               break;
             }
@@ -966,6 +1028,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
     resultCells,
     monthCells,
     extraCells,
+    payslipMonthCells,
     salaryMonthCells,
     contributionMonthCells: {
       health: healthMonthCells, pension: pensionMonthCells, solidarity: solidarityMonthCells,

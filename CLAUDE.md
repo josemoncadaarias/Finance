@@ -374,7 +374,8 @@ next run's) and keep this table up to date:
 | 1.0.1241 | `adff9ea` (2026-12-21) | #405 (the tax simulator's "Te queda para gastar cada mes": a card under the verdict and the section "Lo que te queda cada mes", step by step) |
 | 1.0.1242 | `edb64a5` (2026-12-21) | #406 (the tax simulator's "Lo que te llega al mes" says what it holds for the kind of salary) |
 | 1.0.1243 | `5c94843` (2026-12-22) | #407 (the tax simulator's "Te queda para gastar cada mes" split into what is left from the salary (to compare with a payslip) and what the other income adds); #408 (the tax simulator free during the closed test: no PRO tag on it, the Pro screen and the tour no longer name it) |
-| next (1.0.1244) | - | the tax simulator's "% aporte a salud" hint: the flat rate before the 2027 reform, the steps of the IBC in minimum wages under it |
+| 1.0.1244 | `3f6c357` (2026-12-23) | #409 (the tax simulator's "% aporte a salud" hint: the flat rate before the 2027 reform, the steps of the IBC in minimum wages under it) |
+| next (1.0.1245) | - | #410 (the tax simulator shows first what reaches the account on a usual month's payslip, June and December with the prima and January with the cesantías' interest apart, then the year's average; "Tu colilla, mes a mes" in "Lo que te queda cada mes" and in the spreadsheet) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -1021,7 +1022,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1432 on 2026-12-21, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1440 on 2026-12-24, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -3219,6 +3220,46 @@ Pro's App Store products in RevenueCat.
    `voluntaryPerMonthMinor` are gone. The card under the verdict adds
    "De tu salario X · de otros ingresos Y" when there is other income.
    Tax tour step `since: 13`.
+   **The payslip first, then the average** (Jose, 2026-12-24: "mostrar
+   primero lo que llegara tal cual en la colilla, ya que las primas solo
+   llegan en junio y diciembre ... lo que realmente vemos en la colilla vs lo
+   que es el promedio al año"). `payslipOf` (`cedula-general.ts`) gives each
+   month's payslip from the same months as everything else (`monthsOfPay`,
+   `benefitsOf`, `withholdingOf`): that month's salary, half the prima in
+   June and December, the cesantías' interest in January (the cesantías
+   themselves go to the fund and are never on it), "Otros ingresos laborales"
+   spread evenly over the months with pay, less that month's contributions,
+   its withholding (the payslip's figure if typed, else the app's, prima
+   included), and the payroll voluntary contributions and the health
+   policies AS TYPED, spread the same way. Employees only; an independent
+   gets `[]` and the card stays as before. `usualPayslipOf`: among the months
+   with pay and no prima nor interest, the net most share (earliest on a
+   tie), with how many share it - so a 2027 year split by the April
+   solidarity step, or a month typed apart, still has one honest "usual
+   month". The card under the verdict, for an employee with a usual month:
+   "Te llega en la colilla de un mes normal" and the figure, "Así es tu pago
+   en N meses del año", then "En junio y en diciembre, con la prima" (one
+   line when both nets match, else one each) and "En enero, con los
+   intereses de las cesantías", then "Para gastar, en promedio al mes" with
+   `leftPerMonthMinor` (red below zero); the salary/other split moved off the
+   card (it stays in the section). "Lo que te queda cada mes" opens with
+   "Tu colilla, mes a mes" (special row `payslipMonths`, `when: 'employee'`):
+   twelve rows, month and net, tags "Con prima" / "Con intereses de
+   cesantías", one opened at a time with its parts; a month with no salary
+   but the prima still shows. Its first note and "Te queda de tu salario"'s
+   hint now say the salary group is the year's average. The spreadsheet's
+   planning section carries "Colilla de {mes}" rows: B the net, F paid, G
+   contributions (the month's cell), H withholding (the month's cell), I the
+   other deductions, as live formulas (months with pay counted with
+   IF(pay>0,1,0) - the test evaluator has no COUNTIF). Default chosen, not
+   asked: June and December show the prima and the salary as ONE payslip
+   (the parts list the prima apart, for a company that pays it on its own
+   slip). Assumed: the health policies are taken from the payroll (the
+   hint says the payslip brings more if not). Tests `tax-payslip.test.mjs`
+   (hand-worked: 5 million a month) and a live-formula test in
+   `tax-workbook.test.mjs`. Tax tour step `tour.tax.12` `since: 14`.
+   Checked: tests and the web build; **no browser in that session, so not
+   seen on a screen nor on the phone.**
    **The inflationary component's estimate follows the IPC on record**
    (Jose, 2026-12-09: in December the simulator still said August's
    inflation). For the year in progress, past June, it is the DANE's
@@ -9579,6 +9620,9 @@ budget family (2/16, 1, 7), then the rest.
       read 0.53 and nothing should stay waiting.
 - [ ] The tax simulator's "Te queda para gastar cada mes" (2026-12-21, 1.0.1241, its hint 1.0.1242):
       check that the figure and its steps read clearly on the phone.
+- [ ] The payslip first (2026-12-24, 1.0.1245): compare "Te llega en la
+      colilla de un mes normal" and June's with a real payslip, and say
+      whether the card reads clearly on the phone (never seen on a screen).
 - [ ] The 2027 reform in the tax simulator (2026-12-21: the conciliated
       text is in the app): once the President signs it, say whether anything
       changed; the UVT and minimum wage of 2027 once published.
