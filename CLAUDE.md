@@ -375,7 +375,8 @@ next run's) and keep this table up to date:
 | 1.0.1242 | `edb64a5` (2026-12-21) | #406 (the tax simulator's "Lo que te llega al mes" says what it holds for the kind of salary) |
 | 1.0.1243 | `5c94843` (2026-12-22) | #407 (the tax simulator's "Te queda para gastar cada mes" split into what is left from the salary (to compare with a payslip) and what the other income adds); #408 (the tax simulator free during the closed test: no PRO tag on it, the Pro screen and the tour no longer name it) |
 | 1.0.1244 | `3f6c357` (2026-12-23) | #409 (the tax simulator's "% aporte a salud" hint: the flat rate before the 2027 reform, the steps of the IBC in minimum wages under it) |
-| next (1.0.1245) | - | #410 (the tax simulator shows first what reaches the account on a usual month's payslip, June and December with the prima and January with the cesantías' interest apart, then the year's average; "Tu colilla, mes a mes" in "Lo que te queda cada mes" and in the spreadsheet) |
+| 1.0.1245 | `21cafa7` (2026-12-24) | #410 (the tax simulator shows first what reaches the account on a usual month's payslip, June and December with the prima and January with the cesantías' interest apart, then the year's average; "Tu colilla, mes a mes" in "Lo que te queda cada mes" and in the spreadsheet) |
+| next (1.0.1246) | - | what is left free each month beside each payslip: the payslip plus the other income, less own voluntary contributions, housing interest and the saving for the tax; on the card, in "Tu colilla, mes a mes" and in the spreadsheet |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -1022,7 +1023,7 @@ could not prove.
   worked out, dim what is on show (`.refreshing` in `report.page.scss`)
   instead of swapping it for a spinner. Checked in a browser on the sample
   data with a MutationObserver logging each state; not yet seen on the phone.
-- Tests: `node tools/db/run-tests.mjs` (1440 on 2026-12-24, all must pass; a fresh cloud
+- Tests: `node tools/db/run-tests.mjs` (1441 on 2026-12-24, all must pass; a fresh cloud
   session needs `npm ci` first, or the PDF and icon tests fail for lack of `node_modules`). Build:
   `npx ng build`. The report's two audits, `tools/db/audit-money-report.mjs`
   and `tools/db/audit-yields-report.mjs`, take a backup file and must say
@@ -3260,6 +3261,23 @@ Pro's App Store products in RevenueCat.
    `tax-workbook.test.mjs`. Tax tour step `tour.tax.12` `since: 14`.
    Checked: tests and the web build; **no browser in that session, so not
    seen on a screen nor on the phone.**
+   **And what is left free that month** (Jose, the same day: "cada mes
+   también quisiera ver cuanto me va quedar neto neto de acuerdo a ese mes y
+   quitando lo que ahorro para impuesto de renta, lo que paso a pensión
+   voluntaria"). `freeOfMonth` (`cedula-general.ts`): the month's payslip net
+   plus `otherLeftPerMonthMinor`, less `voluntaryOwnPerMonthMinor`,
+   `housingPaidPerMonthMinor` and `savePerMonthMinor` - the same monthly
+   figures "Te queda para gastar cada mes" takes off, spread evenly over the
+   12 months, so the twelve average to `leftPerMonthMinor`. The card says
+   "Te queda libre ese mes" under the usual payslip and under each month
+   with the prima or the interest; each row of "Tu colilla, mes a mes" says
+   "Libre X" under its net and, opened, the four steps and the total with an
+   (i); the sheet's payslip rows carry it in J ("Libre ese mes"), live
+   formulas over the planning section's cells. Assumed: other income comes
+   evenly each month (the simulator has only a yearly figure for it). Test
+   in `tax-payslip.test.mjs` (by hand) and the sheet's cells in
+   `tax-workbook.test.mjs`. Tax tour step 12 reworded, `since: 15`. Not seen
+   on a screen.
    **The inflationary component's estimate follows the IPC on record**
    (Jose, 2026-12-09: in December the simulator still said August's
    inflation). For the year in progress, past June, it is the DANE's
@@ -9620,9 +9638,10 @@ budget family (2/16, 1, 7), then the rest.
       read 0.53 and nothing should stay waiting.
 - [ ] The tax simulator's "Te queda para gastar cada mes" (2026-12-21, 1.0.1241, its hint 1.0.1242):
       check that the figure and its steps read clearly on the phone.
-- [ ] The payslip first (2026-12-24, 1.0.1245): compare "Te llega en la
-      colilla de un mes normal" and June's with a real payslip, and say
-      whether the card reads clearly on the phone (never seen on a screen).
+- [ ] The payslip first (2026-12-24, 1.0.1245; what is left free each
+      month, 1.0.1246): compare "Te llega en la colilla de un mes normal"
+      and June's with a real payslip, and say whether the card reads clearly
+      on the phone (never seen on a screen).
 - [ ] The 2027 reform in the tax simulator (2026-12-21: the conciliated
       text is in the app): once the President signs it, say whether anything
       changed; the UVT and minimum wage of 2027 once published.

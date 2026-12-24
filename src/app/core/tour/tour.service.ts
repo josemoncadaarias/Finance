@@ -319,8 +319,9 @@ const TOUR_LIST = {
       // 2026-12-22 split into the salary and the other income.
       { sel: 'app-tax button.left', title: 'tour.tax.11.title', text: 'tour.tax.11.text', since: 13 },
       // 2026-12-24: first what a usual month's payslip brings, the months
-      // with the prima apart, then the year's average.
-      { sel: 'app-tax button.left', title: 'tour.tax.12.title', text: 'tour.tax.12.text', since: 14 },
+      // with the prima apart, then the year's average; the same day, what is
+      // left free each month (reworded, so `since` moved on).
+      { sel: 'app-tax button.left', title: 'tour.tax.12.title', text: 'tour.tax.12.text', since: 15 },
     ],
   },
   review: {

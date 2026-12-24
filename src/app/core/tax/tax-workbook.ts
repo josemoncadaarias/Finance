@@ -29,7 +29,7 @@ import {
   CONTRIBUTION_CEILING_WAGES, DEPENDENT_DEDUCTION_SHARE_SCALED, E_INVOICE_SHARE_SCALED,
   NON_SALARY_FREE_SHARE_SCALED, SEVERANCE_INTEREST_SCALED,
   EMPLOYMENT_DEFAULTS, HOUSING_INTEREST_CAP_UVT, MAX_DEPENDENTS, RATE_SCALE, SEVERANCE_EXEMPT_STEPS,
-  benefitsOf, monthOfPay, monthsOfPay, payslipOf, previousEmploymentOf, previousSalaryOf, receivesSeverance, simulate, withholdingOf,
+  benefitsOf, freeOfMonth, monthOfPay, monthsOfPay, payslipOf, previousEmploymentOf, previousSalaryOf, receivesSeverance, simulate, withholdingOf,
 } from './cedula-general';
 import {
   CAPS_CURRENT, CAPS_REFORM, HEALTH_EMPLOYEE_REFORM, HEALTH_INDEPENDENT_REFORM, RATE_BANDS_CURRENT,
@@ -464,6 +464,8 @@ export interface TaxSheet {
   extraCells: string[];
   /** Each month's payslip net, January first; empty for an independent. */
   payslipMonthCells: string[];
+  /** What is left free each month, January first; empty for an independent. */
+  payslipFreeCells: string[];
   /**
    * Each month's salary, January first. Yellow and unlocked: while the month
    * is the usual one it holds a formula following the monthly salary, and
@@ -509,6 +511,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
   const contribMonthCells: string[] = [];
   const primaMonthCells: string[] = [];
   const payslipMonthCells: string[] = [];
+  const payslipFreeCells: string[] = [];
   const followingCells: string[] = [];
   let reformCell: string | null = null;
   const formulas: { cell: SheetCell; build: () => string; cached: number | string }[] = [];
@@ -913,6 +916,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
               put(head, PENSION_COL, 'labelBold', { text: text.sheetPayslipContributions });
               put(head, SOLIDARITY_COL, 'labelBold', { text: text.sheetPayslipWithheld });
               put(head, CONTRIB_COL, 'labelBold', { text: text.sheetPayslipOthers });
+              put(head, EXEMPT_COL, 'labelBold', { text: text.sheetPayslipFree });
               const worked = () => `(${ranges.pay.map(pay => `IF(${pay}>0,1,0)`).join('+')})`;
               const share = (total: string) => `IF(${worked()}=0,0,${cents(`${total}/${worked()}`)})`;
               slips.forEach((slip, at) => {
@@ -952,6 +956,16 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
                   build: () => `${gross}-${contributions}-${withheld}-${others}`,
                   cached: sheetValue(slip.netMinor, 'money'),
                 });
+                // What is left free that month: the summary's own monthly
+                // figures below, the same ones "Te queda para gastar" takes off.
+                const netRef = cellRef(line, VALUE);
+                formulas.push({
+                  cell: put(line, EXEMPT_COL, 'computedMoney'),
+                  build: () => `${netRef}+${o('otherLeftPerMonthMinor')}-${o('voluntaryOwnPerMonthMinor')}`
+                    + `-${o('housingPaidPerMonthMinor')}-${o('savePerMonthMinor')}`,
+                  cached: sheetValue(freeOfMonth(slip, result).freeMinor, 'money'),
+                });
+                payslipFreeCells.push(cellRef(line, EXEMPT_COL));
               });
               break;
             }
@@ -1029,6 +1043,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
     monthCells,
     extraCells,
     payslipMonthCells,
+    payslipFreeCells,
     salaryMonthCells,
     contributionMonthCells: {
       health: healthMonthCells, pension: pensionMonthCells, solidarity: solidarityMonthCells,

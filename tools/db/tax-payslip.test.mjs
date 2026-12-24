@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { payslipOf, simulate, usualPayslipOf } from '../../src/app/core/tax/cedula-general.ts';
+import { freeOfMonth, payslipOf, simulate, usualPayslipOf } from '../../src/app/core/tax/cedula-general.ts';
 import { defaultInputs } from '../../src/app/core/tax/defaults.ts';
 
 const TODAY = new Date(2026, 11, 24);
@@ -118,4 +118,27 @@ test('in 2027 the solidarity step of April splits the year: the usual month is t
     if (month.primaMinor || month.interestMinor) continue;
     assert.ok(months.filter(other => !other.primaMinor && !other.interestMinor && other.netMinor === month.netMinor).length <= usual.count);
   }
+});
+
+test('what is left free each month: the payslip less one\'s own payments, averaging to the year\'s', () => {
+  const inputs = ordinary({
+    monthlySalaryMinor: pesos(9_000_000), voluntaryOwnMinor: pesos(6_000_000),
+    housingInterestMinor: pesos(2_400_000), feeIncomeMinor: pesos(12_000_000),
+    extraWithholdingMinor: [pesos(1_200_000), 0, 0, 0],
+  });
+  const result = simulate(inputs);
+  const months = payslipOf(inputs);
+  const free = months.map(slip => freeOfMonth(slip, result));
+  // By hand on a usual month: what reaches the account, plus a twelfth of the
+  // fees less their withholding, less a twelfth of each own payment and the saving.
+  const march = free[2];
+  assert.equal(march.otherMinor, pesos(1_000_000 - 100_000));
+  assert.equal(march.voluntaryOwnMinor, pesos(500_000));
+  assert.equal(march.housingMinor, pesos(200_000));
+  assert.equal(march.saveMinor, result.savePerMonthMinor);
+  assert.equal(march.freeMinor, months[2].netMinor + pesos(900_000) - pesos(700_000) - result.savePerMonthMinor);
+  // June keeps the prima: it is the payslip that changes, not the payments.
+  assert.equal(free[5].freeMinor - march.freeMinor, months[5].netMinor - months[2].netMinor);
+  const average = sum(free.map(month => month.freeMinor)) / 12;
+  assert.ok(Math.abs(average - result.leftPerMonthMinor) <= 100, `${average} against ${result.leftPerMonthMinor}`);
 });
