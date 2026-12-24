@@ -41,6 +41,8 @@ export type SpecialRow =
   | 'rateTable'
   | 'monthlySalary'
   | 'monthlyWithholding'
+  /** Each month's payslip as it reaches the account (`payslipOf`). */
+  | 'payslipMonths'
   | 'extraWithholding'
   | 'previousEmployment'
   | 'reformSwitch'
@@ -215,6 +217,40 @@ export const TAX_TEXT = {
   leftLine: 'Ya sin impuestos, aportes, pólizas ni lo que apartas para la renta',
   leftSee: 'Ver cómo se calcula',
   leftSplit: 'De tu salario {payroll} · de otros ingresos {other}',
+  // What reaches the account on a payslip (`payslipOf`), before the yearly
+  // average (Jose, 2026-12-24). The prima comes only in June and December,
+  // the cesantías' interest only in January.
+  payslipTitle: 'Te llega en la colilla de un mes normal',
+  payslipCount: 'Así es tu pago en {count} meses del año',
+  payslipCountOne: 'Así es tu pago en 1 mes del año',
+  payslipJune: 'En junio, con la prima',
+  payslipDecember: 'En diciembre, con la prima',
+  payslipPrimaBoth: 'En junio y en diciembre, con la prima',
+  payslipInterest: 'En enero, con los intereses de las cesantías',
+  payslipAverage: 'Para gastar, en promedio al mes',
+  payslipSee: 'Ver mes a mes y cómo se calcula',
+  payslipListTitle: 'Tu colilla, mes a mes',
+  payslipListHint: 'Lo que te llega a la cuenta cada mes con tu salario, tal cual. Toca un mes para ver qué te pagan y qué te descuentan.',
+  payslipListWhy: 'La app calcula cada colilla con tu salario de ese mes, sus aportes y su retención en la fuente. La prima llega en junio y en diciembre, cada vez la mitad. Los intereses de las cesantías llegan en enero. Las cesantías no aparecen porque van al fondo y no a tu cuenta. Los otros ingresos laborales, los aportes voluntarios por nómina y la medicina prepagada se reparten por igual en los meses trabajados. Si tu empresa no te descuenta la medicina prepagada en la nómina, tu colilla trae más dinero que esta.',
+  payslipSalary: 'Salario',
+  payslipPrima: 'Prima',
+  payslipInterestPart: 'Intereses de cesantías',
+  payslipOther: 'Otros ingresos laborales',
+  payslipContributions: 'Menos salud, pensión y solidaridad',
+  payslipWithheld: 'Menos retención en la fuente',
+  payslipVoluntary: 'Menos aportes voluntarios por nómina',
+  payslipHealth: 'Menos medicina prepagada y pólizas',
+  payslipNet: 'Te llega a la cuenta',
+  payslipNotWorked: 'Mes sin trabajar',
+  payslipWithPrima: 'Con prima',
+  payslipWithInterest: 'Con intereses de cesantías',
+  sheetPayslipHead: 'Tu colilla, mes a mes',
+  sheetPayslipHint: 'Lo que te llega a la cuenta cada mes: salario, prima (junio y diciembre), intereses de cesantías (enero) y otros ingresos laborales repartidos, menos aportes, retención, aportes voluntarios por nómina y medicina prepagada repartidos.',
+  sheetPayslipMonth: 'Colilla de {month}',
+  sheetPayslipGross: 'Te pagan',
+  sheetPayslipContributions: 'Aportes',
+  sheetPayslipWithheld: 'Retención',
+  sheetPayslipOthers: 'Otros descuentos',
 
   saving: 'Guardando…',
   saved: 'Guardado',
@@ -720,13 +756,14 @@ export const TAX_FORM: readonly FormSection[] = [
     title: 'Lo que te queda cada mes',
     subtitle: 'Para gastar, ya pagado y guardado todo lo de abajo',
     rows: [
-      { kind: 'note', text: 'De tu salario: esta parte es la que debe parecerse a lo que te paga tu colilla de nómina.' },
+      { kind: 'special', which: 'payslipMonths', when: 'employee' },
+      { kind: 'note', text: 'De tu salario, en promedio al mes: la prima y los intereses de las cesantías, si los recibes, quedan repartidos en los 12 meses.' },
       { kind: 'computed', key: 'payrollInPerMonthMinor', format: 'money', label: 'Tu salario al mes', hint: '{inHand}' },
       { kind: 'computed', key: 'contributionsPerMonthMinor', format: 'money', label: 'Menos salud, pensión y solidaridad' },
       { kind: 'computed', key: 'payrollWithheldPerMonthMinor', format: 'money', label: 'Menos retención en la fuente de la nómina' },
       { kind: 'computed', key: 'voluntaryPayrollPerMonthMinor', format: 'money', label: 'Menos aportes voluntarios por nómina' },
       { kind: 'computed', key: 'healthPaidPerMonthMinor', format: 'money', label: 'Menos medicina prepagada y pólizas de salud', hint: 'Lo que escribiste que pagas en el año, repartido al mes. Casi siempre te lo descuentan en la nómina.' },
-      { kind: 'computed', key: 'payrollLeftPerMonthMinor', format: 'money', label: 'Te queda de tu salario', hint: 'Compárala con el neto de tu colilla de pago. Si no se parecen, revisa los datos de arriba.', total: true },
+      { kind: 'computed', key: 'payrollLeftPerMonthMinor', format: 'money', label: 'Te queda de tu salario', hint: 'Es el promedio del año. Lo que te llega en la colilla de cada mes cambia en los meses con prima o con intereses de cesantías.', total: true },
       { kind: 'note', text: 'De tus otros ingresos: honorarios, rendimientos y otros ingresos que no llegan por nómina.' },
       { kind: 'computed', key: 'otherInPerMonthMinor', format: 'money', label: 'Tus otros ingresos al mes' },
       { kind: 'computed', key: 'otherWithheldPerMonthMinor', format: 'money', label: 'Menos lo que te retuvieron de esos ingresos', hint: 'Lo que escribiste en "Retenciones adicionales", repartido al mes. La app no calcula esta retención: la escribes tú.' },

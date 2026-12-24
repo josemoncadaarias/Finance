@@ -13,7 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import jsdom from 'jsdom';
 
-import { monthsOfPay, simulate } from '../../src/app/core/tax/cedula-general.ts';
+import { monthsOfPay, payslipOf, simulate } from '../../src/app/core/tax/cedula-general.ts';
 import { defaultInputs, fillGaps } from '../../src/app/core/tax/defaults.ts';
 import { SPREADSHEET_2026 } from './tax-spreadsheet-2026.mjs';
 import {
@@ -301,6 +301,44 @@ for (const [story, make] of Object.entries(OTHER_CASES)) {
     assertFormulasMatch(sheet, simulate(other), overrides, story);
   });
 }
+
+function assertPayslipsMatch(sheet, inputs, overrides, story) {
+  const { value } = evaluatorFor(sheet.spec, overrides);
+  const slips = payslipOf(inputs);
+  assert.equal(sheet.payslipMonthCells.length, slips.length, `${story}: one payslip cell per month`);
+  slips.forEach((slip, at) => {
+    const got = value(sheet.payslipMonthCells[at]);
+    assert.ok(Math.abs(got - slip.netMinor / 100) <= 0.05,
+      `${story}: payslip of month ${at + 1} works out to ${got}, the app says ${slip.netMinor / 100}`);
+  });
+}
+
+test('each month\'s payslip in the sheet is the app\'s, exported and typed over', () => {
+  const ordinary = {
+    ...jose(), employment: 'ordinary', baseShareScaled: undefined, healthScaled: undefined, pensionScaled: undefined,
+    monthlySalaryMinor: pesos(12_000_000), monthsWorked: 11, otherLabourIncomeMinor: pesos(2_200_000),
+    voluntaryPayrollMinor: pesos(6_600_000), healthPolicyMinor: pesos(4_400_000),
+  };
+  assertPayslipsMatch(taxSheet(ordinary, TODAY), ordinary, new Map(), 'an ordinary salary of 11 months');
+  assertPayslipsMatch(taxSheet(jose(), TODAY), jose(), new Map(), 'an integral salary');
+  assert.deepEqual(taxSheet({ ...jose(), employment: 'independent' }, TODAY).payslipMonthCells, []);
+
+  for (const [story, make] of Object.entries(OTHER_CASES)) {
+    const other = make();
+    if (other.employment === 'independent') continue;
+    const sheet = taxSheet({ ...jose(), employment: other.employment }, TODAY);
+    const overrides = new Map();
+    for (const [key, { ref, format }] of Object.entries(sheet.inputCells)) {
+      overrides.set(ref, sheetValue(effectiveInput(other, key), format));
+    }
+    other.monthlyWithholdingMinor.forEach((minor, at) => overrides.set(sheet.monthCells[at], minor / 100));
+    other.extraWithholdingMinor.forEach((minor, at) => overrides.set(sheet.extraCells[at], minor / 100));
+    (other.monthlySalaryOverridesMinor ?? []).forEach((minor, at) => {
+      if (minor !== null && minor !== undefined) overrides.set(sheet.salaryMonthCells[at], minor / 100);
+    });
+    assertPayslipsMatch(sheet, other, overrides, story);
+  }
+});
 
 test('a month typed apart in the app exports as its figure, the rest follow the salary', () => {
   const inputs = { ...jose(), monthlySalaryOverridesMinor: [null, null, null, null, null, pesos(30_000_000)] };

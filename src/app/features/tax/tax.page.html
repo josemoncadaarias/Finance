@@ -70,18 +70,38 @@
     </section>
 
     <!-- What is left to spend each month, the other answer people look for.
-         A tap opens the section that adds it up step by step. -->
-    <button type="button" class="left" [class.short]="result().leftPerMonthMinor < 0" (click)="goToSection('planning')">
-      <span class="left-tx">
-        <span class="left-tag">{{ text.leftTitle }}</span>
-        <span class="left-figure">{{ money(result().leftPerMonthMinor) }}</span>
-        <span class="left-line">{{ text.leftLine }}</span>
-        @if (result().otherLeftPerMonthMinor !== 0) {
-          <span class="left-split">{{ fill(text.leftSplit, { payroll: plain(result().payrollLeftPerMonthMinor), other: plain(result().otherLeftPerMonthMinor) }) }}</span>
-        }
-        <span class="left-see">{{ text.leftSee }}<ion-icon name="chevron-forward-outline"></ion-icon></span>
-      </span>
-    </button>
+         An employee first sees what a usual month's payslip brings, then
+         the months the prima or the cesantías' interest change, then the
+         year's average (Jose, 2026-12-24). A tap opens the section that adds
+         it up, month by month and step by step. -->
+    @if (usualPayslip(); as usual) {
+      <button type="button" class="left" (click)="goToSection('planning')">
+        <span class="left-tx">
+          <span class="left-tag">{{ text.payslipTitle }}</span>
+          <span class="left-figure">{{ money(usual.netMinor) }}</span>
+          <span class="left-line">{{ payslipCountLine(usual.count) }}</span>
+          @for (extra of payslipExtras(); track extra.label) {
+            <span class="left-pair"><span>{{ extra.label }}</span><b>{{ money(extra.netMinor) }}</b></span>
+          }
+          <span class="left-pair average" [class.short]="result().leftPerMonthMinor < 0">
+            <span>{{ text.payslipAverage }}</span><b>{{ money(result().leftPerMonthMinor) }}</b>
+          </span>
+          <span class="left-see">{{ text.payslipSee }}<ion-icon name="chevron-forward-outline"></ion-icon></span>
+        </span>
+      </button>
+    } @else {
+      <button type="button" class="left" [class.short]="result().leftPerMonthMinor < 0" (click)="goToSection('planning')">
+        <span class="left-tx">
+          <span class="left-tag">{{ text.leftTitle }}</span>
+          <span class="left-figure">{{ money(result().leftPerMonthMinor) }}</span>
+          <span class="left-line">{{ text.leftLine }}</span>
+          @if (result().otherLeftPerMonthMinor !== 0) {
+            <span class="left-split">{{ fill(text.leftSplit, { payroll: plain(result().payrollLeftPerMonthMinor), other: plain(result().otherLeftPerMonthMinor) }) }}</span>
+          }
+          <span class="left-see">{{ text.leftSee }}<ion-icon name="chevron-forward-outline"></ion-icon></span>
+        </span>
+      </button>
+    }
 
     <!-- 2027 on: the reform still going through Congress, on by default,
          one switch to compare with today's rules (law.ts). -->
@@ -486,6 +506,51 @@
                           </label>
                         }
                       </div>
+                    }
+
+                    @case ('payslipMonths') {
+                      <!-- Each month's payslip as it reaches the account; one open at a time. -->
+                      @if (payslip().length) {
+                        <div class="payslips">
+                          <p class="caption">{{ text.payslipListTitle }}
+                            <span class="ui-info" role="button" (click)="info.set(text.payslipListWhy)"
+                                  [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span>
+                          </p>
+                          <p class="note">{{ text.payslipListHint }}</p>
+                          @for (name of months; track name; let i = $index) {
+                            @let slip = payslip()[i];
+                            <div class="payslip" [class.open]="payslipOpen() === i" [class.off]="slip.grossMinor <= 0">
+                              <button type="button" class="payslip-head" (click)="togglePayslip(i)"
+                                      [attr.aria-expanded]="payslipOpen() === i" [disabled]="slip.grossMinor <= 0">
+                                <span class="payslip-name">
+                                  <b>{{ name }}</b>
+                                  @if (slip.primaMinor > 0) { <small class="payslip-tag">{{ text.payslipWithPrima }}</small> }
+                                  @if (slip.interestMinor > 0) { <small class="payslip-tag">{{ text.payslipWithInterest }}</small> }
+                                </span>
+                                @if (slip.grossMinor > 0) {
+                                  <b class="payslip-net" [class.owes]="slip.netMinor < 0">{{ money(slip.netMinor) }}</b>
+                                  <ion-icon class="ui-chev" [name]="payslipOpen() === i ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+                                } @else {
+                                  <small class="payslip-net mu">{{ text.payslipNotWorked }}</small>
+                                }
+                              </button>
+                              @if (payslipOpen() === i && slip.grossMinor > 0) {
+                                <div class="payslip-parts">
+                                  @if (slip.payMinor > 0) { <span><small>{{ text.payslipSalary }}</small><b>{{ money(slip.payMinor) }}</b></span> }
+                                  @if (slip.primaMinor > 0) { <span><small>{{ text.payslipPrima }}</small><b>{{ money(slip.primaMinor) }}</b></span> }
+                                  @if (slip.interestMinor > 0) { <span><small>{{ text.payslipInterestPart }}</small><b>{{ money(slip.interestMinor) }}</b></span> }
+                                  @if (slip.otherMinor > 0) { <span><small>{{ text.payslipOther }}</small><b>{{ money(slip.otherMinor) }}</b></span> }
+                                  <span><small>{{ text.payslipContributions }}</small><b>{{ money(slip.contributionsMinor) }}</b></span>
+                                  <span><small>{{ text.payslipWithheld }}</small><b>{{ money(slip.withheldMinor) }}</b></span>
+                                  @if (slip.voluntaryMinor > 0) { <span><small>{{ text.payslipVoluntary }}</small><b>{{ money(slip.voluntaryMinor) }}</b></span> }
+                                  @if (slip.healthPolicyMinor > 0) { <span><small>{{ text.payslipHealth }}</small><b>{{ money(slip.healthPolicyMinor) }}</b></span> }
+                                  <span class="total"><small>{{ text.payslipNet }}</small><b>{{ money(slip.netMinor) }}</b></span>
+                                </div>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
                     }
 
                     @case ('extraWithholding') {
