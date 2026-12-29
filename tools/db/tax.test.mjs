@@ -396,7 +396,7 @@ test('a simulation is kept per year, and survives the form growing', async () =>
   // borrows the latest one, and the screen labels it as borrowed.
   assert.equal(defaultInputs(2026).uvtMinor, pesos(52_374));
   assert.equal(defaultInputs(2028).uvtMinor, pesos(55_673), 'borrowed from 2027');
-  // 2027 has the DIAN's draft resolution, said to be an estimate.
+  // 2027: Resolución DIAN 000045 de 2026.
   assert.equal(defaultInputs(2027).uvtMinor, pesos(55_673));
 
   await db.close();
@@ -450,15 +450,16 @@ test('each parameter says whether it is official, borrowed or estimated', async 
   assert.equal(wage2026.value, pesos(1_750_905));
   assert.equal(wage2026.standing, 'official');
 
-  // 2027 is agreed (15 Dec 2026) but not decreed: said to be an estimate.
+  // 2027: Decreto 1985 de 2026 (23 Dec 2026).
   const wage2027 = minimumWageFor(2027);
   assert.equal(wage2027.value, pesos(1_927_746));
-  assert.equal(wage2027.standing, 'pending');
+  assert.equal(wage2027.standing, 'official');
   assert.equal(wage2027.fromYear, 2027);
   // A year with nothing at all borrows the latest one, and says so.
   assert.equal(minimumWageFor(2028).standing, 'reference');
   assert.equal(minimumWageFor(2028).fromYear, 2027);
-  assert.equal(uvtFor(2027).standing, 'pending', 'the DIAN draft of November 2026');
+  assert.equal(uvtFor(2027).standing, 'official', 'Resolución DIAN 000045 de 2026');
+  assert.equal(uvtFor(2027).value, pesos(55_673));
   assert.equal(uvtFor(2028).standing, 'reference');
 
   // The inflationary component. Published the year after, so for the year in

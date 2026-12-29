@@ -47,8 +47,9 @@ export interface Sourced {
 /**
  * The UVT, in minor units.
  *
- * 2026: Resolución DIAN 000238 del 15 de diciembre de 2025, $52.374 - the same
- * figure the withholding module uses.
+ * 2026: Resolución DIAN 000238 del 15 de diciembre de 2025, $52.374; 2027:
+ * Resolución DIAN 000045 del 23 de diciembre de 2026, $55.673 - the same
+ * figures the withholding module and the 4x1000 use (migrations 006 and 070).
  */
 const UVT: Readonly<Record<number, { minor: number; source: string; sourceEn: string; draft?: boolean }>> = {
   2019: { minor: 3_427_000, source: 'UVT 2019 (Resolución DIAN de noviembre de 2018)', sourceEn: 'UVT 2019 (DIAN resolution of November 2018)' },
@@ -59,12 +60,12 @@ const UVT: Readonly<Record<number, { minor: number; source: string; sourceEn: st
   2024: { minor: 4_706_500, source: 'UVT 2024 (Resolución DIAN 000187 de 2023)', sourceEn: 'UVT 2024 (Resolución DIAN 000187 de 2023)' },
   2025: { minor: 4_979_900, source: 'UVT 2025 (Resolución DIAN 000193 de 2024)', sourceEn: 'UVT 2025 (Resolución DIAN 000193 de 2024)' },
   2026: { minor: 5_237_400, source: 'Resolución DIAN 000238 de 2025', sourceEn: 'Resolución DIAN 000238 de 2025' },
-  // The DIAN's draft resolution of 25 November 2026; the final one is due in
-  // December. An estimate until then - replace with the resolution's figure.
+  // Resolución DIAN 000045 del 23 de diciembre de 2026 (Diario Oficial
+  // 53.733, 24 December 2026): the same figure as the draft of 25 November.
   2027: {
-    minor: 5_567_300, draft: true,
-    source: 'Proyecto de resolución DIAN del 25 de noviembre de 2026',
-    sourceEn: 'DIAN draft resolution of 25 November 2026',
+    minor: 5_567_300,
+    source: 'Resolución DIAN 000045 de 2026',
+    sourceEn: 'Resolución DIAN 000045 de 2026',
   },
 };
 
@@ -77,6 +78,7 @@ const UVT: Readonly<Record<number, { minor: number; source: string; sourceEn: st
  * $249.095 on top, $2.000.000 together; only the first belongs here.
  *
  * 2026: Decreto 1469 del 29 de diciembre de 2025 (allowance: Decreto 1470).
+ * 2027: Decreto 1985 del 23 de diciembre de 2026 (allowance: Decreto 1986).
  * 2025: $1.423.500, the figure the 2026 increase of 23% is measured from. Its
  * own decree number is not written here because it was not checked, and a
  * citation nobody verified is worse than none.
@@ -93,14 +95,14 @@ const MINIMUM_WAGE: Readonly<Record<number, { minor: number; source: string; sou
   2024: { minor: 130_000_000, source: 'Salario mínimo 2024', sourceEn: 'Minimum wage 2024' },
   2025: { minor: 142_350_000, source: 'Salario mínimo 2025 (base del aumento de 2026)', sourceEn: 'Minimum wage 2025 (base of the 2026 increase)' },
   2026: { minor: 175_090_500, source: 'Decreto 1469 de 2025', sourceEn: 'Decreto 1469 de 2025' },
-  // Agreed by the Comisión de Concertación on 15 December 2026 (10.1%, with
-  // a transport allowance of $294.254), decree still to come (PwC, 16 Dec
-  // 2026). Until 2026-12-19 this held Jose's scenario, $1.869.441. Editable
-  // in Parámetros del año; replace with the decree's.
+  // Decreto 1985 del 23 de diciembre de 2026 (10.1%; the transport allowance,
+  // $294.254, is Decreto 1986 of the same day): the figure agreed by the
+  // Comisión de Concertación on 15 December. Until 2026-12-19 this held
+  // Jose's scenario, $1.869.441.
   2027: {
-    minor: 192_774_600, draft: true,
-    source: 'Acuerdo de concertación del 15 de diciembre de 2026, sin decreto todavía ($1.927.746)',
-    sourceEn: 'Agreed on 15 December 2026, not decreed yet ($1.927.746)',
+    minor: 192_774_600,
+    source: 'Decreto 1985 de 2026',
+    sourceEn: 'Decreto 1985 de 2026',
   },
 };
 
