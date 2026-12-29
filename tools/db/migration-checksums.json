@@ -67,5 +67,6 @@
   "066_a_day_keeps_both_balances.sql": "165375a305ce89177cbbffe0b5a9da34e1c855c77bb104af7bd276c8b27269c6",
   "067_the_4x1000_of_an_account.sql": "4269e91ecad0e62608e49172abb6c3fa5c3dde34a95f4294cae3ef693a38168c",
   "068_ipc_to_november_2026.sql": "e90f4469cae55b26fa80fff9865dcab2129b8b467398797a2294ec85ba419da2",
-  "069_an_account_is_mine_and_its_bank_still_charges.sql": "f39a77c527b6e166b5f09097aa36fd90fdf5eb9f08498d6977205169b46ea77b"
+  "069_an_account_is_mine_and_its_bank_still_charges.sql": "f39a77c527b6e166b5f09097aa36fd90fdf5eb9f08498d6977205169b46ea77b",
+  "070_uvt_2027.sql": "20d9a72c185ce662014c1b42fae1d833abb1b26a5ef884b84fd27fd6c645ad4b"
 }

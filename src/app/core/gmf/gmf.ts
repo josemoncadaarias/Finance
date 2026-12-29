@@ -23,6 +23,15 @@
  *   free to another account in the person's own name (`is_mine`) in pesos
  *   that holds deposits - a bank account or an investment, never a card, a
  *   loan or cash (`ownTransferFree`). Until then every bank still charges.
+ * - Sanctioned 24 Dec 2026 as Ley 2646 de 2026. Its chapter on SEDPE (art.
+ *   156, inner art. 29) rewords num. 25 to "los retiros o disposición de
+ *   recursos de los depósitos ordinarios y de bajo monto, con sujeción a los
+ *   términos y límites allí previstos", without the figure. Checked
+ *   2026-12-29: the press still gives 65 UVT for 2027 and nothing published
+ *   sets another, so LOW_UVT stays 65 until a regulation says otherwise.
+ * - The peso value of each range follows the UVT of the day (migration 070:
+ *   $55.673 from 1 January 2027, Resolución DIAN 000045 de 2026): 350 UVT is
+ *   $19.485.550 a month in 2027, 65 UVT $3.618.745.
  *
  * The charge keeps its cents (Jose: "deja hasta los centavos").
  */

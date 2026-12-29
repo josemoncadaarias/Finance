@@ -81,6 +81,12 @@ export const TAX_SOURCE_LABELS_EN: Readonly<Record<string, string>> = {
     'Alegra - Minimum wage in Colombia 2026',
   'https://www.ambitojuridico.com/noticias/laboral/249095-valor-del-auxilio-de-transporte-para-el-2026-aumenta-245-respecto-al-2025':
     'Ámbito Jurídico - Transport allowance 2026',
+  'https://www.eltiempo.com/economia/finanzas-personales/dian-fijo-la-uvt-para-2027-en-55-673-asi-quedan-los-topes-del-4x1-000-las-sanciones-y-la-declaracion-de-renta-3612599':
+    'El Tiempo - UVT 2027 of $55.673 (Resolución DIAN 000045 de 2026)',
+  'https://www.portafolio.co/economia/gobierno/gobierno-de-la-espriella-expidio-los-decretos-que-fijan-el-salario-minimo-y-el-auxilio-de-transporte-para-508943':
+    'Portafolio - Minimum wage and transport allowance 2027 (Decretos 1985 y 1986 de 2026)',
+  'https://actualicese.com/presidente-abelardo-de-la-espriella-sanciono-la-ley-2646-de-2026-la-reforma-tributaria-y-de-ajuste-fiscal/':
+    'Actualícese - Ley 2646 de 2026 signed into law',
 };
 
 export const TAX_TEXT_EN: TaxText = {
@@ -146,11 +152,11 @@ export const TAX_TEXT_EN: TaxText = {
   nextYear: 'Next year',
   yearLabel: 'Tax year {year}',
 
-  reformTitle: '2027 reform (waiting for the President\'s signature)',
-  reformOn: 'This year is worked out with the changes coming: a new rate table, lower caps, a smaller deduction per dependant and health by steps. Congress has approved it; the President still has to sign it.',
+  reformTitle: '2027 reform (Ley 2646 de 2026)',
+  reformOn: 'This year is worked out with the changes coming: a new rate table, lower caps, a smaller deduction per dependant and health by steps. It is now law: the President signed it on 24 December 2026.',
   reformOff: 'This year is worked out with the rules in force today, without the reform.',
   reformSwitch: 'Work it out with the reform',
-  reformDetail: 'What changes with the 2027 reform:\n• Rate table (art. 241 E.T.): a new 9% band between 720 and 1,090 UVT. From 1,090 UVT, today\'s rates with the new law\'s fixed sums.\n• 25% renta exenta (exempt employment income): a cap of 630 UVT a year, was 790.\n• Overall limit on exempt income and deductions: 1,180 UVT a year, was 1,340.\n• Deduction per dependant: 40 UVT for each, up to 4, was 72. It stays outside the overall limit, as today. The 10% one (art. 387) does not change.\n• An employee\'s health contribution, by the IBC in minimum wages: 4% up to 3, 4.5% up to 4, 5.5% up to 10, 6% up to 20 and 6.5% above. Self-employed: 12.5% to 14%.\n• Each month\'s withholding (retención en la fuente): it starts at 65 UVT, at 9% up to 95 UVT, with a new table above. Each month\'s caps stay as they are today.\n\nWhere it comes from: the Ley de Rescate Económico (bill 477 of 2026, House; 328 of 2026, Senate). Congress approved the reconciled text on 21 December 2026 (Gaceta del Congreso 2042). The President still has to sign it. Turn the switch off to see the year under today\'s rules.\n\nWith or without the reform: from 1 April 2027 the Fondo de Solidaridad Pensional goes from 1.5% to 3% (Ley 2381 de 2024, already law; Sentencia C-264 de 2026; the Constitutional Court kept that date on 15 December 2026).',
+  reformDetail: 'What changes with the 2027 reform:\n• Rate table (art. 241 E.T.): a new 9% band between 720 and 1,090 UVT. From 1,090 UVT, today\'s rates with the new law\'s fixed sums.\n• 25% renta exenta (exempt employment income): a cap of 630 UVT a year, was 790.\n• Overall limit on exempt income and deductions: 1,180 UVT a year, was 1,340.\n• Deduction per dependant: 40 UVT for each, up to 4, was 72. It stays outside the overall limit, as today. The 10% one (art. 387) does not change.\n• An employee\'s health contribution, by the IBC in minimum wages: 4% up to 3, 4.5% up to 4, 5.5% up to 10, 6% up to 20 and 6.5% above. Self-employed: 12.5% to 14%.\n• Each month\'s withholding (retención en la fuente): it starts at 65 UVT, at 9% up to 95 UVT, with a new table above. Each month\'s caps stay as they are today.\n\nWhere it comes from: Ley 2646 de 2026, the Ley de Rescate Económico (bill 477 of 2026, House; 328 of 2026, Senate). Congress approved the reconciled text on 21 December 2026 (Gaceta del Congreso 2042) and the President signed it into law on 24 December 2026 as Ley 2646 de 2026. Turn the switch off to see the year under today\'s rules.\n\nWith or without the reform: from 1 April 2027 the Fondo de Solidaridad Pensional goes from 1.5% to 3% (Ley 2381 de 2024, already law; Sentencia C-264 de 2026; the Constitutional Court kept that date on 15 December 2026).',
 
   uvtMissing: 'The {year} UVT is missing. Without it no cap can be worked out: type it in under This year\'s parameters.',
 

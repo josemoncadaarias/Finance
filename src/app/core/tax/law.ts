@@ -14,8 +14,11 @@
  * - **Ley de Rescate Económico** (PL 477/2026 Cámara, 328/2026 Senado).
  *   Approved by both plenaries on 18 Dec 2026 and conciliated: informe de
  *   conciliación of 20 Dec 2026, Gaceta del Congreso 2042 (texto conciliado
- *   at its end), voted by both plenaries on 20-21 Dec. Waiting only for the
- *   President's sanction on 2026-12-21. The articles on personal income
+ *   at its end), voted by both plenaries on 20-21 Dec, sanctioned by the
+ *   President on 24 Dec 2026 as **Ley 2646 de 2026** (Diario Oficial 53.733).
+ *   Checked 2026-12-29 in a copy of the sanctioned law: art. 25 (health)
+ *   reads as below; the rest could not be read from here, and no report of
+ *   the sanction mentions a change to the conciliated text. The articles on personal income
  *   tax, read word for word in the texto conciliado:
  *   - art. 48 (art. 241 E.T.): 0% to 720 UVT, 9% to 1,090, 19% (+33) to
  *     1,700, 28% (+149) to 4,100, 33% (+821) to 8,670, 35% (+2,329) to

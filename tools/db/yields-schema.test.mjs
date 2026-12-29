@@ -266,18 +266,24 @@ test('every tax parameter carries the norm it came from', () => {
   // threshold the whole day's yield is the base.
   assert.equal(byKey.get('yield_withholding_base').value, 'all');
 
+  // Migration 070: the UVT for 2027, Resolución DIAN 000045 de 2026.
+  const uvt2027 = db.prepare("SELECT value, source, confirmed FROM tax_parameters WHERE key = 'uvt_value_minor' AND valid_from = '2027-01-01'").get();
+  assert.equal(uvt2027.value, '5567300');
+  assert.equal(uvt2027.confirmed, 1);
+  assert.match(uvt2027.source, /000045 de 2026/);
+
   // Entered but not yet checked: allowed, and unusable until confirmed.
   db.exec(`INSERT INTO tax_parameters (id, key, valid_from, value, confirmed, created_at, updated_at)
-           VALUES (100, 'uvt_value_minor', '2027-01-01', '5500000', 0, '${NOW}', '${NOW}')`);
+           VALUES (100, 'uvt_value_minor', '2028-01-01', '5500000', 0, '${NOW}', '${NOW}')`);
 
   assert.throws(() => db.exec(
     `INSERT INTO tax_parameters (id, key, valid_from, value, confirmed, created_at, updated_at)
-     VALUES (101, 'yield_withholding_percent', '2027-01-01', '70000', 1, '${NOW}', '${NOW}')`),
+     VALUES (101, 'yield_withholding_percent', '2028-01-01', '70000', 1, '${NOW}', '${NOW}')`),
     'nothing is confirmed without a source');
 
   assert.throws(() => db.exec(
     `INSERT INTO tax_parameters (id, key, valid_from, value, created_at, updated_at)
-     VALUES (102, 'uvt_value_minor', '2027-01-01', '5600000', '${NOW}', '${NOW}')`),
+     VALUES (102, 'uvt_value_minor', '2028-01-01', '5600000', '${NOW}', '${NOW}')`),
     'one value per key per start date');
 });
 

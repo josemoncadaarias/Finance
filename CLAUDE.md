@@ -376,7 +376,8 @@ next run's) and keep this table up to date:
 | 1.0.1243 | `5c94843` (2026-12-22) | #407 (the tax simulator's "Te queda para gastar cada mes" split into what is left from the salary (to compare with a payslip) and what the other income adds); #408 (the tax simulator free during the closed test: no PRO tag on it, the Pro screen and the tour no longer name it) |
 | 1.0.1244 | `3f6c357` (2026-12-23) | #409 (the tax simulator's "% aporte a salud" hint: the flat rate before the 2027 reform, the steps of the IBC in minimum wages under it) |
 | 1.0.1245 | `21cafa7` (2026-12-24) | #410 (the tax simulator shows first what reaches the account on a usual month's payslip, June and December with the prima and January with the cesantías' interest apart, then the year's average; "Tu colilla, mes a mes" in "Lo que te queda cada mes" and in the spreadsheet) |
-| next (1.0.1246) | - | #411 (what is left free each month beside each payslip: the payslip plus the other income, less own voluntary contributions, housing interest and the saving for the tax; on the card, in "Tu colilla, mes a mes" and in the spreadsheet) |
+| 1.0.1246 | `44de3c7` (2026-12-24) | #411 (what is left free each month beside each payslip: the payslip plus the other income, less own voluntary contributions, housing interest and the saving for the tax; on the card, in "Tu colilla, mes a mes" and in the spreadsheet) |
+| next (1.0.1247) | - | #412 (the 2027 figures published: UVT 55.673 by Resolución DIAN 000045 and minimum wage 1.927.746 by Decreto 1985, both "Oficial"; the reform is Ley 2646 de 2026; the 2027 UVT in the yields' withholding and the 4x1000) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -2892,7 +2893,29 @@ Pro's App Store products in RevenueCat.
      record, none is applied rather than invented.
    **The 2027 reform** (Jose, 2026-12-14: "incluir todo en 2027 la nueva
    reforma... y después mandar otra actualización quitando lo que no se
-   fue"). **Updated 2026-12-21 to the conciliated text** (Jose: "La
+   fue"). **Updated 2026-12-29: the 2027 figures are published** (Jose:
+   "mira que más han actualizado y verificado para actualizar la app ...
+   en todas las secciones donde aplique"). UVT 2027 $55.673, Resolución
+   DIAN 000045 del 23 Dec 2026 (Diario Oficial 53.733); minimum wage
+   $1.927.746, Decreto 1985 del 23 Dec 2026 (transport allowance $294.254,
+   Decreto 1986, not used by the app); the reform sanctioned on 24 Dec 2026
+   as Ley 2646 de 2026. Both figures now `official` in `defaults.ts` (no
+   longer `draft`), the reform's texts say it is law, and migration 070 puts
+   the 2027 UVT in `tax_parameters`, which held only 2026's: without it the
+   yields' withholding (0.055 UVT a day) and the 4x1000 free ranges (350
+   and 65 UVT a month: $19.485.550 and $3.618.745 in 2027) stayed on 2026's
+   UVT from 1 January. How it was checked: the norms' own PDFs could not be
+   read from the session (dian.gov.co, presidencia and the copies refused or
+   came back empty); the figures and norm numbers agree across El Tiempo,
+   Portafolio, La República, Actualícese and Siempre al Día, and the draft
+   and the agreement had the same figures. In a copy of the sanctioned law
+   only art. 25 (health) could be read, the same as the conciliated text.
+   Open: the law's art. 156 (inner art. 29) rewords art. 879 num. 25 for
+   depósitos de bajo monto "con sujeción a los términos y límites allí
+   previstos", without 65 UVT; the press still gives 65 UVT for 2027, so
+   `LOW_UVT` stays 65 until a regulation says otherwise. The inflationary
+   component of 2027 is only published in 2028.
+   **Updated 2026-12-21 to the conciliated text** (Jose: "La
    reforma tributaria ya quedó aprobada, solo falta la sanción presidencial
    ... hacer eso a partir del año 2027"). Read word for word in the Gaceta
    del Congreso 2042 of 20 Dec 2026 (informe de conciliación and its TEXTO

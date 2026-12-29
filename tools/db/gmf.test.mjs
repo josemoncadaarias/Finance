@@ -193,3 +193,12 @@ test('only one account marked exempt', async () => {
   assert.equal((await accounts.findById(azul)).gmf_kind, 'exempt');
   assert.equal(await uvtOn(db, '2026-12-02'), 52_374_00);
 });
+
+test('from 1 January 2027 the free ranges follow the UVT of 2027 (migration 070)', async () => {
+  const { db } = await fresh();
+  assert.equal(await uvtOn(db, '2026-12-31'), 52_374_00);
+  const uvt2027 = await uvtOn(db, '2027-01-01');
+  assert.equal(uvt2027, 55_673_00);
+  assert.equal(freeRangeOf('exempt', uvt2027), 19_485_550_00);
+  assert.equal(freeRangeOf('low', uvt2027), 3_618_745_00);
+});

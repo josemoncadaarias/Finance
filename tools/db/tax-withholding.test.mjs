@@ -18,7 +18,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { benefitsOf, simulate, withholdingOf } from '../../src/app/core/tax/cedula-general.ts';
-import { defaultInputs, minimumWageFor, withDefaults } from '../../src/app/core/tax/defaults.ts';
+import { defaultInputs, minimumWageFor, uvtFor, withDefaults } from '../../src/app/core/tax/defaults.ts';
 import { RATE_BANDS_REFORM, withReform } from '../../src/app/core/tax/law.ts';
 import { taxSheet, sheetValue, effectiveInput } from '../../src/app/core/tax/tax-workbook.ts';
 import { formWithCaps, taxWords } from '../../src/app/core/tax/tax-words.ts';
@@ -220,11 +220,14 @@ test('the form says the caps it really uses', () => {
   }
 });
 
-test('2027: UVT 55.673 and the agreed minimum wage of 1.927.746, both pending until published', () => {
+test('2027: UVT 55.673 (Resolución DIAN 000045) and minimum wage 1.927.746 (Decreto 1985), both official', () => {
   const inputs = defaultInputs(2027, TODAY);
   assert.equal(inputs.uvtMinor, pesos(55_673));
   assert.equal(inputs.minimumWageMinor, pesos(1_927_746));
-  assert.equal(minimumWageFor(2027).standing, 'pending');
+  assert.equal(minimumWageFor(2027).standing, 'official');
+  assert.equal(minimumWageFor(2027).source, 'Decreto 1985 de 2026');
+  assert.equal(uvtFor(2027).standing, 'official');
+  assert.equal(uvtFor(2027).source, 'Resolución DIAN 000045 de 2026');
   // A 2027 simulation saved with the scenario the app suggested before moves
   // to the agreed figure, once; a typed one stays.
   assert.equal(withDefaults(2027, { minimumWageMinor: pesos(1_869_441) }).minimumWageMinor, pesos(1_927_746));
