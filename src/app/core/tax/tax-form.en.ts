@@ -450,13 +450,29 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
     subtitle: 'Casillas 58 to 62',
     rows: {
       'input.capitalIncomeMinor': {
+        label: 'Yields, cashback and rent',
+        hint: 'Interest and financial yields from your accounts, cashback, rent and royalties. The button below brings in the app\'s; you can also type them. What the app has no record of goes in the boxes further down, which add up on their own.',
+      },
+      'input.typedYieldMinor': {
+        label: 'Yields the app has no record of',
+        hint: 'For example, what an investment fund certifies you realized on a withdrawal. It adds to casilla 58 and to the financial yields. Bringing in the app\'s does not erase it.',
+      },
+      'input.typedYieldWithheldMinor': {
+        label: 'Withholding on those yields',
+        hint: 'The withholding tax taken from those yields. It adds to your withholding.',
+      },
+      'input.typedCashbackMinor': {
+        label: 'Cashback the app has no record of',
+        hint: 'Cashback you did not record in the app, such as the kind credited straight to the card. It adds to casilla 58. Bringing in the app\'s does not erase it.',
+      },
+      'computed.capitalTotalMinor': {
         label: 'Ingresos brutos por rentas de capital',
         gloss: 'gross capital income',
-        hint: 'Interest and financial yields from all your accounts, cashback, rent and royalties.',
+        hint: 'The app\'s figure or what you typed, plus the yields and cashback the app has no record of.',
       },
       'input.financialYieldMinor': {
         label: 'Of which, financial yields',
-        hint: 'Interest from accounts, CDTs and funds. Only these carry the inflationary component: cashback and rent do not.',
+        hint: 'Interest from accounts, CDTs and funds. Only these carry the inflationary component: cashback and rent do not. Yields the app has no record of are added on their own.',
       },
       'input.inflationaryScaled': {
         label: 'Inflationary component of the year %',
@@ -568,7 +584,15 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
       'input.otherDeductionsMinor': { label: 'Otras deducciones', gloss: 'other deductions' },
       'input.gmfPaidMinor': {
         label: 'The 4x1000 you paid in the year',
-        hint: 'The tax on financial transactions every bank charged you in the year, as each one\'s certificate says. You can bring it in from the app or type it by hand.',
+        hint: 'The tax on financial transactions your banks charged you in the year. You can bring it in from the app or type it by hand.',
+      },
+      'input.gmfTypedMinor': {
+        label: 'The 4x1000 the app has no record of',
+        hint: 'What you were charged that is not in your movements, for example the one inside a transfer\'s amount. Bringing in the app\'s does not erase it.',
+      },
+      'computed.gmfTotalMinor': {
+        label: 'The year\'s 4x1000',
+        hint: 'Compare it with each bank\'s certificate.',
       },
       'computed.gmfDeductionMinor': {
         label: 'Deducción del 4x1000 (50%)', gloss: '4x1000 deduction (50%)',

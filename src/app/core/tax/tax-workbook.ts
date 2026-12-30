@@ -333,12 +333,13 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
 
   // Either way of answering casilla 59 is a different formula over different
   // cells, and only the cells of the way chosen are on the sheet.
-  capitalNonTaxableMinor: (i, _o, _ranges, inputs) =>
+  capitalTotalMinor: i => `${i('capitalIncomeMinor')}+MAX(${i('typedYieldMinor')},0)+MAX(${i('typedCashbackMinor')},0)`,
+  capitalNonTaxableMinor: (i, o, _ranges, inputs) =>
     inputs.capitalNonTaxableTyped
-      ? `MIN(${i('capitalNonTaxableTypedMinor')},${i('capitalIncomeMinor')})`
-      : `MIN(${cents(`${i('financialYieldMinor')}*${i('inflationaryScaled')}`)},${i('capitalIncomeMinor')})`,
+      ? `MIN(${i('capitalNonTaxableTypedMinor')},${o('capitalTotalMinor')})`
+      : `MIN(${cents(`(${i('financialYieldMinor')}+MAX(${i('typedYieldMinor')},0))*${i('inflationaryScaled')}`)},${o('capitalTotalMinor')})`,
   capitalNetMinor: (i, o) =>
-    `MAX(${i('capitalIncomeMinor')}-${o('capitalNonTaxableMinor')}-${i('capitalCostsMinor')},0)`,
+    `MAX(${o('capitalTotalMinor')}-${o('capitalNonTaxableMinor')}-${i('capitalCostsMinor')},0)`,
   feeNetMinor: i =>
     `MAX(${i('feeIncomeMinor')}-${i('feeNonTaxableMinor')}-${i('feeCostsMinor')},0)`,
   otherNetMinor: i => `${i('otherIncomeMinor')}-${i('otherCostsMinor')}`,
@@ -381,7 +382,8 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
     return `IF(${a.capped}+${a.dependents}>=${b.capped}+${b.dependents},${ten},0)`;
   },
   healthPolicyMinor: i => `MIN(${i('healthPolicyMinor')},${i('healthPolicyCapUvt')}*${i('uvtMinor')}*12)`,
-  gmfDeductionMinor: i => cents(`MAX(${i('gmfPaidMinor')},0)/2`),
+  gmfTotalMinor: i => `MAX(${i('gmfPaidMinor')},0)+MAX(${i('gmfTypedMinor')},0)`,
+  gmfDeductionMinor: (_, o) => cents(`${o('gmfTotalMinor')}/2`),
   beforeCapMinor: (i, o, _ranges, inputs) =>
     `${o('voluntaryExemptMinor')}+${o('housingDeductionMinor')}+${severanceExempt(o, inputs)}+${o('labourExemptMinor')}`
     + `+${o('dependentDeductionMinor')}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}+${o('gmfDeductionMinor')}`
@@ -407,7 +409,7 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
     `${cents(`(${taxInUvtFormula(o('taxableUvt'), inputs, _ranges)})*${i('uvtMinor')}`)}+${i('occasionalTaxMinor')}`,
 
   monthlyWithheldMinor: (_, __, ranges) => `SUM(${ranges.months})`,
-  extraWithheldMinor: (_, __, ranges) => `SUM(${ranges.extra})`,
+  extraWithheldMinor: (i, __, ranges) => `SUM(${ranges.extra})+MAX(${i('typedYieldWithheldMinor')},0)`,
   withheldMinor: (_, o) => `${o('monthlyWithheldMinor')}+${o('extraWithheldMinor')}`,
   creditedMinor: (i, o) => `${o('withheldMinor')}+${i('creditFromLastYearMinor')}+${i('advancePaidMinor')}`,
   toPayMinor: (_, o) => `MAX(${o('taxMinor')}-${o('creditedMinor')},0)`,
@@ -424,8 +426,8 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
   payrollLeftPerMonthMinor: (_, o) =>
     `${o('payrollInPerMonthMinor')}-${o('contributionsPerMonthMinor')}-${o('payrollWithheldPerMonthMinor')}`
     + `-${o('voluntaryPayrollPerMonthMinor')}-${o('healthPaidPerMonthMinor')}`,
-  otherInPerMonthMinor: i =>
-    cents(`(${i('feeIncomeMinor')}+${i('capitalIncomeMinor')}+${i('otherIncomeMinor')})/12`),
+  otherInPerMonthMinor: (i, o) =>
+    cents(`(${i('feeIncomeMinor')}+${o('capitalTotalMinor')}+${i('otherIncomeMinor')})/12`),
   otherWithheldPerMonthMinor: (_, o) => cents(`${o('extraWithheldMinor')}/12`),
   otherLeftPerMonthMinor: (_, o) => `${o('otherInPerMonthMinor')}-${o('otherWithheldPerMonthMinor')}`,
   voluntaryOwnPerMonthMinor: i => cents(`${i('voluntaryOwnMinor')}/12`),
@@ -446,7 +448,7 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
   },
   voluntaryCeilingMinor: (i, o) =>
     `MIN(${i('voluntaryCapUvt')}*${i('uvtMinor')},`
-    + `${cents(`(${o('grossLabourMinor')}+${i('feeIncomeMinor')}+${i('capitalIncomeMinor')}+${i('otherIncomeMinor')})*${i('voluntaryIncomeShareScaled')}`)})`,
+    + `${cents(`(${o('grossLabourMinor')}+${i('feeIncomeMinor')}+${o('capitalTotalMinor')}+${i('otherIncomeMinor')})*${i('voluntaryIncomeShareScaled')}`)})`,
   voluntaryOptimalMinor: (_, o) => `MIN(${o('roomMinor')},${o('voluntaryCeilingMinor')})`,
   voluntaryMissingMinor: (_, o) => `MAX(${o('voluntaryOptimalMinor')}-${o('voluntaryMinor')},0)`,
 };

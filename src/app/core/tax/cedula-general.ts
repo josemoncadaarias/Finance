@@ -688,6 +688,14 @@ export function simulate(input: TaxInputs): TaxResult {
 
   // ---- 2. Rentas de capital (casillas 58 to 61) ----------------------------
 
+  // Casilla 58 is what was typed or brought in from the app, plus the yields
+  // and the cashback the app has no record of, typed apart so bringing the
+  // app's figures in again never writes over them (Jose, 2026-12-30). Typed
+  // yields are financial yields, so they carry the inflationary component.
+  const typedYieldMinor = Math.max(input.typedYieldMinor ?? 0, 0);
+  const capitalTotalMinor = input.capitalIncomeMinor + typedYieldMinor + Math.max(input.typedCashbackMinor ?? 0, 0);
+  const financialYieldAllMinor = input.financialYieldMinor + typedYieldMinor;
+
   // Casilla 59: the componente inflacionario of the financial yields is not
   // income (E.T. arts. 38-41). The spreadsheet left it as a note to subtract by
   // hand and carried a guess of it as costs of rentas no laborales; on the real
@@ -700,14 +708,14 @@ export function simulate(input: TaxInputs): TaxResult {
   const capitalNonTaxableMinor = Math.min(
     input.capitalNonTaxableTyped
       ? input.capitalNonTaxableTypedMinor
-      : applyRate(input.financialYieldMinor, input.inflationaryScaled),
-    input.capitalIncomeMinor,
+      : applyRate(financialYieldAllMinor, input.inflationaryScaled),
+    capitalTotalMinor,
   );
 
   // Casilla 61 is "the positive result" of 58 - 59 - 60, per the DIAN's
   // instructions for the form.
   const capitalNetMinor = Math.max(
-    input.capitalIncomeMinor - capitalNonTaxableMinor - input.capitalCostsMinor, 0);
+    capitalTotalMinor - capitalNonTaxableMinor - input.capitalCostsMinor, 0);
 
   // ---- 2b. Rentas de trabajo sin relacion laboral (casillas 43 to 46) ------
   //
@@ -732,7 +740,7 @@ export function simulate(input: TaxInputs): TaxResult {
   // Decreto 2231 de 2023 (2026-12-14). Each item is first held to its own
   // limit, then all of them together to the 40% / 1,340 UVT cap.
 
-  const grossAllMinor = grossLabourMinor + input.feeIncomeMinor + input.capitalIncomeMinor + input.otherIncomeMinor;
+  const grossAllMinor = grossLabourMinor + input.feeIncomeMinor + capitalTotalMinor + input.otherIncomeMinor;
 
   // AFC, FVP and AVC are exempt only up to 30% of the year's income and
   // 3,800 UVT (arts. 126-1 and 126-4 E.T.): what passes it is not exempt.
@@ -753,7 +761,8 @@ export function simulate(input: TaxInputs): TaxResult {
   // not it bears on the work (art. 115 E.T.). A deduction of the cédula
   // general, so inside the 40% / 1,340 UVT cap, taken here in the labour
   // column (Jose, 2026-12-30).
-  const gmfDeductionMinor = Math.round(Math.max(input.gmfPaidMinor ?? 0, 0) / 2);
+  const gmfTotalMinor = Math.max(input.gmfPaidMinor ?? 0, 0) + Math.max(input.gmfTypedMinor ?? 0, 0);
+  const gmfDeductionMinor = Math.round(gmfTotalMinor / 2);
 
   // Cesantías and their interest exempt by art. 206 num. 4. Inside the 40%
   // cap (DIAN, Concepto 17371 de 2025).
@@ -844,7 +853,8 @@ export function simulate(input: TaxInputs): TaxResult {
   // Each month as typed, or as procedimiento 1 works it out (`withholdingOf`).
   const monthlyWithheldMinor = withholdingOf(input, months, benefits)
     .reduce((total, month) => total + month.withheldMinor, 0);
-  const extraWithheldMinor = input.extraWithholdingMinor.reduce((sum, one) => sum + one, 0);
+  const extraWithheldMinor = input.extraWithholdingMinor.reduce((sum, one) => sum + one, 0)
+    + Math.max(input.typedYieldWithheldMinor ?? 0, 0);
   const withheldMinor = monthlyWithheldMinor + extraWithheldMinor;
 
   const creditedMinor = withheldMinor + input.creditFromLastYearMinor + input.advancePaidMinor;
@@ -868,7 +878,7 @@ export function simulate(input: TaxInputs): TaxResult {
   const payrollLeftPerMonthMinor = payrollInPerMonthMinor - contributionsPerMonthMinor
     - payrollWithheldPerMonthMinor - voluntaryPayrollPerMonthMinor - healthPaidPerMonthMinor;
   const otherInPerMonthMinor = Math.round(
-    (input.feeIncomeMinor + input.capitalIncomeMinor + input.otherIncomeMinor) / 12);
+    (input.feeIncomeMinor + capitalTotalMinor + input.otherIncomeMinor) / 12);
   const otherWithheldPerMonthMinor = Math.round(extraWithheldMinor / 12);
   const otherLeftPerMonthMinor = otherInPerMonthMinor - otherWithheldPerMonthMinor;
   const voluntaryOwnPerMonthMinor = Math.round(input.voluntaryOwnMinor / 12);
@@ -920,6 +930,8 @@ export function simulate(input: TaxInputs): TaxResult {
     dependentDeductionMinor,
     healthPolicyMinor,
     gmfDeductionMinor,
+    gmfTotalMinor,
+    capitalTotalMinor,
     beforeCapMinor,
     capMinor,
     cappedMinor,

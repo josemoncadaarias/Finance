@@ -103,7 +103,8 @@ test('English changes words and nothing else about the form', () => {
   const box58 = capital.rows.find(row => row.box === '58');
   assert.equal(box58.label, 'Ingresos brutos por rentas de capital');
   assert.equal(box58.gloss, 'gross capital income');
-  assert.match(box58.hint, /^Interest and financial yields/);
+  // Casilla 58 is the total now: the app's figure plus what it has no record of (2026-12-30).
+  assert.match(box58.hint, /^The app's figure or what you typed/);
 });
 
 test('a parameter\'s source follows the language, and a norm keeps its name', () => {

@@ -212,6 +212,17 @@ export interface TaxInputs {
    * in a simulation saved before it existed, which reads as nothing paid.
    */
   gmfPaidMinor: number;
+  /**
+   * What the app has no record of, typed by the person and added on its own
+   * (Jose, 2026-12-30), so the buttons that bring figures in from the app
+   * never write over it: yields such as what an investment fund certifies as
+   * realized on a withdrawal, the withholding on them, cashback, and 4x1000.
+   * Absent in a simulation saved before they existed, which reads as nothing.
+   */
+  typedYieldMinor: number;
+  typedYieldWithheldMinor: number;
+  typedCashbackMinor: number;
+  gmfTypedMinor: number;
 
   labourExemptScaled: number;
   labourExemptCapUvt: number;
@@ -274,6 +285,10 @@ export interface TaxResult {
   healthPolicyMinor: number;
   /** Half of the 4x1000 paid (art. 115 E.T.), inside the cap. */
   gmfDeductionMinor: number;
+  /** The 4x1000 the app brought or the person typed, plus what the app has no record of. */
+  gmfTotalMinor: number;
+  /** Casilla 58: the capital income typed or brought, plus the yields and cashback the app has no record of. */
+  capitalTotalMinor: number;
   beforeCapMinor: number;
   capMinor: number;
   cappedMinor: number;
