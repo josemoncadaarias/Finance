@@ -32,7 +32,7 @@ const OTHER_CASES = {
     monthlySalaryMinor: pesos(15_000_000), dependents: 1,
     capitalIncomeMinor: pesos(20_000_000), financialYieldMinor: pesos(18_000_000), capitalCostsMinor: pesos(250_000),
     otherIncomeMinor: pesos(3_000_000), otherCostsMinor: pesos(1_000_000),
-    voluntaryOwnMinor: pesos(4_000_000), housingInterestMinor: pesos(6_000_000),
+    voluntaryOwnMinor: pesos(4_000_000), housingInterestMinor: pesos(6_000_000), gmfPaidMinor: pesos(345_678.91),
     eInvoicePurchasesMinor: pesos(30_000_000), occasionalTaxMinor: pesos(500_000),
     creditFromLastYearMinor: pesos(200_000), advancePaidMinor: pesos(150_000),
     monthlyWithholdingMinor: jose().monthlyWithholdingMinor.map((month, at) => (at === 0 ? pesos(1_000_000) : month)),

@@ -274,7 +274,7 @@ const counted = (i: Ref<InputKey>, less: string) =>
  */
 const takenBeforeTen = (i: Ref<InputKey>, o: Ref<ResultKey>, inputs: TaxInputs) =>
   `(${severance(inputs) ? `${i('severanceMinor')}+(${o('severanceExemptMinor')}-${cents(`${i('severanceMinor')}*${o('severanceExemptScaled')}`)})+` : ''}`
-  + `${o('voluntaryExemptMinor')}+${o('housingDeductionMinor')}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')})`;
+  + `${o('voluntaryExemptMinor')}+${o('housingDeductionMinor')}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}+${o('gmfDeductionMinor')})`;
 /** Fees with no costs claimed join the 25%'s base. */
 const feeTakesExempt = (i: Ref<InputKey>, o: Ref<ResultKey>) =>
   `IF(${i('feeCostsMinor')}>0,0,${o('feeNetMinor')})`;
@@ -293,7 +293,7 @@ function withTen(
   const exempt = `MIN(${cents(`MAX(${base},0)*${i('labourExemptScaled')}`)},${i('labourExemptCapUvt')}*${i('uvtMinor')})`;
   const inCap = byDependentsInside(ranges, inputs, perDependent(i, count), '0');
   const before = `(${o('voluntaryExemptMinor')}+${o('housingDeductionMinor')}+${severanceExempt(o, inputs)}`
-    + `+${exempt}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}+${ten}+${inCap})`;
+    + `+${exempt}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}+${o('gmfDeductionMinor')}+${ten}+${inCap})`;
   const capped = `MIN(${before},${o('capMinor')})`;
   const dependents = byDependentsInside(ranges, inputs, '0',
     `MIN(${perDependent(i, count)},MAX(${o('labourNetMinor')}+${o('feeNetMinor')}-${capped},0))`);
@@ -381,9 +381,10 @@ const FORMULAS: Record<ResultKey, (i: Ref<InputKey>, o: Ref<ResultKey>, ranges: 
     return `IF(${a.capped}+${a.dependents}>=${b.capped}+${b.dependents},${ten},0)`;
   },
   healthPolicyMinor: i => `MIN(${i('healthPolicyMinor')},${i('healthPolicyCapUvt')}*${i('uvtMinor')}*12)`,
+  gmfDeductionMinor: i => cents(`MAX(${i('gmfPaidMinor')},0)/2`),
   beforeCapMinor: (i, o, _ranges, inputs) =>
     `${o('voluntaryExemptMinor')}+${o('housingDeductionMinor')}+${severanceExempt(o, inputs)}+${o('labourExemptMinor')}`
-    + `+${o('dependentDeductionMinor')}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}`
+    + `+${o('dependentDeductionMinor')}+${o('healthPolicyMinor')}+${i('otherDeductionsMinor')}+${o('gmfDeductionMinor')}`
     + (inputs.year >= REFORM_FROM_YEAR && DEPENDENTS_INSIDE_CAP_REFORM ? `+${o('dependentsInCapMinor')}` : ''),
   capMinor: (i, o) =>
     `MIN(${cents(`${o('generalNetMinor')}*${i('globalCapScaled')}`)},${i('globalCapUvt')}*${i('uvtMinor')})`,
@@ -1000,6 +1001,7 @@ export function taxSheet(inputs: TaxInputs, today: Date = new Date(), language: 
             // Bringing figures in from the app has no meaning in a file.
             case 'salaryPrefill':
             case 'yieldsPrefill':
+            case 'gmfPrefill':
               break;
           }
           break;

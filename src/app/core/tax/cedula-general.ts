@@ -749,6 +749,12 @@ export function simulate(input: TaxInputs): TaxResult {
   const healthPolicyMinor = Math.min(
     input.healthPolicyMinor, input.healthPolicyCapUvt * uvt * 12);
 
+  // Half of the 4x1000 paid in the year, certified by the banks, whether or
+  // not it bears on the work (art. 115 E.T.). A deduction of the cédula
+  // general, so inside the 40% / 1,340 UVT cap, taken here in the labour
+  // column (Jose, 2026-12-30).
+  const gmfDeductionMinor = Math.round(Math.max(input.gmfPaidMinor ?? 0, 0) / 2);
+
   // Cesantías and their interest exempt by art. 206 num. 4. Inside the 40%
   // cap (DIAN, Concepto 17371 de 2025).
   const severanceExemptMinor = benefits.exemptMinor;
@@ -775,7 +781,7 @@ export function simulate(input: TaxInputs): TaxResult {
   const exemptCapMinor = input.labourExemptCapUvt * uvt;
   // Everything the 25% base loses but the 10% for a dependent.
   const takenBeforeTenMinor = benefits.severanceMinor + interestExemptMinor + voluntaryExemptMinor
-    + housingDeductionMinor + healthPolicyMinor + input.otherDeductionsMinor;
+    + housingDeductionMinor + healthPolicyMinor + input.otherDeductionsMinor + gmfDeductionMinor;
 
   // Dependents (art. 387 and art. 336 num. 3 E.T.; Decreto 2231 de 2023): the
   // 10% needs at least one dependent; the 72 UVT go outside the cap, up to
@@ -798,7 +804,7 @@ export function simulate(input: TaxInputs): TaxResult {
     const labourExempt = Math.min(applyRate(Math.max(exemptBaseMinor, 0), input.labourExemptScaled), exemptCapMinor);
     const inCap = inside ? count * input.dependentUvt * uvt : 0;
     const beforeCap = voluntaryExemptMinor + housingDeductionMinor + severanceExemptMinor
-      + labourExempt + healthPolicyMinor + input.otherDeductionsMinor + tenMinor + inCap;
+      + labourExempt + healthPolicyMinor + input.otherDeductionsMinor + gmfDeductionMinor + tenMinor + inCap;
     const capped = Math.min(beforeCap, capMinor);
     const dependents = inside ? 0
       : Math.min(count * input.dependentUvt * uvt, Math.max(workNetMinor - capped, 0));
@@ -913,6 +919,7 @@ export function simulate(input: TaxInputs): TaxResult {
     labourExemptMinor,
     dependentDeductionMinor,
     healthPolicyMinor,
+    gmfDeductionMinor,
     beforeCapMinor,
     capMinor,
     cappedMinor,
