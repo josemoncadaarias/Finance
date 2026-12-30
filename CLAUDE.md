@@ -378,7 +378,8 @@ next run's) and keep this table up to date:
 | 1.0.1245 | `21cafa7` (2026-12-24) | #410 (the tax simulator shows first what reaches the account on a usual month's payslip, June and December with the prima and January with the cesantías' interest apart, then the year's average; "Tu colilla, mes a mes" in "Lo que te queda cada mes" and in the spreadsheet) |
 | 1.0.1246 | `44de3c7` (2026-12-24) | #411 (what is left free each month beside each payslip: the payslip plus the other income, less own voluntary contributions, housing interest and the saving for the tax; on the card, in "Tu colilla, mes a mes" and in the spreadsheet) |
 | 1.0.1247 | `6091e12` (2026-12-29) | #412 (the 2027 figures published: UVT 55.673 by Resolución DIAN 000045 and minimum wage 1.927.746 by Decreto 1985, both "Oficial"; the reform is Ley 2646 de 2026; the 2027 UVT in the yields' withholding and the 4x1000) |
-| next (1.0.1248) | - | #413 (the tax simulator's "% componente inflacionario del año" follows the app's newest estimate again: a simulation saved before the app remembered its figure stayed on 11 September's 62,0896 %; a typed figure still stays) |
+| 1.0.1248 | `96a60ff` (2026-12-30) | #413 (the tax simulator's "% componente inflacionario del año" follows the app's newest estimate again: a simulation saved before the app remembered its figure stayed on 11 September's 62,0896 %; a typed figure still stays) |
+| next (1.0.1249) | - | #414 (a month typed from the bank's statement, gross and withholding, in each account's Intereses list, also for the months the app only estimated; it replaces the app's month in the yields summary, its spreadsheet and the tax simulator; accounts marked as not the person's own leave the simulator's yields and withholding) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
