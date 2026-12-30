@@ -48,6 +48,9 @@
         <button type="button" class="ui-chip way" (click)="openYieldsReport(null)">
           <ion-icon name="bar-chart-outline"></ion-icon>{{ 'report.yields.open' | t }}
         </button>
+        <button type="button" class="ui-chip way" (click)="openBankMonths()">
+          <ion-icon name="document-text-outline"></ion-icon>{{ 'bankMonths.open' | t }}
+        </button>
       </section>
 
       @if (error()) { <div class="ui-banner bad">{{ error() }}</div> }

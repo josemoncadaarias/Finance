@@ -2216,6 +2216,11 @@ export class ProductsPage {
     await this.router.navigate(['/report'], { queryParams: { of: 'yields' } });
   }
 
+  /** Where each month's figure from the bank's statement is typed (2026-12-30). */
+  openBankMonths(): void {
+    void this.router.navigateByUrl('/products/bank-months');
+  }
+
   /**
    * To the summary screen, on this account. Asked for by Jose on 2026-09-24:
    * from an account's yields to its movements is one tap, not closing the

@@ -17,6 +17,7 @@ import { periodLabel, type Period } from '../filters/period';
 import type { InflationMonth } from '../inflation/inflation';
 import { daysBetween, equivalentBefore } from './report-data';
 import { estimateBeforeRecord } from './estimate';
+import { bankMonths, monthIsOver, withBankMonths } from '../yields/bank-months';
 import type { ReportWords } from './report-words';
 import type { InvestmentData, YieldDayRow, YieldsReportData } from './yields-data';
 
@@ -116,8 +117,14 @@ export async function gatherYieldsReport(db: SqlDriver, ask: YieldsAsk): Promise
   const estimated = estimateBeforeRecord(
     firstDays, ledgers, new Map(earning.map(one => [one.id, one.opened_on])), estimateFrom, today)
     .filter(day => day.on_date <= end);
-  const days = estimated.length === 0 ? worked
+  const merged = estimated.length === 0 ? worked
     : [...estimated, ...worked].sort((a, b) => a.on_date.localeCompare(b.on_date));
+  // What the bank's statement says a month paid, typed by the person, takes
+  // the place of whatever the app had for that account and month
+  // (`bank-months.ts`, Jose 2026-12-30). Only months already over are kept.
+  const typed = (await bankMonths(db, earningIds))
+    .filter(one => monthIsOver(one.month, today) && (from === null || one.month >= from.slice(0, 7)));
+  const days = withBankMonths(merged, typed, end);
 
   const currencyOf = new Map(accounts.map(one => [one.id, one.currency_code]));
   const currency = account ? account.currency_code : 'COP';

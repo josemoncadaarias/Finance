@@ -16,6 +16,7 @@ import { daysBetween } from './report-data';
 import { fill } from './report-words';
 import { averageBalance, investmentReturns, monthEndBalances } from './investments';
 import { inPeriod, paidOf, type YieldDayRow, type YieldsReportData } from './yields-data';
+import { isBankProductId } from '../yields/bank-months';
 
 /** Keys an investment account below every estimate's negative product id. */
 const INVESTMENT_KEY = 1_000_000_000;
@@ -190,6 +191,7 @@ export const yieldHeadline: Section<YieldsReportData> = data => {
  * account's name in front.
  */
 function productLabel(data: YieldsReportData, id: number): string {
+  if (isBankProductId(id)) return data.words['report.yields.bankRow'];
   if (id < 0) return data.words['report.yields.estimatedRow'];
   const product = data.products.find(one => one.id === id);
   if (!product) return '?';
@@ -391,7 +393,7 @@ function monthsUpTo(seen: readonly string[], end: string): string[] {
 function balanceByMonth(data: YieldsReportData, end: string): Map<string, number> {
   const last = new Map<string, YieldDayRow>();
   for (const day of data.days) {
-    if (day.estimated || day.on_date > data.today || day.on_date.slice(0, 7) > end) continue;
+    if (day.estimated || day.estimatedBase || day.on_date > data.today || day.on_date.slice(0, 7) > end) continue;
     const key = `${day.on_date.slice(0, 7)}|${day.product_id}`;
     const seen = last.get(key);
     if (!seen || day.on_date > seen.on_date) last.set(key, day);
@@ -429,7 +431,7 @@ function trackedFrom(data: YieldsReportData): string | null {
     }
     let first: string | null = null;
     for (const day of data.days) {
-      if (day.estimated) continue;
+      if (day.estimated || day.estimatedBase) continue;
       if (day.account_id === account.id && (first === null || day.on_date < first)) first = day.on_date;
     }
     if (first !== null) firsts.push(first.slice(0, 7));
@@ -807,7 +809,7 @@ export const yieldNotes: Section<YieldsReportData> = data => {
       .sort((a, b) => a.localeCompare(b, data.locale));
     // The day each of them began to be worked out: one date, or the first and the last.
     const starts = ids.map(id => data.days
-      .filter(day => !day.estimated && day.account_id === id)
+      .filter(day => !day.estimated && !day.fromBank && day.account_id === id)
       .reduce<string | null>((first, day) => (first === null || day.on_date < first ? day.on_date : first), null))
       .filter((day): day is string => day !== null).sort();
     const dayOf = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(data.locale, { day: 'numeric', month: 'long' });
@@ -820,6 +822,23 @@ export const yieldNotes: Section<YieldsReportData> = data => {
         amount: formatMoney(Math.round(sum(guessed.map(day => data.inReportCurrency(day.net_minor, day.account_id, day.on_date) ?? 0))), data.currency),
         accounts: accounts.join(', '),
         when,
+      }),
+    });
+  }
+
+  // What came from the banks' statements, typed by the person: a real figure,
+  // said apart so nobody wonders why a month looks different from the rest.
+  const fromBank = rows.filter(day => day.fromBank);
+  if (fromBank.length > 0) {
+    const names = [...new Set(fromBank.map(day => day.account_id))]
+      .map(id => data.accounts.find(account => account.id === id)?.name ?? '?')
+      .sort((a, b) => a.localeCompare(b, data.locale));
+    const months = new Set(fromBank.map(day => `${day.account_id}|${day.on_date.slice(0, 7)}`)).size;
+    lines.push({
+      text: fill(words[months === 1 ? 'report.yields.note.bank.one' : 'report.yields.note.bank'], {
+        amount: formatMoney(Math.round(sum(fromBank.map(day => data.inReportCurrency(day.gross_minor, day.account_id, day.on_date) ?? 0))), data.currency),
+        count: months,
+        accounts: names.join(', '),
       }),
     });
   }
@@ -858,7 +877,7 @@ export const yieldNotes: Section<YieldsReportData> = data => {
   if (data.account === null) {
     const latest = new Map<number, YieldDayRow>();
     for (const day of data.days) {
-      if (day.estimated || day.on_date > data.today) continue;
+      if (day.estimated || day.fromBank || day.on_date > data.today) continue;
       const seen = latest.get(day.account_id);
       if (!seen || day.on_date > seen.on_date) latest.set(day.account_id, day);
     }

@@ -1,0 +1,90 @@
+<!-- Rendimientos según el extracto del banco (Jose, 2026-12-30). -->
+<ion-content [fullscreen]="true">
+  <header class="ui-titlebar">
+    <button type="button" class="back" (click)="back()" [attr.aria-label]="'ui.back' | t">
+      <ion-icon name="chevron-back"></ion-icon>
+    </button>
+    <h1>{{ 'bankMonths.title' | t }}</h1>
+  </header>
+
+  <div class="ui-main">
+    <p class="hint">{{ 'bankMonths.intro' | t }}</p>
+
+    <div class="year">
+      <button type="button" class="ui-chip" (click)="step(-1)" [attr.aria-label]="'bankMonths.yearBefore' | t">
+        <ion-icon name="chevron-back"></ion-icon>
+      </button>
+      <span class="ui-tx"><b>{{ year() }}</b>
+        <small>{{ (typedCount() === 1 ? 'bankMonths.count.one' : 'bankMonths.count') | t:{ count: typedCount() } }}</small></span>
+      <button type="button" class="ui-chip" (click)="step(1)" [disabled]="!canGoNext()" [attr.aria-label]="'bankMonths.yearAfter' | t">
+        <ion-icon name="chevron-forward"></ion-icon>
+      </button>
+    </div>
+
+    @for (block of blocks(); track block.account.id) {
+      <h3 class="ui-h head">
+        <app-badge shape="ci" [size]="28" [builtin]="block.account.builtin_icon" [customId]="block.account.custom_icon_id" [tone]="block.account.color" [seed]="block.account.id"></app-badge>
+        {{ block.account.name }}
+      </h3>
+      <div class="ui-list">
+        @for (line of block.months; track line.month) {
+          <button type="button" class="ui-row" (click)="open(block.account, line)">
+            <span class="ui-tx">
+              <b class="ui-one">{{ monthLabel(line.month) }}</b>
+              @if (line.figure; as f) {
+                <small class="wrap typed">{{ 'bankMonths.line' | t:{ gross: money(f.gross_minor, block.account.currency_code), withheld: money(f.withholding_minor, block.account.currency_code) } }}</small>
+              } @else {
+                <small class="wrap">{{ 'bankMonths.line.none' | t }}</small>
+              }
+            </span>
+            <ion-icon class="ui-chev" name="chevron-forward-outline"></ion-icon>
+          </button>
+        }
+      </div>
+    } @empty {
+      <div class="ui-card notice">
+        <b>{{ 'bankMonths.empty.title' | t }}</b>
+        <p class="ui-sub">{{ 'bankMonths.empty.body' | t }}</p>
+      </div>
+    }
+  </div>
+</ion-content>
+
+<!-- The month's figures as the statement has them. -->
+<ion-modal [initialBreakpoint]="1" [breakpoints]="[0, 1]" [handle]="false" class="ui-sheet" [isOpen]="editing() !== null" (didDismiss)="editing.set(null)">
+  <ng-template>
+    @if (editing(); as open) {
+      <div class="ui-sheet-body ion-content-scroll-host figure-sheet">
+        <button type="button" class="sheet-cancel" (click)="editing.set(null)">{{ 'entry.cancel' | t }}</button>
+        <div class="grab"></div>
+        <h3 class="ui-h first">{{ 'bankMonths.sheet.title' | t:{ account: open.account.name, month: monthLabel(open.month) } }}</h3>
+        <div class="ui-list">
+          <label class="ui-field">
+            <span class="in">
+              <span class="lab">{{ 'bankMonths.sheet.gross' | t }}</span>
+              <input inputmode="decimal" [value]="gross().text" placeholder="0" [appAmountInput]="gross()" (amountChange)="gross.set($event)">
+            </span>
+            <span class="unit">{{ open.account.currency_code }}</span>
+          </label>
+          <label class="ui-field">
+            <span class="in">
+              <span class="lab">{{ 'bankMonths.sheet.withheld' | t }}</span>
+              <input inputmode="decimal" [value]="withheld().text" placeholder="0" [appAmountInput]="withheld()" (amountChange)="withheld.set($event)">
+            </span>
+            <span class="unit">{{ open.account.currency_code }}</span>
+          </label>
+        </div>
+        @if (tooMuch()) { <p class="note err">{{ 'bankMonths.sheet.tooMuch' | t }}</p> }
+        <p class="note">{{ 'bankMonths.sheet.hint' | t }}</p>
+        <button type="button" class="ui-btn" [disabled]="gross().isEmpty || tooMuch()" (click)="save()">
+          <ion-icon name="checkmark"></ion-icon>{{ 'bankMonths.sheet.save' | t }}
+        </button>
+        @if (open.had) {
+          <button type="button" class="ui-btn ghost clear" (click)="clear()">
+            <ion-icon name="arrow-undo-outline"></ion-icon>{{ 'bankMonths.sheet.clear' | t }}
+          </button>
+        }
+      </div>
+    }
+  </ng-template>
+</ion-modal>

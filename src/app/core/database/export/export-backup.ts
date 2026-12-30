@@ -80,6 +80,8 @@ export const TABLES = [
   'credit_limit_changes',
   // What the bank's statement said a card owed (migration 055): after the accounts.
   'card_statements',
+  // What a bank's statement said an account earned in a month (migration 071).
+  'bank_yield_months',
   // Reminders (migration 060): after the accounts and categories they point at.
   'reminders',
   // The stock market (migration 063): trades after the accounts they name.

@@ -40,6 +40,18 @@ export interface YieldDayRow {
    * negated, so it is never mistaken for a real product.
    */
   estimated?: boolean;
+  /**
+   * Not worked out by the engine either: a share of what the bank's statement
+   * says the account earned that month, typed by the person
+   * (`core/yields/bank-months.ts`). Its product id is `bankProductId`. It is
+   * a real figure, so it is not `estimated`.
+   */
+  fromBank?: boolean;
+  /**
+   * A bank day whose balance came from the estimate it replaced, not from a
+   * balance on record: the charts of what was on record leave it out.
+   */
+  estimatedBase?: boolean;
 }
 
 /**

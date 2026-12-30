@@ -597,7 +597,9 @@ function yieldDaysSheet(data: YieldsReportData): SheetSpec {
     const part = day.component === 'base' ? '' : ` · ${day.component}`;
     // An estimated day says so in the product column, in the same words as the screen.
     sheet.text(2, day.estimated ? 'quiet' : 'label',
-      day.estimated ? words['report.yields.estimatedRow'] : `${productOf.get(day.product_id) ?? ''}${part}`);
+      day.estimated ? words['report.yields.estimatedRow']
+        : day.fromBank ? words['report.yields.bankRow']
+          : `${productOf.get(day.product_id) ?? ''}${part}`);
     sheet.number(3, 'money', day.balance_minor / 100);
     sheet.number(4, 'rate', day.annual_rate_scaled / 1_000_000);
     sheet.number(5, 'money', day.gross_minor / 100);

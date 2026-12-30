@@ -33,6 +33,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/products/products.page').then(m => m.ProductsPage),
   },
   {
+    // What each bank's statement says an account earned a month (2026-12-30).
+    path: 'products/bank-months',
+    loadComponent: () => import('./features/products/bank-months/bank-months.page').then(m => m.BankMonthsPage),
+  },
+  {
     // Cuentas, its Deudas face, and one card's page.
     path: 'debts',
     loadComponent: () => import('./features/debts/debts.page').then(m => m.DebtsPage),

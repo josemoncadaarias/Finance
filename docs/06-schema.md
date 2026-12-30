@@ -1,6 +1,6 @@
 # The schema, drawn
 
-The 43 tables and how they relate. The authority is always
+The 44 tables and how they relate. The authority is always
 `src/app/core/database/migrations/001_initial_schema.sql`; this page is here to
 be looked at. `tools/db/schema-diagram.test.mjs` checks it against the real
 schema on every run, so it cannot quietly fall out of date.
@@ -305,6 +305,13 @@ erDiagram
         TEXT cut_on
         INTEGER amount_minor
     }
+    bank_yield_months {
+        INTEGER id PK
+        INTEGER account_id FK
+        TEXT month
+        INTEGER gross_minor
+        INTEGER withholding_minor
+    }
     reminders {
         INTEGER id PK
         TEXT title
@@ -441,6 +448,7 @@ erDiagram
     accounts       ||--o{ goal_places  : "holds a goal's money"
     products       ||--o{ goal_places  : "holds a goal's money"
     accounts       ||--o{ card_statements : "was billed by the bank in"
+    accounts       ||--o{ bank_yield_months : "was paid by the bank, by its statement, in"
     accounts       ||--o{ reminders : "is what a reminder opens the form on"
     categories     ||--o{ reminders : "is what a reminder files under"
     accounts       ||--o{ stock_trades : "is the broker of"
@@ -563,6 +571,14 @@ card owes at a cut-off, typed by the person when it differs from what the
 app works out of the movements (a purchase the bank posts after the cut-off,
 a fee nobody typed). One row per card and cut-off day (`UNIQUE`); the next
 cut-off goes back to the app's own figure. Nothing in the ledger moves.
+
+`bank_yield_months` (migration 071) is what the bank's statement says an
+account earned in a month already over: the gross yield and the withholding,
+typed by the person. Where a row exists it is that account's month in the
+yields summary and in the income-tax form (`core/yields/bank-months.ts`): the
+days the app estimated or worked out for it are set aside, not deleted. One
+row per account and month (`UNIQUE`); deleting it brings the app's figure
+back. Nothing in the ledger moves.
 
 `reminders` (migration 060) ring on the phone and open the movement form
 filled in; they never write a movement. `repeat` is `monthly` (on

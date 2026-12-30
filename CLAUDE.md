@@ -3435,6 +3435,11 @@ Pro's App Store products in RevenueCat.
      held before the FIRST press, until the year changes. An estimated day carries what was paid, net of
      withholding, as its gross, so the estimate is a little short of what
      the bank certifies.
+     A month typed from the bank's statement counts as it is, gross and
+     withholding (`fromBankMinor`), and the notice says how much of the
+     total it is. **An account marked as not the person's own (`is_mine`
+     off) is left out of the year's yields and withholding** (Jose,
+     2026-12-30: his partner's account is her income, not his).
    - **Yields and cashback are rentas de capital (casilla 58), not ganancias
      ocasionales.** The componente inflacionario of the financial yields is
      casilla 59, worked out by the form; cashback carries none (an assumption:
@@ -3648,6 +3653,21 @@ Pro's App Store products in RevenueCat.
    days sheet. It is never a balance on record: the growth chart and "on
    record since" ignore it. On Jose's data: about 5.7 million of 2026's 18.1
    million, 7.96% E.A. against 5.77% inflation.
+
+   **A month typed from the bank's statement replaces the app's** (migration
+   071 `bank_yield_months`, `core/yields/bank-months.ts`; Jose, 2026-12-30,
+   after his 2026 statements showed the estimate well above what some banks
+   paid and with no withholding). Rendimientos > "Escribir lo que dice el
+   extracto" (`/products/bank-months`): per account that earns and month
+   already over, the gross and the withholding. `gatherYieldsReport` takes
+   that account's days of the month out (estimated or worked out, never
+   deleted) and puts one day per calendar day in, the figure spread to the
+   centavo, `fromBank: true`, product id `bankProductId` (minus 500 million
+   minus the account), balance = what the replaced days had (marked
+   `estimatedBase` when it was only the estimate's, so the balance charts
+   ignore it). Not `estimated`: it is real. Labelled "Extracto del banco" in
+   the days sheet and a plain note line. Deleting the figure brings the
+   app's own month back. Nothing in the ledger moves.
 
    **Generic, for any user, and it says when it knows too little** (Jose,
    2026-09-24: "esto debe funcionarle a cualquiera"). Nothing in the report

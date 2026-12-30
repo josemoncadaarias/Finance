@@ -1,0 +1,15 @@
+/* Rendimientos según el extracto del banco (2026-12-30). Shared pieces are in global.scss. */
+.hint { font-size: 13px; color: var(--app-mu); margin: 0 4px 12px; line-height: 1.4; text-wrap: pretty; }
+.year {
+  display: flex; align-items: center; gap: 10px; margin: 4px 0 8px;
+  .ui-tx { flex: 1; display: flex; flex-direction: column; align-items: center; b { font-size: 18px; } small { color: var(--app-mu); font-size: 13px; } }
+  .ui-chip { display: grid; place-items: center; padding: 6px 10px; }
+}
+.head { display: flex; align-items: center; gap: 8px; }
+small.typed { color: var(--app-grn); }
+.notice { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 22px 18px; margin-top: 12px; }
+.figure-sheet {
+  .note { color: var(--app-mu); font-size: 0.88rem; line-height: 1.45; margin: 10px 4px 14px; }
+  .note.err { color: var(--app-red); }
+  .clear { margin-top: 10px; }
+}
