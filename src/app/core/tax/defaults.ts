@@ -432,6 +432,10 @@ export function defaultInputs(year: number, today: Date = new Date()): TaxInputs
     healthPolicyMinor: 0,
     otherDeductionsMinor: 0,
     gmfPaidMinor: 0,
+    typedYieldMinor: 0,
+    typedYieldWithheldMinor: 0,
+    typedCashbackMinor: 0,
+    gmfTypedMinor: 0,
 
     labourExemptScaled: 250_000,   // 25%, E.T. art. 206 num. 10
     dependentMonthlyCapUvt: 32,    // 10% con tope de 32 UVT al mes, art. 387

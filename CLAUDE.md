@@ -380,7 +380,8 @@ next run's) and keep this table up to date:
 | 1.0.1247 | `6091e12` (2026-12-29) | #412 (the 2027 figures published: UVT 55.673 by Resolución DIAN 000045 and minimum wage 1.927.746 by Decreto 1985, both "Oficial"; the reform is Ley 2646 de 2026; the 2027 UVT in the yields' withholding and the 4x1000) |
 | 1.0.1248 | `96a60ff` (2026-12-30) | #413 (the tax simulator's "% componente inflacionario del año" follows the app's newest estimate again: a simulation saved before the app remembered its figure stayed on 11 September's 62,0896 %; a typed figure still stays) |
 | 1.0.1249 | `c0c445a` (2026-12-30) | #414 (a month typed from the bank's statement, gross and withholding, in each account's Intereses list, also for the months the app only estimated; it replaces the app's month in the yields summary, its spreadsheet and the tax simulator; accounts marked as not the person's own leave the simulator's yields and withholding) |
-| next (1.0.1250) | - | #415 (the income-tax simulator's 4x1000: "Traer el 4x1000 de {year}" from the person's own accounts, the box typeable, and half of it deducted inside the 40% cap, art. 115 E.T.) |
+| 1.0.1250 | `7fb50e0` (2026-12-30) | #415 (the income-tax simulator's 4x1000: "Traer el 4x1000 de {year}" from the person's own accounts, the box typeable, and half of it deducted inside the 40% cap, art. 115 E.T.) |
+| next (1.0.1251) | - | the tax simulator's boxes for what the app has no record of: yields (a fund's realized return) with their withholding, cashback and 4x1000, added on their own to casilla 58, the withholding and the 4x1000; bringing the app's figures in never erases them |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -3452,7 +3453,20 @@ Pro's App Store products in RevenueCat.
      taken in the labour column (Gerencie, read 2026-12-30). Applied the same
      in 2027: whether Ley 2646 changes it for a person was not checked. A
      4x1000 the person never recorded (one paid inside a transfer's amount)
-     is not found: the hint says to add it by hand.
+     goes in "4x1000 que la app no tiene" (`gmfTypedMinor`), added on its
+     own into "4x1000 del año" (`gmfTotalMinor`).
+   - **What the app has no record of, typed apart and added on its own**
+     (Jose, 2026-12-30: "Traer rendimientos" rewrote casilla 58, so a fund's
+     realized yield typed there was lost on the next press). Section 3 has
+     "Rendimientos que la app no tiene" (`typedYieldMinor`, a financial
+     yield: it carries the inflationary component), "Retención de esos
+     rendimientos" (`typedYieldWithheldMinor`, added to the withholding) and
+     "Cashback que la app no tiene" (`typedCashbackMinor`; a card's cashback
+     redeemed against the card is never recorded as a movement). Casilla 58
+     is now the computed `capitalTotalMinor` = the box the button fills (or
+     typed) + those two; the buttons never touch the typed ones. Jose keeps
+     cashback as renta de capital (his view; DIAN Concepto 1960 de 2024 says
+     points redeemed as a discount are not income, cashback not named).
    - **Yields and cashback are rentas de capital (casilla 58), not ganancias
      ocasionales.** The componente inflacionario of the financial yields is
      casilla 59, worked out by the form; cashback carries none (an assumption:

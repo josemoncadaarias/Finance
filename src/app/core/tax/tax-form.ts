@@ -592,16 +592,36 @@ export const TAX_FORM: readonly FormSection[] = [
     subtitle: 'Casillas 58 a 62',
     rows: [
       {
-        kind: 'input', key: 'capitalIncomeMinor', format: 'money', box: '58',
-        label: 'Ingresos brutos por rentas de capital',
-        hint: 'Intereses y rendimientos financieros de todas tus cuentas, cashback, arriendos y regalías.',
+        kind: 'input', key: 'capitalIncomeMinor', format: 'money',
+        label: 'Rendimientos, cashback y arriendos',
+        hint: 'Intereses y rendimientos financieros de tus cuentas, cashback, arriendos y regalías. El botón de abajo trae los de la app; también puedes escribirlos. Lo que la app no tiene va en las casillas de más abajo, que se suman solas.',
       },
       { kind: 'special', which: 'yieldsPrefill' },
+      {
+        kind: 'input', key: 'typedYieldMinor', format: 'money',
+        label: 'Rendimientos que la app no tiene',
+        hint: 'Por ejemplo, lo que un fondo de inversión certifica que hiciste efectivo al retirar. Se suma a la casilla 58 y a los rendimientos financieros. Traer los de la app no lo borra.',
+      },
+      {
+        kind: 'input', key: 'typedYieldWithheldMinor', format: 'money',
+        label: 'Retención de esos rendimientos',
+        hint: 'La retención en la fuente que te descontaron sobre esos rendimientos. Se suma a tus retenciones.',
+      },
+      {
+        kind: 'input', key: 'typedCashbackMinor', format: 'money',
+        label: 'Cashback que la app no tiene',
+        hint: 'El cashback que no registraste en la app, como el que se abona directo a la tarjeta. Se suma a la casilla 58. Traer los de la app no lo borra.',
+      },
+      {
+        kind: 'computed', key: 'capitalTotalMinor', format: 'money', box: '58',
+        label: 'Ingresos brutos por rentas de capital',
+        hint: 'Lo de la app o lo que escribiste, más los rendimientos y el cashback que la app no tiene.',
+      },
       { kind: 'special', which: 'inflationaryMode' },
       {
         kind: 'input', key: 'financialYieldMinor', format: 'money', when: 'inflationary.worked',
         label: 'De ellos, rendimientos financieros',
-        hint: 'Intereses de cuentas, CDT y fondos. Solo a estos se les aplica el componente inflacionario: el cashback y los arriendos no lo tienen.',
+        hint: 'Intereses de cuentas, CDT y fondos. Solo a estos se les aplica el componente inflacionario: el cashback y los arriendos no lo tienen. Los rendimientos que la app no tiene se suman solos.',
       },
       {
         kind: 'input', key: 'inflationaryScaled', format: 'percent', when: 'inflationary.worked',
@@ -708,7 +728,15 @@ export const TAX_FORM: readonly FormSection[] = [
       { kind: 'special', which: 'gmfPrefill' },
       {
         kind: 'input', key: 'gmfPaidMinor', format: 'money', label: '4x1000 que pagaste en el año',
-        hint: 'El gravamen a los movimientos financieros que te cobraron todos tus bancos en el año, como lo dice el certificado de cada uno. Puedes traerlo de la app o escribirlo a mano.',
+        hint: 'El gravamen a los movimientos financieros que te cobraron tus bancos en el año. Puedes traerlo de la app o escribirlo a mano.',
+      },
+      {
+        kind: 'input', key: 'gmfTypedMinor', format: 'money', label: '4x1000 que la app no tiene',
+        hint: 'El que te cobraron y no está en tus movimientos, por ejemplo el que va dentro del valor de una transferencia. Traer el de la app no lo borra.',
+      },
+      {
+        kind: 'computed', key: 'gmfTotalMinor', format: 'money', label: '4x1000 del año',
+        hint: 'Compáralo con el certificado de cada banco.',
       },
       {
         kind: 'computed', key: 'gmfDeductionMinor', format: 'money', box: '39', label: 'Deducción del 4x1000 (50%)',

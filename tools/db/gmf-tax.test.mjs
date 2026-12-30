@@ -63,3 +63,23 @@ test('the year\'s 4x1000 comes from the person\'s own accounts in pesos', async 
   assert.equal(got.totalMinor, pesos(4_123.45));
   assert.equal(got.accounts, 1);
 });
+
+test('what the app has no record of adds up on its own: casilla 58, the financial yields, withholding and 4x1000', () => {
+  const base = {
+    ...defaultInputs(2026), monthlySalaryMinor: pesos(9_000_000),
+    capitalIncomeMinor: pesos(1_000_000), financialYieldMinor: pesos(900_000), gmfPaidMinor: pesos(100_000),
+  };
+  const without = simulate(base);
+  const out = simulate({
+    ...base, typedYieldMinor: pesos(2_000_000), typedYieldWithheldMinor: pesos(140_000),
+    typedCashbackMinor: pesos(470_000), gmfTypedMinor: pesos(26_000),
+  });
+  assert.equal(out.capitalTotalMinor, pesos(3_470_000));
+  assert.equal(without.capitalTotalMinor, pesos(1_000_000), 'nothing typed: casilla 58 is the box itself');
+  // The typed yields are financial yields, so they carry the inflationary component; cashback does not.
+  assert.equal(out.capitalNonTaxableMinor,
+    Math.round(pesos(2_900_000) * base.inflationaryScaled / 1_000_000));
+  assert.equal(out.extraWithheldMinor - without.extraWithheldMinor, pesos(140_000));
+  assert.equal(out.gmfTotalMinor, pesos(126_000));
+  assert.equal(out.gmfDeductionMinor, pesos(63_000));
+});
