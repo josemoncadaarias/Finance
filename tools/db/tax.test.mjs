@@ -519,6 +519,22 @@ test('the inflationary figure follows the DANE months and never a typed one', as
   // One the person typed stays.
   const typed = { ...defaultInputs(2026, new Date(2026, 8, 11)), inflationaryScaled: 600_000 };
   assert.equal(useThisYearsParameters(typed, today, months).inflationaryScaled, 600_000);
+
+  // Jose, 2026-12-30: a simulation saved before `inflationaryGiven` existed
+  // came back from storage with the defaults' figure as "given", so the box
+  // stayed on 62,0896 %. Read back, and read back after a save, it moves.
+  const { withDefaults } = await import('../../src/app/core/tax/defaults.ts');
+  const saved = { ...old };
+  delete saved.inflationaryGiven;
+  const reopened = withDefaults(2026, saved);
+  assert.equal(reopened.inflationaryGiven, undefined, 'no figure the app never gave');
+  assert.equal(useThisYearsParameters(reopened, today, months).inflationaryScaled, now);
+  const savedAgain = { ...old, inflationaryGiven: 583_178 };
+  assert.equal(useThisYearsParameters(savedAgain, today, months).inflationaryScaled, now);
+  // And once it moves, it remembers; a figure typed after that stays.
+  const moved = useThisYearsParameters(reopened, today, months);
+  assert.equal(moved.inflationaryGiven, now);
+  assert.equal(useThisYearsParameters({ ...moved, inflationaryScaled: 600_000 }, today, months).inflationaryScaled, 600_000);
 });
 
 test('filling the gaps never replaces a figure someone typed', async () => {
