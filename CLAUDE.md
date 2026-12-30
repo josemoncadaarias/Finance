@@ -3657,9 +3657,15 @@ Pro's App Store products in RevenueCat.
    **A month typed from the bank's statement replaces the app's** (migration
    071 `bank_yield_months`, `core/yields/bank-months.ts`; Jose, 2026-12-30,
    after his 2026 statements showed the estimate well above what some banks
-   paid and with no withholding). Rendimientos > "Escribir lo que dice el
-   extracto" (`/products/bank-months`): per account that earns and month
-   already over, the gross and the withholding. `gatherYieldsReport` takes
+   paid and with no withholding). Typed in ONE place, the account's own
+   Intereses list (Jose chose it the same day, over a screen of its own): a
+   row "Lo que dice el extracto del banco" under each month the app worked
+   out, and the months before it as rows of their own under "Meses antes de
+   que la app calculara". Per account and month already over: the gross and
+   the withholding. The older "Lo que realmente pagó el banco" of a payment
+   (net, per product, only for worked-out days) stays as it was; where a
+   month has the statement's figure, that figure wins in the summary and
+   the simulator. `gatherYieldsReport` takes
    that account's days of the month out (estimated or worked out, never
    deleted) and puts one day per calendar day in, the figure spread to the
    centavo, `fromBank: true`, product id `bankProductId` (minus 500 million
