@@ -190,6 +190,10 @@ export const TAX_TEXT_EN: TaxText = {
   yieldsUsed: 'Took {gross} of gross yields worked out ({days} days), {estimated} estimated for the days before the app worked them out, {cashback} of cashback and {withheld} of withholding. Approximate: compare it with the banks\' certificates.',
   yieldsFromBank: '{amount} of that is the {months} months you typed from the bank statements, with their withholding.',
   yieldsFromBankOne: '{amount} of that is the month you typed from the bank statement, with its withholding.',
+  gmfButton: 'Bring in the 4x1000 of {year}',
+  gmfHint: 'Adds up the 4x1000 in your movements of the year: the ones the app worked out and the ones you recorded under the 4x1000 category. Accounts you marked as someone else\'s are left out. Compare it with each bank\'s certificate: if a bank charged you a 4x1000 you did not record, add it by hand.',
+  gmfUsed: 'Took {amount} of 4x1000 from {accounts} of your accounts. Compare it with the banks\' certificates.',
+  gmfNone: 'No 4x1000 recorded in your accounts in {year}.',
   yieldsInvestments: 'Your investment accounts are not included: add by hand to casilla 58 what the certificate says you realized in the year.',
 
   sourcesTitle: 'Sources consulted (in Spanish)',
@@ -562,6 +566,14 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
       },
       'computed.healthPolicyMinor': { label: 'Deducción por salud', gloss: 'health deduction', hint: 'Capped at 16 UVT a month.' },
       'input.otherDeductionsMinor': { label: 'Otras deducciones', gloss: 'other deductions' },
+      'input.gmfPaidMinor': {
+        label: 'The 4x1000 you paid in the year',
+        hint: 'The tax on financial transactions every bank charged you in the year, as each one\'s certificate says. You can bring it in from the app or type it by hand.',
+      },
+      'computed.gmfDeductionMinor': {
+        label: 'Deducción del 4x1000 (50%)', gloss: '4x1000 deduction (50%)',
+        hint: 'Half of the 4x1000 paid in the year is deductible, whether or not it has to do with your work (art. 115 E.T.). It counts inside the 40% cap. You need each bank\'s certificate.',
+      },
       'computed.dependentsInCapMinor': {
         label: 'Dependants, inside the limit',
         hint: 'Under the 2027 reform, each dependant (up to 4) gives 40 UVT, which count inside the overall limit.',

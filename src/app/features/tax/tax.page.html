@@ -383,6 +383,22 @@
                       </div>
                     }
 
+                    @case ('gmfPrefill') {
+                      <!-- The 4x1000 of the year from the app's movements (2026-12-30). -->
+                      <div class="prefill">
+                        <div class="buttons">
+                          <button type="button" class="ui-chip" (click)="useGmf()">
+                            <ion-icon name="download-outline"></ion-icon>{{ fill(text.gmfButton, { year: year() }) }}
+                          </button>
+                          <span class="ui-info" role="button" (click)="info.set(text.gmfHint)"
+                                [attr.aria-label]="'ui.info' | t"><ion-icon name="information"></ion-icon></span>
+                        </div>
+                        @if (gmfNotice()) {
+                          <p class="notice"><ion-icon name="receipt-outline"></ion-icon><span>{{ gmfNotice() }}</span></p>
+                        }
+                      </div>
+                    }
+
                     @case ('rateTable') {
                       <div class="bands">
                         <span class="ui-lab">{{ text.rateTableTitle }}</span>

@@ -31,6 +31,7 @@ import { parsePercentToScaled } from '../../core/yields/yield-math';
 import { CategoriesRepository } from '../../core/database/repositories/categories.repository';
 import { TransactionsRepository } from '../../core/database/repositories/transactions.repository';
 import { YieldsRepository } from '../../core/database/repositories/yields.repository';
+import { gmfPaidInYear } from '../../core/gmf/gmf-data';
 import { YieldsReportService } from '../../core/report/yields-report.service';
 import { TaxSimulationsRepository } from '../../core/database/repositories/tax-simulations.repository';
 import {
@@ -192,6 +193,8 @@ export class TaxPage {
   readonly salaryOptions = signal<SalaryOption[]>([]);
   readonly salaryNotice = signal('');
   readonly yieldsNotice = signal('');
+  /** What "Traer el 4x1000" brought in, said under its button. */
+  readonly gmfNotice = signal('');
 
   /**
    * What the boxes the yields button writes held before it was first
@@ -285,6 +288,7 @@ export class TaxPage {
     this.drafts.set(new Map());
     this.salaryNotice.set('');
     this.yieldsNotice.set('');
+    this.gmfNotice.set('');
     this.beforeYields.set(null);
     this.saveState.set('idle');
     this.remeasure();
@@ -1067,6 +1071,23 @@ export class TaxPage {
     // not only the few that happen to have a product here (Jose, 2026-09-25).
     said.push(this.text.yieldsInvestments);
     this.yieldsNotice.set(said.join(' '));
+    this.schedule();
+  }
+
+  /**
+   * The 4x1000 paid in the year, from the app's own movements (Jose,
+   * 2026-12-30): written into its box, which stays typeable, and said under
+   * the button so the person can hold it beside the banks' certificates.
+   */
+  async useGmf(): Promise<void> {
+    const paid = await gmfPaidInYear(this.database.driver, this.year());
+    if (paid.totalMinor <= 0) {
+      this.gmfNotice.set(fill(this.text.gmfNone, { year: this.year() }));
+      return;
+    }
+    this.inputs.update(inputs => ({ ...inputs, gmfPaidMinor: paid.totalMinor }));
+    this.endDraft('gmfPaidMinor');
+    this.gmfNotice.set(fill(this.text.gmfUsed, { amount: this.plain(paid.totalMinor), accounts: paid.accounts }));
     this.schedule();
   }
 

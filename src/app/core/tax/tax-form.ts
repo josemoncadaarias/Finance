@@ -38,6 +38,8 @@ export type SpecialRow =
   | 'employment'
   | 'salaryPrefill'
   | 'yieldsPrefill'
+  /** "Traer el 4x1000 de {year}" (2026-12-30). */
+  | 'gmfPrefill'
   | 'rateTable'
   | 'monthlySalary'
   | 'monthlyWithholding'
@@ -309,6 +311,10 @@ export const TAX_TEXT = {
   yieldsUsed: 'Se tomaron {gross} de rendimientos brutos calculados ({days} días), {estimated} estimados para los días antes de que la app los calculara, {cashback} de cashback y {withheld} de retención. Aproximado: compáralo con los certificados de los bancos.',
   yieldsFromBank: '{amount} de eso son los {months} meses que escribiste de los extractos del banco, con su retención.',
   yieldsFromBankOne: '{amount} de eso es el mes que escribiste del extracto del banco, con su retención.',
+  gmfButton: 'Traer el 4x1000 de {year}',
+  gmfHint: 'Suma el 4x1000 de tus movimientos del año: los que la app calculó y los que registraste con la categoría del 4x1000. No incluye las cuentas que marcaste como de otra persona. Compáralo con el certificado de cada banco: si un banco te cobró un 4x1000 que no registraste, súmalo a mano.',
+  gmfUsed: 'Se tomaron {amount} de 4x1000 de {accounts} cuentas tuyas. Compáralo con los certificados de los bancos.',
+  gmfNone: 'No hay 4x1000 registrado en tus cuentas en {year}.',
   yieldsInvestments: 'No incluye tus cuentas de inversión: suma a mano en la casilla 58 lo que el certificado diga que hiciste efectivo en el año.',
 
   sourcesTitle: 'Fuentes consultadas',
@@ -699,6 +705,15 @@ export const TAX_FORM: readonly FormSection[] = [
       { kind: 'input', key: 'healthPolicyMinor', format: 'money', label: 'Pagos de medicina prepagada o pólizas de salud', hint: 'Solo lo que pagaste en el año, tuyo, de tu cónyuge o de tus hijos.' },
       { kind: 'computed', key: 'healthPolicyMinor', format: 'money', box: '39', label: 'Deducción por salud', hint: 'Con tope de 16 UVT al mes.' },
       { kind: 'input', key: 'otherDeductionsMinor', format: 'money', box: '39', label: 'Otras deducciones' },
+      { kind: 'special', which: 'gmfPrefill' },
+      {
+        kind: 'input', key: 'gmfPaidMinor', format: 'money', label: '4x1000 que pagaste en el año',
+        hint: 'El gravamen a los movimientos financieros que te cobraron todos tus bancos en el año, como lo dice el certificado de cada uno. Puedes traerlo de la app o escribirlo a mano.',
+      },
+      {
+        kind: 'computed', key: 'gmfDeductionMinor', format: 'money', box: '39', label: 'Deducción del 4x1000 (50%)',
+        hint: 'La mitad del 4x1000 pagado en el año es deducible, tenga o no que ver con tu trabajo (art. 115 E.T.). Cuenta dentro del límite del 40%. Necesitas el certificado de cada banco.',
+      },
       {
         kind: 'computed', key: 'dependentsInCapMinor', format: 'money', when: 'dependentsInside',
         label: 'Dependientes, dentro del límite',

@@ -206,6 +206,12 @@ export interface TaxInputs {
   housingInterestMinor: number;
   healthPolicyMinor: number;
   otherDeductionsMinor: number;
+  /**
+   * The 4x1000 (GMF) paid in the year, as the banks certify it: half of it is
+   * a deduction inside the 40% cap (art. 115 E.T.; Jose, 2026-12-30). Absent
+   * in a simulation saved before it existed, which reads as nothing paid.
+   */
+  gmfPaidMinor: number;
 
   labourExemptScaled: number;
   labourExemptCapUvt: number;
@@ -266,6 +272,8 @@ export interface TaxResult {
   labourExemptMinor: number;
   dependentDeductionMinor: number;
   healthPolicyMinor: number;
+  /** Half of the 4x1000 paid (art. 115 E.T.), inside the cap. */
+  gmfDeductionMinor: number;
   beforeCapMinor: number;
   capMinor: number;
   cappedMinor: number;

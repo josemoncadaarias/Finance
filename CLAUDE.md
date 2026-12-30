@@ -3441,6 +3441,17 @@ Pro's App Store products in RevenueCat.
      total it is. **An account marked as not the person's own (`is_mine`
      off) is left out of the year's yields and withholding** (Jose,
      2026-12-30: his partner's account is her income, not his).
+   - **The 4x1000 paid, and half of it deducted** (Jose, 2026-12-30). Section
+     5 has "Traer el 4x1000 de {year}" (`gmfPaidInYear` in `core/gmf/gmf-data.ts`:
+     the year's movements written beside another one or filed under the
+     4x1000 category, own accounts in pesos only, never a transfer), the box
+     "4x1000 que pagaste en el año" (`gmfPaidMinor`, typeable) and the
+     computed "Deducción del 4x1000 (50%)" (`gmfDeductionMinor`): art. 115
+     E.T., no relation to the work needed, inside the 40% / 1,340 UVT cap,
+     taken in the labour column (Gerencie, read 2026-12-30). Applied the same
+     in 2027: whether Ley 2646 changes it for a person was not checked. A
+     4x1000 the person never recorded (one paid inside a transfer's amount)
+     is not found: the hint says to add it by hand.
    - **Yields and cashback are rentas de capital (casilla 58), not ganancias
      ocasionales.** The componente inflacionario of the financial yields is
      casilla 59, worked out by the form; cashback carries none (an assumption:
