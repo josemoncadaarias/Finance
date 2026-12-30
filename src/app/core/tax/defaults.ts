@@ -372,10 +372,14 @@ export function useThisYearsParameters(
   // what the app last put there: the same figure it remembers giving
   // (`inflationaryGiven`), or one it gave before it remembered. A figure
   // typed by the person differs from both and stays.
+  // A figure the app gave before it remembered is the app's even when a
+  // `inflationaryGiven` is stored beside it: until 2026-12-30 `withDefaults`
+  // laid the defaults' own figure into simulations saved without one, and a
+  // save afterwards kept it, so the box stayed on 11 September's 62,0896 %
+  // (Jose, 2026-12-30: "¿Por qué veo dos componentes inflacionario?").
   const given = next.inflationaryGiven ?? null;
-  const fromApp = given !== null
-    ? next.inflationaryScaled === given
-    : (INFLATIONARY_GIVEN_BEFORE[year] ?? []).includes(next.inflationaryScaled);
+  const fromApp = (given !== null && next.inflationaryScaled === given)
+    || (INFLATIONARY_GIVEN_BEFORE[year] ?? []).includes(next.inflationaryScaled);
   if (fromApp) {
     next.inflationaryScaled = mine.inflationary.value;
     next.inflationaryGiven = mine.inflationary.value;
@@ -517,6 +521,12 @@ function upgrade(year: number, stored: Partial<TaxInputs>): Partial<TaxInputs> {
 export function withDefaults(year: number, stored: Partial<TaxInputs>): TaxInputs {
   const base = defaultInputs(year);
   let merged: TaxInputs = { ...base, ...upgrade(year, stored), year };
+  // A simulation saved before the app remembered the inflationary figure it
+  // gave carries none: the defaults' figure is not what it gave, so leave it
+  // unknown and let `useThisYearsParameters` tell an app's figure by its value.
+  if (stored.inflationaryScaled !== undefined && stored.inflationaryGiven === undefined) {
+    delete (merged as { inflationaryGiven?: number }).inflationaryGiven;
+  }
   // A simulation of 2027 or later saved before the reform was known carries
   // today's caps; it now starts under the reform, so those move with it.
   if (stored.reform === undefined && Object.keys(stored).length > 0) {
