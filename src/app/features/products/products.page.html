@@ -511,6 +511,17 @@
                               <ion-icon class="ui-chev" name="chevron-forward-outline"></ion-icon>
                             </button>
                           }
+                          @if (bankMonthOpen(month.key)) {
+                            <!-- What the bank's statement says the month paid (2026-12-30). -->
+                            <button type="button" class="ui-row bank-month" (click)="openBankForm(month.key)">
+                              <app-badge shape="ci" [size]="38" builtin="document-text-outline" [fixed]="bankFigureOf(month.key) ? '#34c98b' : '#8a93a8'"></app-badge>
+                              <span class="ui-tx">
+                                <b class="ui-one">{{ 'products.bank.title' | t }}</b>
+                                <small class="wrap" [class.ui-g]="bankFigureOf(month.key)">{{ bankLine(month.key, false) }}</small>
+                              </span>
+                              <ion-icon class="ui-chev" name="chevron-forward-outline"></ion-icon>
+                            </button>
+                          }
                         }
                       </div>
                     }
@@ -518,6 +529,24 @@
                     @if (!paysEveryDay()) {
                       <button type="button" class="ui-btn ghost see-days" (click)="pageTab.set('days'); showDays.set(true)">{{ 'ui.int.seeDays' | t }}</button>
                     }
+                  }
+                  @if (estimatedMonths().length > 0) {
+                    <!-- The months before the app worked the account out: only estimated,
+                         unless the statement's figure is typed (2026-12-30). -->
+                    <h3 class="ui-h">{{ 'products.bank.estimated.title' | t }}</h3>
+                    <p class="hint">{{ 'products.bank.estimated.hint' | t }}</p>
+                    <div class="ui-list">
+                      @for (month of estimatedMonths(); track month) {
+                        <button type="button" class="ui-row bank-month" (click)="openBankForm(month)">
+                          <app-badge shape="ci" [size]="38" [builtin]="bankFigureOf(month) ? 'document-text-outline' : 'help-outline'" [fixed]="bankFigureOf(month) ? '#34c98b' : '#f6b93b'"></app-badge>
+                          <span class="ui-tx">
+                            <b class="ui-one">{{ monthText(month) }}</b>
+                            <small class="wrap" [class.ui-g]="bankFigureOf(month)">{{ bankLine(month, true) }}</small>
+                          </span>
+                          <ion-icon class="ui-chev" name="chevron-forward-outline"></ion-icon>
+                        </button>
+                      }
+                    </div>
                   }
                 }
 
@@ -741,6 +770,39 @@
                     <button type="button" class="ui-btn ghost" (click)="form.set('none')">{{ 'entry.cancel' | t }}</button>
                   }
                   <button type="button" class="ui-btn" [disabled]="saving()" (click)="savePayment()">{{ 'entry.save' | t }}</button>
+                </div>
+              </div>
+            }
+          </ng-template>
+        </ion-modal>
+
+        <!-- A month as the bank's statement has it: gross and withholding (2026-12-30). -->
+        <ion-modal [initialBreakpoint]="1" [breakpoints]="[0, 1]" [handle]="false" class="ui-sheet" [isOpen]="form() === 'bank'" (didDismiss)="form() === 'bank' && form.set('none')">
+          <ng-template>
+            @if (bankMonth(); as month) {
+              <div class="ui-sheet-body ion-content-scroll-host day-sheet">
+                <div class="grab"></div>
+                <div class="sheet-icon"><app-badge [size]="48" builtin="document-text-outline" fixed="#34c98b"></app-badge></div>
+                <h2 class="center">{{ 'products.bank.sheet.title' | t:{ month: monthText(month) } }}</h2>
+                <p class="hint center">{{ 'products.bank.sheet.hint' | t }}</p>
+                <div class="ui-inputs">
+                  <label class="ui-input">
+                    <span>{{ 'products.bank.sheet.gross' | t }}</span>
+                    <input inputmode="decimal" placeholder="0" [value]="bankGross()" (input)="bankGross.set(amountTyped($event.target))">
+                  </label>
+                  <label class="ui-input">
+                    <span>{{ 'products.bank.sheet.withheld' | t }}</span>
+                    <input inputmode="decimal" placeholder="0" [value]="bankWithheld()" (input)="bankWithheld.set(amountTyped($event.target))">
+                  </label>
+                </div>
+                @if (error()) { <div class="ui-banner bad">{{ error() }}</div> }
+                <div class="buttons two">
+                  @if (bankFigureOf(month)) {
+                    <button type="button" class="ui-btn ghost" (click)="clearBankFigure()">{{ 'products.bank.sheet.clear' | t }}</button>
+                  } @else {
+                    <button type="button" class="ui-btn ghost" (click)="form.set('none')">{{ 'entry.cancel' | t }}</button>
+                  }
+                  <button type="button" class="ui-btn" (click)="saveBankMonth()">{{ 'entry.save' | t }}</button>
                 </div>
               </div>
             }

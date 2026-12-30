@@ -61,6 +61,8 @@ import { accrueAllAndSettle, accrueAndSettle, cdtMaturity, cdtPreview } from '..
 import { EA_SCALE, parsePercentToScaled, scaledPercentToString, type WithholdingRule } from '../../core/yields/yield-math';
 import { addDays, endOfMonth } from '../../core/yields/days';
 import { amountsHidden, HIDDEN_AMOUNT, parseTypedAmountToMinor } from '../../core/database/money';
+import { ToastService } from '../../shared/ui/toast.service';
+import { bankMonths, clearBankMonth, monthIsOver, setBankMonth, type BankMonth } from '../../core/yields/bank-months';
 import { caretAfterRegroup, groupTypedAmount, typedAmountOf } from '../../core/database/typed-amount';
 import type { AccountRow, CategoryRow, IsoDate } from '../../core/database/types';
 import { AccountPickerComponent } from '../../shared/account-picker/account-picker.component';
@@ -679,6 +681,7 @@ export class ProductsPage {
   });
   private readonly i18n = inject(I18nService);
   readonly customIcons = inject(CustomIconsService);
+  private readonly toast = inject(ToastService);
   readonly status = this.database.status;
 
   readonly lines = signal<ProductLine[]>([]);
@@ -783,7 +786,7 @@ export class ProductsPage {
   }
 
   /** Which form is showing inside the detail sheet. */
-  readonly form = signal<'none' | 'day' | 'payment' | 'rate' | 'product'>('none');
+  readonly form = signal<'none' | 'day' | 'payment' | 'rate' | 'product' | 'bank'>('none');
 
   /** The monthly payment being corrected, and the day typed for it. */
   readonly openPayment = signal<Payment | null>(null);
@@ -1968,6 +1971,110 @@ export class ProductsPage {
     else await this.resumeAccruing();
   }
 
+  // ---- What the bank's statement says a month paid (Jose, 2026-12-30) -------
+  //
+  // One place for it, in the account's own list of payments: under each month
+  // the app worked out, and as months of their own for the ones before, which
+  // the app only estimates. The figure is the month's gross and withholding as
+  // the statement has them, and it is what the yields summary and the
+  // income-tax simulator use for that month (`core/yields/bank-months.ts`).
+
+  /** The open account's months typed from the statement. */
+  readonly bankFigures = signal<BankMonth[]>([]);
+
+  bankFigureOf(month: string): BankMonth | null {
+    return this.bankFigures().find(one => one.month === month) ?? null;
+  }
+
+  /** Whether a month can take the statement's figure: only once it is over. */
+  bankMonthOpen(month: string): boolean {
+    return monthIsOver(month, today());
+  }
+
+  /**
+   * The months of the tax year before the first one the app worked out, which
+   * it only estimates, newest first. The tax year is today's, or last year's
+   * in January, when the year to declare has just closed.
+   */
+  readonly estimatedMonths = computed<string[]>(() => {
+    const line = this.openLine();
+    if (!line) return [];
+    const now = today();
+    const year = Number(now.slice(0, 4)) - (now.slice(5, 7) === '01' ? 1 : 0);
+    const worked = this.allDays().map(day => day.on_date.slice(0, 7)).sort()[0] ?? null;
+    const opened = line.account.opened_on?.slice(0, 7) ?? null;
+    const out: string[] = [];
+    for (let number = 12; number >= 1; number -= 1) {
+      const month = `${year}-${String(number).padStart(2, '0')}`;
+      if (!monthIsOver(month, now)) continue;
+      if (worked !== null && month >= worked) continue;
+      if (opened !== null && month < opened) continue;
+      out.push(month);
+    }
+    return out;
+  });
+
+  /** What a month's row says of the statement: its figure, or that there is none yet. */
+  bankLine(month: string, estimated: boolean): string {
+    const figure = this.bankFigureOf(month);
+    const currency = this.openLine()?.account.currency_code ?? 'COP';
+    if (figure) {
+      return this.i18n.t('products.bank.line', {
+        gross: this.money(figure.gross_minor, currency), withheld: this.money(figure.withholding_minor, currency),
+      });
+    }
+    return this.i18n.t(estimated ? 'products.bank.none.estimated' : 'products.bank.none');
+  }
+
+  readonly bankMonth = signal<string | null>(null);
+  readonly bankGross = signal('');
+  readonly bankWithheld = signal('');
+
+  openBankForm(month: string): void {
+    const figure = this.bankFigureOf(month);
+    this.error.set('');
+    this.bankMonth.set(month);
+    this.bankGross.set(figure ? decimalOf(figure.gross_minor) : '');
+    this.bankWithheld.set(figure && figure.withholding_minor > 0 ? decimalOf(figure.withholding_minor) : '');
+    this.form.set('bank');
+  }
+
+  private typedMinor(raw: string): number | null {
+    const text = raw.trim();
+    if (text.length === 0) return null;
+    try { return parseTypedAmountToMinor(text); } catch { return null; }
+  }
+
+  async saveBankMonth(): Promise<void> {
+    const line = this.openLine();
+    const month = this.bankMonth();
+    if (!line || !month) return;
+    const gross = this.typedMinor(this.bankGross());
+    const withheld = this.typedMinor(this.bankWithheld()) ?? 0;
+    if (gross === null) { this.error.set(this.i18n.t('products.bank.needGross')); return; }
+    if (withheld > gross) { this.error.set(this.i18n.t('products.bank.tooMuch')); return; }
+    await setBankMonth(this.database.driver, { account_id: line.account.id, month, gross_minor: gross, withholding_minor: withheld }, today());
+    await this.afterBankChange(line, 'products.bank.saved', month);
+  }
+
+  async clearBankFigure(): Promise<void> {
+    const line = this.openLine();
+    const month = this.bankMonth();
+    if (!line || !month) return;
+    await clearBankMonth(this.database.driver, line.account.id, month);
+    await this.afterBankChange(line, 'products.bank.cleared', month);
+  }
+
+  private async afterBankChange(line: ProductLine, said: 'products.bank.saved' | 'products.bank.cleared', month: string): Promise<void> {
+    this.bankFigures.set(await bankMonths(this.database.driver, [line.account.id]));
+    this.form.set('none');
+    this.toast.say(this.i18n.t(said, { month: this.monthText(month) }));
+    // Nothing on this screen reads the figure but these rows; the summary and
+    // the simulator read it when they open.
+    this.selfVersion = this.database.dataVersion() + 1;
+    this.database.dataChanged();
+  }
+
   /** Months of the working-out that the user has opened. */
   /** The months of payments: only the newest open (Jose, 2026-09-28). */
   readonly paymentFold = new FirstOpen(() => this.paymentsByMonth().map(month => month.key));
@@ -2104,6 +2211,7 @@ export class ProductsPage {
     // recent one, and the list can run to thousands.
     const days = (await yields.days(line.account.id)).reverse();
     this.paymentDates.set(await yields.paymentDates(line.account.id));
+    this.bankFigures.set(await bankMonths(this.database.driver, [line.account.id]));
     this.allDays.set(days);
     // The month someone came here to look at is almost always this one.
     // Closed, both of them. They opened on their latest month, which is fine

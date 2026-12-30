@@ -993,17 +993,19 @@ export class TaxPage {
    * before it began, in pesos at the rate of each day - and nothing from an
    * account of type Inversión, whose return is taxed only when the fund
    * certifies it as realized. That figure is typed into casilla 58 by hand,
-   * which is why the notice names those accounts.
+   * which is why the notice names those accounts. A month typed from a bank's
+   * statement counts as it is, gross and withholding, and an account marked
+   * as not the person's own is left out (`yieldsOfTaxYear`).
    */
   async useYields(): Promise<void> {
     const year = await this.yieldsReport.forTaxYear(this.year());
     const cashback = await new YieldsRepository(this.database.driver).yearTotals(this.year());
     const totals = {
-      grossMinor: year.workedMinor + year.estimatedMinor,
+      grossMinor: year.workedMinor + year.estimatedMinor + year.fromBankMinor,
       withheldMinor: year.withheldMinor,
       cashbackMinor: cashback.cashbackMinor,
     };
-    if (year.workedDays + year.estimatedDays === 0 && totals.cashbackMinor === 0) {
+    if (year.workedDays + year.estimatedDays + year.bankMonths === 0 && totals.cashbackMinor === 0) {
       this.yieldsNotice.set(fill(this.text.yieldsNone, { year: this.year() }));
       return;
     }
@@ -1053,6 +1055,14 @@ export class TaxPage {
       cashback: this.plain(totals.cashbackMinor),
       withheld: this.plain(totals.withheldMinor),
     })];
+    // The months typed from the banks' statements are real figures, said apart
+    // so the person knows how much of the total is the bank's own (Jose, 2026-12-30).
+    if (year.bankMonths > 0) {
+      said.push(fill(this.text[year.bankMonths === 1 ? 'yieldsFromBankOne' : 'yieldsFromBank'], {
+        amount: this.plain(year.fromBankMinor),
+        months: year.bankMonths,
+      }));
+    }
     // Always said, and without names: every investment account is left out,
     // not only the few that happen to have a product here (Jose, 2026-09-25).
     said.push(this.text.yieldsInvestments);

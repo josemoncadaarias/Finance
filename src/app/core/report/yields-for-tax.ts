@@ -18,6 +18,14 @@
  * (`estimate.ts` measures a rate on what landed), so the estimated part is a
  * little short of the gross the bank will certify. Said on screen, never
  * hidden in the total.
+ *
+ * A month typed from the bank's statement (`core/yields/bank-months.ts`) is a
+ * real figure: its gross and its withholding count as they are, apart from
+ * the engine's so the form can say how much came from statements.
+ *
+ * **Accounts marked as not the person's own are left out** (`is_mine` off,
+ * migration 069): what they earn is the other person's income, declared by
+ * them (Jose, 2026-12-30, about his partner's account).
  */
 
 import type { YieldsReportData } from './yields-data';
@@ -27,7 +35,11 @@ export interface TaxYearYields {
   workedMinor: number;
   /** Estimated for the days before the engine began, in pesos. */
   estimatedMinor: number;
-  /** Withheld on the days worked out, in pesos. Estimates carry none. */
+  /** Typed from the banks' statements, gross, in pesos. */
+  fromBankMinor: number;
+  /** Months typed from a statement that fall in the year. */
+  bankMonths: number;
+  /** Withheld on the days worked out and the months typed, in pesos. Estimates carry none. */
   withheldMinor: number;
   workedDays: number;
   estimatedDays: number;
@@ -40,14 +52,16 @@ export function yieldsOfTaxYear(data: YieldsReportData, year: number): TaxYearYi
   const to = `${year}-12-31`;
   const kind = new Map(data.accounts.map(account => [account.id, account]));
   const out: TaxYearYields = {
-    workedMinor: 0, estimatedMinor: 0, withheldMinor: 0,
+    workedMinor: 0, estimatedMinor: 0, fromBankMinor: 0, bankMonths: 0, withheldMinor: 0,
     workedDays: 0, estimatedDays: 0, leftOutDays: 0,
   };
+  const months = new Set<string>();
 
   for (const day of data.days) {
     if (day.on_date < from || day.on_date > to) continue;
     const account = kind.get(day.account_id);
     if (account?.type === 'investment') continue;
+    if (account?.is_mine === 0) continue;
     const gross = data.inReportCurrency(day.gross_minor, day.account_id, day.on_date);
     const withheld = data.inReportCurrency(day.withholding_minor, day.account_id, day.on_date);
     if (gross === null || withheld === null) {
@@ -57,6 +71,10 @@ export function yieldsOfTaxYear(data: YieldsReportData, year: number): TaxYearYi
     if (day.estimated) {
       out.estimatedMinor += gross;
       out.estimatedDays += 1;
+    } else if (day.fromBank) {
+      out.fromBankMinor += gross;
+      out.withheldMinor += withheld;
+      months.add(`${day.account_id}|${day.on_date.slice(0, 7)}`);
     } else {
       out.workedMinor += gross;
       out.withheldMinor += withheld;
@@ -67,6 +85,8 @@ export function yieldsOfTaxYear(data: YieldsReportData, year: number): TaxYearYi
   // Whole pesos' cents: the form holds integers (rule 2).
   out.workedMinor = Math.round(out.workedMinor);
   out.estimatedMinor = Math.round(out.estimatedMinor);
+  out.fromBankMinor = Math.round(out.fromBankMinor);
+  out.bankMonths = months.size;
   out.withheldMinor = Math.round(out.withheldMinor);
   return out;
 }

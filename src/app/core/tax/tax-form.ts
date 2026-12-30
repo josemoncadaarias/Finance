@@ -307,6 +307,8 @@ export const TAX_TEXT = {
   yieldsUndo: 'Deshacer',
   yieldsNone: 'No hay rendimientos ni cashback registrados en {year}.',
   yieldsUsed: 'Se tomaron {gross} de rendimientos brutos calculados ({days} días), {estimated} estimados para los días antes de que la app los calculara, {cashback} de cashback y {withheld} de retención. Aproximado: compáralo con los certificados de los bancos.',
+  yieldsFromBank: '{amount} de eso son los {months} meses que escribiste de los extractos del banco, con su retención.',
+  yieldsFromBankOne: '{amount} de eso es el mes que escribiste del extracto del banco, con su retención.',
   yieldsInvestments: 'No incluye tus cuentas de inversión: suma a mano en la casilla 58 lo que el certificado diga que hiciste efectivo en el año.',
 
   sourcesTitle: 'Fuentes consultadas',

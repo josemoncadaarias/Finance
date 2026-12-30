@@ -378,7 +378,8 @@ next run's) and keep this table up to date:
 | 1.0.1245 | `21cafa7` (2026-12-24) | #410 (the tax simulator shows first what reaches the account on a usual month's payslip, June and December with the prima and January with the cesantías' interest apart, then the year's average; "Tu colilla, mes a mes" in "Lo que te queda cada mes" and in the spreadsheet) |
 | 1.0.1246 | `44de3c7` (2026-12-24) | #411 (what is left free each month beside each payslip: the payslip plus the other income, less own voluntary contributions, housing interest and the saving for the tax; on the card, in "Tu colilla, mes a mes" and in the spreadsheet) |
 | 1.0.1247 | `6091e12` (2026-12-29) | #412 (the 2027 figures published: UVT 55.673 by Resolución DIAN 000045 and minimum wage 1.927.746 by Decreto 1985, both "Oficial"; the reform is Ley 2646 de 2026; the 2027 UVT in the yields' withholding and the 4x1000) |
-| next (1.0.1248) | - | #413 (the tax simulator's "% componente inflacionario del año" follows the app's newest estimate again: a simulation saved before the app remembered its figure stayed on 11 September's 62,0896 %; a typed figure still stays) |
+| 1.0.1248 | `96a60ff` (2026-12-30) | #413 (the tax simulator's "% componente inflacionario del año" follows the app's newest estimate again: a simulation saved before the app remembered its figure stayed on 11 September's 62,0896 %; a typed figure still stays) |
+| next (1.0.1249) | - | #414 (a month typed from the bank's statement, gross and withholding, in each account's Intereses list, also for the months the app only estimated; it replaces the app's month in the yields summary, its spreadsheet and the tax simulator; accounts marked as not the person's own leave the simulator's yields and withholding) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -3435,6 +3436,11 @@ Pro's App Store products in RevenueCat.
      held before the FIRST press, until the year changes. An estimated day carries what was paid, net of
      withholding, as its gross, so the estimate is a little short of what
      the bank certifies.
+     A month typed from the bank's statement counts as it is, gross and
+     withholding (`fromBankMinor`), and the notice says how much of the
+     total it is. **An account marked as not the person's own (`is_mine`
+     off) is left out of the year's yields and withholding** (Jose,
+     2026-12-30: his partner's account is her income, not his).
    - **Yields and cashback are rentas de capital (casilla 58), not ganancias
      ocasionales.** The componente inflacionario of the financial yields is
      casilla 59, worked out by the form; cashback carries none (an assumption:
@@ -3648,6 +3654,27 @@ Pro's App Store products in RevenueCat.
    days sheet. It is never a balance on record: the growth chart and "on
    record since" ignore it. On Jose's data: about 5.7 million of 2026's 18.1
    million, 7.96% E.A. against 5.77% inflation.
+
+   **A month typed from the bank's statement replaces the app's** (migration
+   071 `bank_yield_months`, `core/yields/bank-months.ts`; Jose, 2026-12-30,
+   after his 2026 statements showed the estimate well above what some banks
+   paid and with no withholding). Typed in ONE place, the account's own
+   Intereses list (Jose chose it the same day, over a screen of its own): a
+   row "Lo que dice el extracto del banco" under each month the app worked
+   out, and the months before it as rows of their own under "Meses antes de
+   que la app calculara". Per account and month already over: the gross and
+   the withholding. The older "Lo que realmente pagó el banco" of a payment
+   (net, per product, only for worked-out days) stays as it was; where a
+   month has the statement's figure, that figure wins in the summary and
+   the simulator. `gatherYieldsReport` takes
+   that account's days of the month out (estimated or worked out, never
+   deleted) and puts one day per calendar day in, the figure spread to the
+   centavo, `fromBank: true`, product id `bankProductId` (minus 500 million
+   minus the account), balance = what the replaced days had (marked
+   `estimatedBase` when it was only the estimate's, so the balance charts
+   ignore it). Not `estimated`: it is real. Labelled "Extracto del banco" in
+   the days sheet and a plain note line. Deleting the figure brings the
+   app's own month back. Nothing in the ledger moves.
 
    **Generic, for any user, and it says when it knows too little** (Jose,
    2026-09-24: "esto debe funcionarle a cualquiera"). Nothing in the report
