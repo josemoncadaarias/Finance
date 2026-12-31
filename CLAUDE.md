@@ -381,8 +381,8 @@ next run's) and keep this table up to date:
 | 1.0.1248 | `96a60ff` (2026-12-30) | #413 (the tax simulator's "% componente inflacionario del año" follows the app's newest estimate again: a simulation saved before the app remembered its figure stayed on 11 September's 62,0896 %; a typed figure still stays) |
 | 1.0.1249 | `c0c445a` (2026-12-30) | #414 (a month typed from the bank's statement, gross and withholding, in each account's Intereses list, also for the months the app only estimated; it replaces the app's month in the yields summary, its spreadsheet and the tax simulator; accounts marked as not the person's own leave the simulator's yields and withholding) |
 | 1.0.1250 | `7fb50e0` (2026-12-30) | #415 (the income-tax simulator's 4x1000: "Traer el 4x1000 de {year}" from the person's own accounts, the box typeable, and half of it deducted inside the 40% cap, art. 115 E.T.) |
-| next (1.0.1251) | - | the tax simulator's boxes for what the app has no record of: yields (a fund's realized return) with their withholding, cashback and 4x1000, added on their own to casilla 58, the withholding and the 4x1000; bringing the app's figures in never erases them |
-| next (1.0.1252) | - | the caps' phone notification with Finance's logo and colour, "$" without ",00", a ten-dot bar when opened, its own channel "Topes de gasto", and a tap that opens the cap |
+| 1.0.1251 | `cdcee05` (2026-12-30) | #416: the tax simulator's boxes for what the app has no record of: yields (a fund's realized return) with their withholding, cashback and 4x1000, added on their own to casilla 58, the withholding and the 4x1000; bringing the app's figures in never erases them |
+| next (1.0.1252) | - | #417, #418, #419 together (Jose, 2026-12-31): the caps' phone notification with Finance's logo and colour, "$" without ",00", a ten-dot bar when opened, its own channel "Topes de gasto", and a tap that opens the cap; a fixed payment made in pieces counts as paid and an account holding less than its usual payments says it is short for them, not "Gastaste de más"; the year's summary (a 1 January notice and the Reporte's own year sections) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -7892,6 +7892,27 @@ with testers runs; the paywall is finished after them.
   dinero de tus otras cuentas". Test in `account-room.test.mjs` (invented).
   Not checked on his backup: that "Mercado OR" (1,149,298.87) is really a
   payment still to come this month from that account.
+- **A fixed payment made in pieces counts as paid; an account short for its
+  payments says so** (Jose, 2026-12-30, a screenshot: Leidy Plata held
+  294,807 and said 0 a day, "Gastaste de más este mes 854,491"). Checked on
+  his backup of 30 Dec, 23:00: the only payment counted was "Mercado OR"
+  (1,149,298.87, the average of one big market purchase in 4 of the last 6
+  months, last from that account), and in December the market was bought in
+  nine smaller purchases (1.33 million from that account, 1.95 million in
+  the category) that none of the three passes matched. `paidThisMonth` has a
+  fourth pass: the same category's spendings no pass gave to a fixed
+  payment, when together they reach its usual amount; only that amount is
+  taken out of the category's every-month spending. Known limit: early in a
+  month, before enough has been bought, the payment still shows as to come.
+  Risk accepted: a one-off spending of the same category as large as a
+  fixed payment settles it. And `accountRoom.short`: below zero because the
+  account holds less than its usual payments (balance mode, or a salary
+  account cut to what it holds) - the sheet says "Le falta a {name} para
+  esos pagos" with what to do, the row "A {name} le faltan {amount} para sus
+  pagos de este mes"; "Gastaste de más" stays for spending past what came
+  in. The payments row says they are not among this month's movements yet.
+  Tests invented in `recurring.test.mjs`, `account-room.test.mjs`. Not seen
+  on a screen.
 - **"Puedes gastar hoy" comes from what comes in, not from what is held**
   (Jose, 2026-10-31, mockups `51a`-`51g`, approved: "construyelo así por el
   momento"; the old figure told him 230 million were free to spend in a

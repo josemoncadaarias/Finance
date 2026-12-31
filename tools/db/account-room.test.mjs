@@ -124,3 +124,29 @@ test('a card with no income in the months looked at has no figure', () => {
   assert.equal(r.leftMinor, 0);
   assert.equal(r.perDayMinor, 0);
 });
+
+test('an account holding less than the payments usually made from it is short, not over-spent', () => {
+  const r = accountRoom({ kind: 'money', months: months(5_000, 1_500_000, 1_400_000), savePct: 20,
+    thisMonth: { outMinor: P(1_300_000), sentMinor: 0 },
+    payments: [{ kind: 'fixed', name: 'Mercado', amountMinor: P(1_100_000), dueOn: null }],
+    holdsMinor: P(300_000), keptMinor: 0, today: '2026-12-30' });
+  assert.equal(r.mode, 'balance');
+  assert.equal(r.short, true);
+  assert.equal(r.leftMinor, P(-800_000));
+  assert.equal(r.perDayMinor, 0);
+});
+
+test('a salary account that spent past what came in is over-spent, not short', () => {
+  const r = accountRoom({ kind: 'money', months: months(3_000_000, 0, 0), savePct: 0,
+    thisMonth: { outMinor: P(3_500_000), sentMinor: 0 }, payments: [], holdsMinor: P(1_000_000), keptMinor: 0, today });
+  assert.equal(r.mode, 'income');
+  assert.ok(r.leftMinor < 0);
+  assert.equal(r.short, false);
+});
+
+test('an account with no payments to make is never short', () => {
+  const r = accountRoom({ kind: 'money', months: months(0, 1_000_000, 0), savePct: 20,
+    thisMonth: { outMinor: 0, sentMinor: 0 }, payments: [], holdsMinor: P(200_000), keptMinor: 0, today });
+  assert.equal(r.short, false);
+  assert.equal(r.leftMinor, P(200_000));
+});
