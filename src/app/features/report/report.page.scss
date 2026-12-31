@@ -222,6 +222,14 @@
   .bar i.out { background: rgba(var(--app-red-rgb), 0.55); }
   .picked .bar i.in { background: var(--app-grn); }
   .picked .bar i.out { background: var(--app-red); }
+  // More than six months: each keeps its width and the row slides sideways.
+  &.scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+    .point { flex: 0 0 calc((100% - 50px) / 6); }
+  }
 }
 
 .legend {

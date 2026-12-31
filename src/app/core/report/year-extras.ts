@@ -1,13 +1,16 @@
 /**
  * What the year's summary reads beyond the movements (`sections-year.ts`),
  * against the database. No Angular, so the tests run it on a real SQLite
- * engine. Only the person's own accounts (`is_mine`): what an account of
- * someone else earns or pays is theirs (Jose, 2026-12-30).
+ * engine. Generic for anyone: an account marked as not the person's own
+ * (`is_mine` off) counts in what was spent and paid, like any account, and
+ * stays out of yields, cashback and the 4x1000, which are the account
+ * holder's (Jose, 2026-12-31).
  */
 
 import type { SqlDriver } from '../database/sql-driver';
+import { TaxSimulationsRepository } from '../database/repositories/tax-simulations.repository';
 import { gmfPaidInYear } from '../gmf/gmf-data';
-import { earnedNet } from './sections-yields';
+import { earnedParts } from './sections-yields';
 import type { YieldsReportData } from './yields-data';
 
 /**
@@ -23,7 +26,6 @@ export async function debtPaidInYear(db: SqlDriver, year: number): Promise<numbe
      JOIN transactions other ON other.transfer_id = t.transfer_id AND other.id <> t.id
      JOIN accounts b ON b.id = other.account_id
      WHERE t.occurred_on BETWEEN ? AND ? AND t.amount_minor > 0 AND t.transfer_id IS NOT NULL
-       AND a.is_mine = 1
        AND (a.type = 'credit' OR a.id IN (SELECT account_id FROM loans))
        AND NOT (b.type = 'credit' OR b.id IN (SELECT account_id FROM loans))`,
     [`${year}-01-01`, `${year}-12-31`]);
@@ -47,11 +49,13 @@ export async function gmfInYear(db: SqlDriver, year: number): Promise<number> {
 }
 
 /**
- * What the person's own accounts earned in the year, net of withholding, in
- * pesos: the yields summary's own figure over the person's accounts only.
- * Null when none of them earns.
+ * What the person's own accounts earned in the year, in pesos, the yields
+ * summary's own figures over the person's accounts only: the interest net of
+ * withholding, and apart what investments (a fund, a voluntary pension) grew
+ * by, taken out or not - Jose, 2026-12-31, could not tell where 26.8 million
+ * came from when both were one figure. Null when none of them earns.
  */
-export function ownYieldsNet(data: YieldsReportData): number | null {
+export function ownYields(data: YieldsReportData): { interestMinor: number; investedMinor: number } | null {
   const mine = new Set(data.accounts.filter(account => account.is_mine !== 0).map(account => account.id));
   if (mine.size === 0) return null;
   const own: YieldsReportData = {
@@ -60,5 +64,22 @@ export function ownYieldsNet(data: YieldsReportData): number | null {
     investments: data.investments.filter(investment => mine.has(investment.account_id)),
   };
   if (own.days.length === 0 && own.investments.length === 0) return null;
-  return Math.round(earnedNet(own));
+  const parts = earnedParts(own);
+  return { interestMinor: Math.round(parts.interest), investedMinor: Math.round(parts.invested) };
+}
+
+/**
+ * What the person typed into that year's income-tax simulation for what the
+ * app has no record of (#416): cashback from a statement and 4x1000 it never
+ * saw. The year's summary adds them, so it says the same as the simulator
+ * (Jose, 2026-12-31, when the summary showed $10.635 of cashback against the
+ * statement's $481.514). The typed yields are left out: a fund's realized
+ * return is already inside what the investment grew by.
+ */
+export async function typedInSimulation(db: SqlDriver, year: number): Promise<{ cashbackMinor: number; gmfMinor: number }> {
+  const inputs = await new TaxSimulationsRepository(db).get(year);
+  return {
+    cashbackMinor: Math.max(inputs?.typedCashbackMinor ?? 0, 0),
+    gmfMinor: Math.max(inputs?.gmfTypedMinor ?? 0, 0),
+  };
 }

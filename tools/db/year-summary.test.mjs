@@ -15,9 +15,11 @@ import { CategoriesRepository } from '../../src/app/core/database/repositories/c
 import { TransfersRepository } from '../../src/app/core/database/repositories/transfers.repository.ts';
 import { YieldsRepository } from '../../src/app/core/database/repositories/yields.repository.ts';
 import { LimitsRepository } from '../../src/app/core/limits/limits.repository.ts';
-import { buildReport } from '../../src/app/core/report/sections.ts';
+import { buildReport, categoryBreakdown } from '../../src/app/core/report/sections.ts';
+import { TaxSimulationsRepository } from '../../src/app/core/database/repositories/tax-simulations.repository.ts';
+import { defaultInputs } from '../../src/app/core/tax/defaults.ts';
 import { capsKept, capsOfYear, finishedMonths, isCalendarYear, yearAtAGlance } from '../../src/app/core/report/sections-year.ts';
-import { cashbackInYear, debtPaidInYear } from '../../src/app/core/report/year-extras.ts';
+import { cashbackInYear, debtPaidInYear, ownYields, typedInSimulation } from '../../src/app/core/report/year-extras.ts';
 import { TEST_WORDS } from '../../src/app/core/report/report-words.ts';
 import { reportSectionFree } from '../../src/app/core/paywall/plan.ts';
 import { monthNoticeSkipped, yearNoticeAt, yearPeriod, yearToShow } from '../../src/app/core/summary/year-summary.ts';
@@ -85,10 +87,11 @@ test('a year still running counts only the months that ended', () => {
 
 test('debts, yields, cashback and 4x1000 show with every account, in pesos', () => {
   const movements = [spend('2026-01-10', 100), spend('2026-02-10', 200)];
-  const year = { year: 2026, debtPaidMinor: pesos(12_000_000), yieldsNetMinor: pesos(850_000), cashbackMinor: pesos(40_000), gmfMinor: pesos(90_000), caps: [] };
+  const year = { year: 2026, debtPaidMinor: pesos(12_000_000), interestNetMinor: pesos(850_000), investedMinor: pesos(1_700_000), cashbackMinor: pesos(40_000), gmfMinor: pesos(90_000), caps: [] };
   const all = yearAtAGlance(yearData(movements, { year }));
   assert.equal(figure(all, 'report.year.debtPaid').value.minor, pesos(12_000_000));
   assert.equal(figure(all, 'report.year.yields').value.minor, pesos(850_000));
+  assert.equal(figure(all, 'report.year.invested').value.minor, pesos(1_700_000), 'a fund\'s growth apart from the interest');
   assert.equal(figure(all, 'report.year.cashback').value.minor, pesos(40_000));
   assert.equal(figure(all, 'report.year.gmf').value.minor, pesos(90_000));
   const one = yearAtAGlance(yearData(movements, { year, account: { id: 1, name: 'Cuenta', currency_code: 'COP' } }));
@@ -116,7 +119,7 @@ test('the year\'s sections sit right under the headline', () => {
   assert.ok(reportSectionFree('year'), 'the card the notice promises is free');
 });
 
-test('debts paid: money into cards and loans, never between two debts or someone else\'s', async () => {
+test('debts paid: money into cards and loans, never between two debts', async () => {
   const db = new NodeSqlDriver();
   await migrate(db, MIGRATION_SOURCES);
   const now = () => '2026-12-31T12:00:00Z';
@@ -132,8 +135,8 @@ test('debts paid: money into cards and loans, never between two debts or someone
   await pay(bank, card, '2026-12-31', 250_000.5);
   await pay(bank, card, '2025-12-31', 999);      // the year before
   await pay(card2, card, '2026-06-01', 777);     // one debt to another
-  await pay(bank, theirs, '2026-06-01', 555);    // someone else's card
-  assert.equal(await debtPaidInYear(db, 2026), pesos(1_250_000.5));
+  await pay(bank, theirs, '2026-06-01', 555);    // a card not in the person's name still counts: money paid
+  assert.equal(await debtPaidInYear(db, 2026), pesos(1_250_555.5));
 
   const yields = new YieldsRepository(db, now);
   await yields.adjust({ account_id: bank, on_date: '2026-09-10', amount_minor: pesos(300), kind: 'cashback' });
@@ -161,4 +164,85 @@ test('last year waits in Más until the end of March, unless it was seen', () =>
   assert.equal(yearToShow(new Date(2027, 1, 3), 2026), null, 'seen');
   assert.equal(yearToShow(new Date(2027, 3, 1), null), null, 'April: no longer waiting');
   assert.equal(yearToShow(new Date(2026, 11, 31), null), null, 'the last day of the year is not yet its summary');
+});
+
+test('own yields: interest and an investment\'s growth apart, never someone else\'s account', () => {
+  const day = (account_id, on_date, net) => ({ account_id, on_date, product_id: 1, net_minor: net, actual_net_minor: null, gross_minor: net, withholding_minor: 0, balance_minor: 1_000_000, estimated: false });
+  const data = {
+    period: { kind: 'range', from: '2026-01-01', to: '2026-12-31' }, today: '2026-12-31',
+    accounts: [{ id: 1, is_mine: 1, type: 'debit' }, { id: 2, is_mine: 0, type: 'debit' }],
+    days: [day(1, '2026-03-01', pesos(1_000)), day(2, '2026-03-01', pesos(500))],
+    investments: [], inReportCurrency: minor => minor,
+  };
+  assert.deepEqual(ownYields(data), { interestMinor: pesos(1_000), investedMinor: 0 });
+  assert.equal(ownYields({ ...data, accounts: [{ id: 2, is_mine: 0, type: 'debit' }] }), null);
+});
+
+test('cashback and 4x1000 add what was typed apart in the tax simulator, and say so', async () => {
+  const movements = [spend('2026-01-10', 100), spend('2026-02-10', 200)];
+  const year = { year: 2026, debtPaidMinor: 0, interestNetMinor: null, investedMinor: null, cashbackMinor: pesos(10_000), gmfMinor: pesos(190_000), cashbackTypedMinor: pesos(470_000), gmfTypedMinor: pesos(26_000), caps: [] };
+  const block = yearAtAGlance(yearData(movements, { year }));
+  assert.equal(figure(block, 'report.year.cashback').value.minor, pesos(480_000));
+  assert.equal(figure(block, 'report.year.cashback').note, TEST_WORDS['report.year.withTyped']);
+  assert.equal(figure(block, 'report.year.gmf').value.minor, pesos(216_000));
+
+  const db = new NodeSqlDriver();
+  await migrate(db, MIGRATION_SOURCES);
+  assert.deepEqual(await typedInSimulation(db, 2026), { cashbackMinor: 0, gmfMinor: 0 }, 'no simulation: nothing');
+  await new TaxSimulationsRepository(db).save(2026, { ...defaultInputs(2026), typedCashbackMinor: pesos(470_000), gmfTypedMinor: pesos(26_000), typedYieldMinor: pesos(2_000_000) });
+  assert.deepEqual(await typedInSimulation(db, 2026), { cashbackMinor: pesos(470_000), gmfMinor: pesos(26_000) }, 'typed yields are not added: a fund\'s growth already holds them');
+});
+
+test('categories: shares of spending to one decimal, no negative spending, money set aside is not spending', () => {
+  const moved = { ...spend('2026-03-01', 350_000), flow: 'moved', label: 'A CDT 2' };
+  const refund = { ...movement('2026-03-02', pesos(81_000), 'refund'), label: 'Depósitos' };
+  const rows = categoryBreakdown(yearData([
+    spend('2026-03-01', 99_600), { ...spend('2026-03-01', 400), label: 'Cine' }, moved, refund,
+  ])).rows;
+  const by = label => rows.find(row => row.label === label);
+  assert.equal(by('Mercado').share, 99.6);
+  assert.equal(by('Cine').share, 0.4, 'not a whole-number 0 %');
+  assert.equal(by('A CDT 2').share, undefined);
+  assert.equal(by('A CDT 2').note, TEST_WORDS['report.categories.moved']);
+  assert.equal(by('Depósitos').value.minor, pesos(81_000), 'what came back, in positive');
+  assert.equal(by('Depósitos').share, undefined);
+  assert.equal(rows[rows.length - 1].label, 'Depósitos', 'at the end');
+});
+
+test('the Reporte reads pesos whole, with $; other currencies keep their cents', async () => {
+  const { formatForReading } = await import('../../src/app/core/database/money.ts');
+  assert.equal(formatForReading(pesos(9_283_734.6), 'COP').replace(/\s/g, ' '), '$ 9.283.735');
+  assert.equal(formatForReading(pesos(-81_291.48), 'COP').replace(/\s/g, ' '), '-$ 81.291');
+  assert.match(formatForReading(1234, 'USD'), /12,34/);
+});
+
+test('by account: a dollar account is in pesos, with its own figure beside it', async () => {
+  const { spendingByAccount } = await import('../../src/app/core/report/sections.ts');
+  const dollars = { ...movement('2026-10-05', -9_820, 'out'), currency: 'USD', accountName: 'Dólares' };
+  dollars.transaction = { ...dollars.transaction, account_id: 2, amount_minor: -3 };
+  const block = spendingByAccount(yearData([spend('2026-10-01', 100_000), dollars]));
+  const row = block.rows.find(r => r.label === 'Dólares');
+  assert.equal(row.value.minor, -(-9_820), 'pesos, from each movement\'s own day');
+  assert.match(row.note, /0,03/);
+  assert.equal(block.rows.find(r => r.label === 'Cuenta').note, undefined);
+  assert.equal(row.share, 0.1);
+});
+
+test('the growth chart reads only the person\'s own accounts: one not theirs that joined late does not cut it', async () => {
+  const { yieldGrowth } = await import('../../src/app/core/report/sections-yields.ts');
+  const day = (account_id, product_id, on_date, balance, net) => ({ account_id, product_id, on_date, balance_minor: pesos(balance), net_minor: pesos(net), actual_net_minor: null, gross_minor: pesos(net), withholding_minor: 0, estimated: false, estimatedBase: false });
+  const data = {
+    period: { kind: 'year', from: '2026-01-01', to: '2026-12-31' }, today: '2026-12-31', locale: 'es-CO', words: TEST_WORDS, currency: 'COP',
+    account: null,
+    accounts: [{ id: 1, is_mine: 1, type: 'debit' }, { id: 2, is_mine: 0, type: 'debit' }],
+    investments: [], inReportCurrency: minor => minor,
+    days: [
+      day(1, 10, '2026-09-30', 1_000_000, 100), day(1, 10, '2026-10-31', 1_100_000, 100),
+      day(1, 10, '2026-11-30', 1_200_000, 100), day(1, 10, '2026-12-31', 1_300_000, 100),
+      day(2, 20, '2026-11-30', 500_000, 10), day(2, 20, '2026-12-31', 500_010, 10),
+    ],
+  };
+  const block = yieldGrowth(data);
+  assert.equal(block.points[0].label.startsWith('Septiembre'), true, 'starts with the own account, not the late one');
+  assert.equal(block.points.at(-1).value.minor, pesos(300_000), 'the other account adds nothing');
 });

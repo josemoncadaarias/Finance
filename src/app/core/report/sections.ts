@@ -18,6 +18,7 @@ import {
 } from './blocks';
 import { daysElapsed, type ReportData } from './report-data';
 import { fill } from './report-words';
+import { formatForReading } from '../database/money';
 import {
   versusBefore, categoriesVersusBefore, recurringSpending, repeatedCharges, spendingByMonth, balanceAhead, unusualJumps,
 } from './sections-over-time';
@@ -162,17 +163,50 @@ export const categoryBreakdown: Section<ReportData> = data => {
     behind.set(movement.label, (behind.get(movement.label) ?? 0) + 1);
   }
 
-  const rows: RankedBlock['rows'] = slices.map(slice => ({
-    label: slice.label,
-    value: money(slice.amountMinor, data.currency),
-    // Income has no share of what was spent, and shows none rather than a 0%
-    // that reads as "this was nothing".
-    share: slice.flow === 'in' || slice.flow === 'received' ? undefined : slice.percent,
-    behind: behind.get(slice.label),
-    icon: slice.icon,
-    customIconId: slice.customIconId,
-    flow: slice.flow,
-  }));
+  /*
+   * What the list says of each row (Jose, 2026-12-31, on his 2026: "valores
+   * negativos en algunos gastos... como así", and every bar at 0 %):
+   *
+   * - A share is of what was SPENT only, to one decimal: across a year most
+   *   categories are under 1 %, and a whole-number 0 % reads as nothing.
+   * - Money moved to one's own account or saving kept out of the figures
+   *   ("A CDT 2 - Impuesto Renta") is not spending: no share, and a line
+   *   that says so.
+   * - A category whose refunds came to more than what was spent in it is not
+   *   negative spending: it shows what came back, in positive, at the end.
+   */
+  const arrived = (flow: string) => flow === 'in' || flow === 'received';
+  const spentOnly = slices
+    .filter(slice => !arrived(slice.flow) && slice.flow !== 'moved')
+    .reduce((sum, slice) => sum + Math.max(slice.amountMinor, 0), 0);
+  const words = data.words;
+  const rows: RankedBlock['rows'] = slices.map(slice => {
+    const base = {
+      label: slice.label,
+      behind: behind.get(slice.label),
+      icon: slice.icon,
+      customIconId: slice.customIconId,
+    };
+    if (arrived(slice.flow)) {
+      // Income has no share of what was spent, and shows none rather than a 0%
+      // that reads as "this was nothing".
+      return { ...base, value: money(slice.amountMinor, data.currency), flow: slice.flow };
+    }
+    if (slice.flow === 'moved') {
+      return { ...base, value: money(slice.amountMinor, data.currency), flow: slice.flow, note: words['report.categories.moved'] };
+    }
+    if (slice.amountMinor < 0) {
+      return { ...base, value: money(-slice.amountMinor, data.currency), flow: 'in' as const, tone: 'good' as const, note: words['report.categories.refunded'] };
+    }
+    return {
+      ...base,
+      value: money(slice.amountMinor, data.currency),
+      share: spentOnly > 0 ? Math.round((slice.amountMinor / spentOnly) * 1000) / 10 : 0,
+      flow: slice.flow,
+    };
+  });
+  // What came back goes last, after the spending it is not part of.
+  rows.sort((a, b) => Number(a.note === words['report.categories.refunded']) - Number(b.note === words['report.categories.refunded']));
 
   /*
    * The total is the headline's own arithmetic, not a re-sum of the rows.
@@ -260,7 +294,7 @@ export const biggestMovements: Section<ReportData> = data => {
 export const spendingByAccount: Section<ReportData> = data => {
   if (data.account !== null) return null;
 
-  const spent = new Map<number, { name: string; total: number; behind: number }>();
+  const spent = new Map<number, { name: string; total: number; own: number; currency: string; behind: number }>();
   let all = 0;
 
   for (const movement of data.movements) {
@@ -269,11 +303,13 @@ export const spendingByAccount: Section<ReportData> = data => {
     const signed = movement.flow === 'refund' ? -amount(movement, data) : amount(movement, data);
     const id = movement.transaction.account_id;
     const found = spent.get(id);
+    const own = movement.flow === 'refund' ? -Math.abs(movement.transaction.amount_minor) : Math.abs(movement.transaction.amount_minor);
     if (found) {
       found.total += signed;
+      found.own += own;
       found.behind += 1;
     } else {
-      spent.set(id, { name: movement.accountName, total: signed, behind: 1 });
+      spent.set(id, { name: movement.accountName, total: signed, own, currency: movement.currency, behind: 1 });
     }
     all += signed;
   }
@@ -286,11 +322,17 @@ export const spendingByAccount: Section<ReportData> = data => {
     .map(([id, found]) => ({
       label: found.name,
       value: money(found.total, data.currency),
-      share: all > 0 ? Math.round((found.total / all) * 100) : undefined,
+      // To one decimal, as in "En qué gastaste": a whole 0 % reads as nothing.
+      share: all > 0 ? Math.round((found.total / all) * 1000) / 10 : undefined,
       behind: found.behind,
       icon: accounts.get(id)?.builtin_icon ?? null,
       customIconId: accounts.get(id)?.custom_icon_id ?? null,
       flow: 'out' as const,
+      // An account in dollars or euros is already in pesos here; its own
+      // figure beside it, so "$ 98" does not read as dollars (Jose, 2026-12-31).
+      note: found.currency !== data.currency
+        ? fill(data.words['report.accounts.own'], { amount: formatForReading(found.own, found.currency) })
+        : undefined,
     }));
 
   return {
