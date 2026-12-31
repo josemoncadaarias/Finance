@@ -71,7 +71,8 @@ export const PLAN: Record<Feature, Allowance> = {
 
 /** The report's sections anybody sees; the rest are `reportFull`. */
 // 'year': the year's summary the 1 January notice promises (2026-12-31).
-export const FREE_REPORT_SECTIONS: readonly string[] = ['headline', 'year', 'versus', 'categories', 'biggest'];
+// 'income' and 'savings': split out of 'categories' on 2026-12-31, free as it was.
+export const FREE_REPORT_SECTIONS: readonly string[] = ['headline', 'year', 'versus', 'categories', 'income', 'savings', 'biggest'];
 
 /**
  * Whether the app charges. On since 2026-10-30 (Jose, once his own Finance

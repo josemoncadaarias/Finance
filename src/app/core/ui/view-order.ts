@@ -20,6 +20,13 @@ export interface ViewBlock {
   fixed?: boolean;
   /** Always first, never moved (Deudas' total, the report's figures). */
   pinned?: boolean;
+  /**
+   * For a block added after people had already chosen an order: the block it
+   * comes right after when the stored order does not know it yet, instead of
+   * at the end (2026-12-31: what came in and what was set aside, split out of
+   * "En qué gastaste", stay beside it).
+   */
+  follows?: string;
 }
 
 export const VIEW_SCREENS: Record<ViewScreen, { title: TranslationKey; icon: string; color: string; blocks: ViewBlock[] }> = {
@@ -48,6 +55,8 @@ export const VIEW_SCREENS: Record<ViewScreen, { title: TranslationKey; icon: str
       { key: 'report.versus', title: 'report.versus', icon: 'swap-vertical-outline', color: '#2ec4b6' },
       { key: 'report.jumps', title: 'report.jump', icon: 'flash-outline', color: '#ef5b66' },
       { key: 'report.categories', title: 'report.categories', icon: 'pie-chart-outline', color: '#ff9152' },
+      { key: 'report.income', title: 'report.income', icon: 'arrow-down-circle-outline', color: '#34c98b', follows: 'report.categories' },
+      { key: 'report.savings', title: 'report.savings', icon: 'archive-outline', color: '#4cb8f5', follows: 'report.income' },
       { key: 'report.categories-versus', title: 'report.versus.categories', icon: 'git-compare-outline', color: '#4cb8f5' },
       { key: 'report.recurring', title: 'report.recurring', icon: 'repeat-outline', color: '#9b7bff' },
       { key: 'report.repeated', title: 'report.repeated', icon: 'copy-outline', color: '#d07bf0' },
@@ -67,10 +76,13 @@ export const VIEW_SCREENS: Record<ViewScreen, { title: TranslationKey; icon: str
  */
 export function orderedBlocks(screen: ViewScreen, stored: readonly string[]): ViewBlock[] {
   const blocks = VIEW_SCREENS[screen].blocks;
-  const rank = (b: ViewBlock) => {
+  const rank = (b: ViewBlock, depth = 0): number => {
     if (b.pinned) return -1;
     const i = stored.indexOf(b.key);
-    return i >= 0 ? i : stored.length + blocks.indexOf(b);
+    if (i >= 0) return i;
+    const after = b.follows && depth < blocks.length ? blocks.find(one => one.key === b.follows) : undefined;
+    if (after && stored.length > 0) return rank(after, depth + 1) + 0.01;
+    return stored.length + blocks.indexOf(b);
   };
   return [...blocks].sort((a, b) => rank(a) - rank(b));
 }

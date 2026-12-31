@@ -312,6 +312,19 @@ export class ReportPage {
     return this.i18n.dateLocale().startsWith('es') ? `${number} %` : `${number}%`;
   }
 
+  /**
+   * A row's share, beside its bar: "19,8 %", and "<0,1 %" for money really
+   * spent that is too small a part to show (never "0 %", which reads as
+   * nothing spent; Jose, 2026-12-31).
+   */
+  shareText(value: number): string {
+    if (value > 0 && value < 0.1) {
+      const tenth = (0.1).toLocaleString(this.i18n.dateLocale());
+      return this.i18n.dateLocale().startsWith('es') ? `<${tenth} %` : `<${tenth}%`;
+    }
+    return this.percent(value);
+  }
+
   /** Pesos as "$ 1.234.567", whole; other currencies with their cents. */
   private money(minor: number, currency: string): string {
     return formatForReading(minor, currency);

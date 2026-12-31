@@ -92,6 +92,8 @@ export interface RankedBlock {
   }[];
   totalLabel?: string;
   total?: Value;
+  /** A line under the total: what it already takes off, when the rows alone do not add up to it. */
+  totalNote?: string;
 }
 
 /**

@@ -382,6 +382,7 @@ next run's) and keep this table up to date:
 | 1.0.1249 | `c0c445a` (2026-12-30) | #414 (a month typed from the bank's statement, gross and withholding, in each account's Intereses list, also for the months the app only estimated; it replaces the app's month in the yields summary, its spreadsheet and the tax simulator; accounts marked as not the person's own leave the simulator's yields and withholding) |
 | 1.0.1250 | `7fb50e0` (2026-12-30) | #415 (the income-tax simulator's 4x1000: "Traer el 4x1000 de {year}" from the person's own accounts, the box typeable, and half of it deducted inside the 40% cap, art. 115 E.T.) |
 | 1.0.1251 | `cdcee05` (2026-12-30) | #416: the tax simulator's boxes for what the app has no record of: yields (a fund's realized return) with their withholding, cashback and 4x1000, added on their own to casilla 58, the withholding and the 4x1000; bringing the app's figures in never erases them |
+| 1.0.1255 | squash of #423 (2026-12-31) | #423: the Reporte's "En qué gastaste" split into three lists - spending only (total = Gastos), "De dónde entró tu dinero" and "Lo que pasaste a tus ahorros"; "<0,1 %" for tiny shares |
 | next (1.0.1252) | - | #417, #418, #419 together (Jose, 2026-12-31): the caps' phone notification with Finance's logo and colour, "$" without ",00", a ten-dot bar when opened, its own channel "Topes de gasto", and a tap that opens the cap; a fixed payment made in pieces counts as paid and an account holding less than its usual payments says it is short for them, not "Gastaste de más"; the year's summary (a 1 January notice and the Reporte's own year sections) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
@@ -9029,11 +9030,24 @@ with testers runs; the paywall is finished after them.
     `tools/db/year-summary.test.mjs`. Only months that ended count. "year"
     is a free section; "year-caps" is Pro like the rest. Any year opens any
     time from the Reporte's dates (Año).
-  - **The Reporte's "En qué gastaste"** (Jose, 2026-12-31, on 2026: negative
-    rows and every bar at 0 %): shares are of spending only, to one decimal;
-    money moved to one's own saving kept out of the figures (a CDT set aside,
-    eToro) has no share and a line saying it is not spending; a category whose
-    refunds passed its spending shows what came back, in positive, at the end.
+  - **The Reporte's "En qué gastaste" is three lists** (Jose, 2026-12-31,
+    first on negative rows and every bar at 0 %, then the same day on income
+    and savings mixed into it and "Corrección del banco" twice: "no se
+    entiende nada"; layout approved by him): "En qué gastaste" (`categories`)
+    is spending only, one row per category net of its refunds, shares of it
+    to one decimal ("<0,1 %" on screen, never "0 %"), total "Total gastado" =
+    the headline's Gastos; a category whose refunds passed its spending is no
+    row, and the line under the total says how much was taken off and where.
+    "De dónde entró tu dinero" (`income`): income by category with its share,
+    total = Ingresos. "Lo que pasaste a tus ahorros" (`savings`): moved to /
+    received from a saving kept out of the balance, total = Movido. Movements
+    are counted per side, so a category used both ways no longer says the sum
+    of both. The two new lists are free like `categories`, and in
+    "Personaliza tu vista" they follow it even in an order saved before them
+    (`ViewBlock.follows`). Why its 4x1000 (220.675 on his backup) differs from
+    "Tu 2026 en resumen" (216.950): the list counts every account, his
+    partner's too (30.263); the summary counts only accounts in his name
+    (190.412) plus the 26.538 typed in the simulator. Both are right.
     `slicesOf` (the donut) is unchanged.
   - **The Reporte reads plainly** (Jose, 2026-12-31): pesos whole with "$"
     on screen and in its notes (`formatForReading`; other currencies keep

@@ -80,6 +80,19 @@ export const REPORT_KEYS = [
   'report.categories.total',
   'report.categories.moved',
   'report.categories.refunded',
+  'report.categories.spent',
+  'report.categories.refundedNote',
+  'report.categories.and',
+
+  'report.income',
+  'report.income.total',
+  'report.about.income',
+
+  'report.savings',
+  'report.savings.row',
+  'report.savings.total',
+  'report.savings.received',
+  'report.about.savings',
 
   'report.biggest',
   'report.biggest.row',

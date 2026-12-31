@@ -202,11 +202,10 @@ test('categories: shares of spending to one decimal, no negative spending, money
   const by = label => rows.find(row => row.label === label);
   assert.equal(by('Mercado').share, 99.6);
   assert.equal(by('Cine').share, 0.4, 'not a whole-number 0 %');
-  assert.equal(by('A CDT 2').share, undefined);
-  assert.equal(by('A CDT 2').note, TEST_WORDS['report.categories.moved']);
-  assert.equal(by('Depósitos').value.minor, pesos(81_000), 'what came back, in positive');
-  assert.equal(by('Depósitos').share, undefined);
-  assert.equal(rows[rows.length - 1].label, 'Depósitos', 'at the end');
+  // Since 2026-12-31: money set aside has its own list, and a category that
+  // got back more than it spent is no row, only the line under the total.
+  assert.equal(by('A CDT 2'), undefined);
+  assert.equal(by('Depósitos'), undefined);
 });
 
 test('the Reporte reads pesos whole, with $; other currencies keep their cents', async () => {

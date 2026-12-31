@@ -169,7 +169,9 @@ export const SPANISH = {
   'report.about.headline': 'Lo que entró y lo que salió en el periodo. Lo que pasas entre tus propias cuentas no es un gasto y se muestra aparte.',
   'report.about.versus': 'Cómo cambiaron tus ingresos, tus gastos y lo que te sobró frente al periodo anterior, con los mismos días en los dos.',
   'report.about.jumps': "Las categorías en las que más subió tu gasto frente al periodo anterior, solo cuando la diferencia es grande.",
-  'report.about.categories': 'En qué categorías gastaste y qué parte de tus gastos fue cada una. Lo que pasaste a tus ahorros y lo que te devolvieron no cuentan como gasto.',
+  'report.about.categories': 'En qué categorías gastaste y qué parte de tus gastos fue cada una. Solo gastos: lo que te entró y lo que pasaste a tus ahorros están en sus propias listas.',
+  'report.about.income': 'De dónde vino el dinero que te entró, por categoría, y qué parte del total fue cada una.',
+  'report.about.savings': 'Lo que pasaste a cuentas o ahorros tuyos que no se suman a tu saldo, como una inversión o un CDT. No es un gasto ni un ingreso.',
   'report.about.categories-versus': "Cada categoría en este periodo y en el anterior, de la que más cuesta hoy a la que menos.",
   'report.about.recurring': 'Categorías en las que gastaste casi todos los meses: gastos que ya tienes casi seguros antes de empezar el mes.',
   'report.about.repeated': 'Un mismo cobro, con el mismo nombre y un valor parecido, que llega cada mes, como una suscripción o un pago fijo.',
@@ -299,6 +301,17 @@ export const SPANISH = {
   'report.categories.total': 'Total',
   'report.categories.moved': 'Lo pasaste a un ahorro tuyo que no se suma a tu saldo. No es un gasto.',
   'report.categories.refunded': 'Aquí te devolvieron más de lo que gastaste. No es un gasto.',
+  'report.categories.spent': 'Total gastado',
+  'report.categories.refundedNote': 'A este total ya le restamos {amount}: en {names} te devolvieron más de lo que gastaste.',
+  'report.categories.and': 'y',
+
+  'report.income': 'De dónde entró tu dinero',
+  'report.income.total': 'Total que entró',
+
+  'report.savings': 'Lo que pasaste a tus ahorros',
+  'report.savings.row': 'Ahorro',
+  'report.savings.total': 'Total que pasaste a tus ahorros',
+  'report.savings.received': 'Te llegó de un ahorro tuyo. No es un ingreso.',
 
   'report.biggest': 'Los movimientos más grandes',
   'report.biggest.row': 'Movimiento',

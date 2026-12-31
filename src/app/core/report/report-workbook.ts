@@ -67,6 +67,8 @@ const STYLES: Record<string, CellStyle> = {
   moneyIn: { font: { size: 10, color: IN }, border: true, numberFormat: MONEY_FORMAT },
   moneyOut: { font: { size: 10, color: OUT }, border: true, numberFormat: MONEY_FORMAT },
   share: { font: { size: 10, color: QUIET }, border: true, numberFormat: '0%' },
+  // A share to one decimal, or two when smaller: never "0%" beside money spent.
+  shareFine: { font: { size: 10, color: QUIET }, border: true, numberFormat: '0.0#%' },
   number: { font: { size: 10, color: INK }, border: true, numberFormat: '#,##0' },
   day: { font: { size: 10, color: INK }, border: true, numberFormat: 'yyyy-mm-dd' },
   rate: { font: { size: 10, color: QUIET }, border: true, numberFormat: '0.00%' },
@@ -218,7 +220,7 @@ function writeRanked(sheet: Sheet, block: Extract<Block, { kind: 'ranked' }>, wo
 
     // A share that is absent is left EMPTY, not written as zero: income has no
     // share of what was spent, and a 0% would read as "this was nothing".
-    if (row.share !== undefined) sheet.number(2, 'share', row.share / 100);
+    if (row.share !== undefined) sheet.number(2, Number.isInteger(row.share) ? 'share' : 'shareFine', row.share / 100);
     if (row.behind !== undefined) sheet.number(3, 'number', row.behind);
     sheet.row += 1;
   }
@@ -251,6 +253,10 @@ function writeRanked(sheet: Sheet, block: Extract<Block, { kind: 'ranked' }>, wo
     sheet.put(2, 'totalLabel');
     sheet.put(3, 'totalLabel');
     sheet.row += 1;
+    if (block.totalNote) {
+      sheet.text(0, 'label', block.totalNote);
+      sheet.row += 1;
+    }
   }
 
   sheet.blank();

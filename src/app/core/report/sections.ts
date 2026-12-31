@@ -11,7 +11,7 @@
  * with the screen the user just came from.
  */
 
-import { slicesOf, totalsOf, type Movement } from '../../features/movements/group-movements';
+import { slicesOf, totalsOf, type Movement, type Slice } from '../../features/movements/group-movements';
 import {
   count, date, money, percent, text,
   type Block, type FiguresBlock, type RankedBlock, type Section, type Value,
@@ -143,99 +143,177 @@ export const headlineFigures: Section<ReportData> = data => {
 // ---------------------------------------------------------------------------
 
 /**
- * The donut, written out.
+ * The period's categories, each on its own side of the money.
  *
- * The ring answers "which is biggest" at a glance and nothing else: it cannot
- * say 14% against 11%, and it cannot be read at all past a handful of slices.
- * Here every category is a row with its share, its amount and how many
- * movements are behind it - which is the question the ring always raises and
- * never answers.
+ * `slicesOf` is the summary screen's own, so a category's figure is the same
+ * figure the donut draws. What the report does differently is split them
+ * (Jose, 2026-12-31, on his 2026: "En qué gastaste" listed his salary, his
+ * savings and his spending in one list, and "Corrección del banco" twice with
+ * two different positive figures - "no se entiende nada"):
  *
- * `slicesOf` is the summary screen's own, so the percentages are the same
- * percentages, down to the same rounding.
+ *   - spending: what left, net of what came back in the same category;
+ *   - what came in: income, by category;
+ *   - what was moved to, or came from, a saving of one's own kept out of the
+ *     balance (an investment, a CDT): neither spending nor income.
+ *
+ * Counted per side, so a category used both ways ("Depósitos" for income on a
+ * debit account and for refunds on a card) says how many movements are behind
+ * each of its two rows, not the sum of both.
  */
-export const categoryBreakdown: Section<ReportData> = data => {
+function sidesOf(data: ReportData) {
   const slices = slicesOf(data.movements, data.basis);
-  if (slices.length === 0) return null;
-
   const behind = new Map<string, number>();
   for (const movement of data.movements) {
-    behind.set(movement.label, (behind.get(movement.label) ?? 0) + 1);
+    const key = `${movement.flow === 'refund' ? 'out' : movement.flow}|${movement.label}`;
+    behind.set(key, (behind.get(key) ?? 0) + 1);
   }
-
-  /*
-   * What the list says of each row (Jose, 2026-12-31, on his 2026: "valores
-   * negativos en algunos gastos... como así", and every bar at 0 %):
-   *
-   * - A share is of what was SPENT only, to one decimal: across a year most
-   *   categories are under 1 %, and a whole-number 0 % reads as nothing.
-   * - Money moved to one's own account or saving kept out of the figures
-   *   ("A CDT 2 - Impuesto Renta") is not spending: no share, and a line
-   *   that says so.
-   * - A category whose refunds came to more than what was spent in it is not
-   *   negative spending: it shows what came back, in positive, at the end.
-   */
-  const arrived = (flow: string) => flow === 'in' || flow === 'received';
-  const spentOnly = slices
-    .filter(slice => !arrived(slice.flow) && slice.flow !== 'moved')
-    .reduce((sum, slice) => sum + Math.max(slice.amountMinor, 0), 0);
-  const words = data.words;
-  const rows: RankedBlock['rows'] = slices.map(slice => {
-    const base = {
-      label: slice.label,
-      behind: behind.get(slice.label),
-      icon: slice.icon,
-      customIconId: slice.customIconId,
-    };
-    if (arrived(slice.flow)) {
-      // Income has no share of what was spent, and shows none rather than a 0%
-      // that reads as "this was nothing".
-      return { ...base, value: money(slice.amountMinor, data.currency), flow: slice.flow };
-    }
-    if (slice.flow === 'moved') {
-      return { ...base, value: money(slice.amountMinor, data.currency), flow: slice.flow, note: words['report.categories.moved'] };
-    }
-    if (slice.amountMinor < 0) {
-      return { ...base, value: money(-slice.amountMinor, data.currency), flow: 'in' as const, tone: 'good' as const, note: words['report.categories.refunded'] };
-    }
-    return {
-      ...base,
-      value: money(slice.amountMinor, data.currency),
-      share: spentOnly > 0 ? Math.round((slice.amountMinor / spentOnly) * 1000) / 10 : 0,
-      flow: slice.flow,
-    };
+  const row = (slice: Slice) => ({
+    label: slice.label,
+    behind: behind.get(`${slice.flow}|${slice.label}`),
+    icon: slice.icon,
+    customIconId: slice.customIconId,
   });
-  // What came back goes last, after the spending it is not part of.
-  rows.sort((a, b) => Number(a.note === words['report.categories.refunded']) - Number(b.note === words['report.categories.refunded']));
+  return {
+    spent: slices.filter(slice => slice.flow === 'out' && slice.amountMinor > 0),
+    // A category whose refunds came to more than was spent in it. Not
+    // negative spending, and not income either: it is already taken off the
+    // spending total, which is what the list's total says.
+    gaveBack: slices.filter(slice => slice.flow === 'out' && slice.amountMinor < 0),
+    came: slices.filter(slice => slice.flow === 'in' && slice.amountMinor > 0),
+    moved: slices.filter(slice => slice.flow === 'moved' && slice.amountMinor > 0),
+    received: slices.filter(slice => slice.flow === 'received' && slice.amountMinor > 0),
+    row,
+  };
+}
 
-  /*
-   * The total is the headline's own arithmetic, not a re-sum of the rows.
-   *
-   * Those two can differ, and on Jose's real August they did - by 1,429.90.
-   * A refund on a credit card comes off its own category, and that category
-   * was one he also uses for income; `slicesOf` gives a slice the flow of the
-   * FIRST movement it sees, so the slice was an income slice and the refund
-   * went quietly inside it instead of off the spending.
-   *
-   * That is how the donut on the summary screen behaves, and it is not this
-   * report's business to change it. What this report must not do is print two
-   * totals that cannot be reconciled: the user compares the table's total
-   * against "Gastos" above it, and a difference nothing explains costs the
-   * trust of both figures. So the total is `outMinor + movedMinor`, exactly
-   * what the headline shows, and it agrees by construction.
-   */
+/**
+ * A row's share of a total, to one decimal: across a year most categories are
+ * under 1 %, and a whole-number 0 % reads as nothing. A share too small to
+ * show even then is kept as it is, above zero, so the screen can say "<0,1 %"
+ * rather than "0 %" beside money that was really spent.
+ */
+function shareOf(part: number, whole: number): number {
+  if (whole <= 0 || part <= 0) return 0;
+  const exact = (part / whole) * 100;
+  const rounded = Math.round(exact * 10) / 10;
+  return rounded > 0 ? rounded : exact;
+}
+
+/**
+ * "En qué gastaste": spending only, one row per category.
+ *
+ * The total is the headline's own "Gastos" (`outMinor`), so the two agree by
+ * construction. When a category got back more than was spent in it, that
+ * difference is already off the total and not a row of its own; the line
+ * under the total says how much, and where.
+ */
+export const categoryBreakdown: Section<ReportData> = data => {
+  const sides = sidesOf(data);
+  if (sides.spent.length === 0) return null;
+
+  const words = data.words;
+  const sum = sides.spent.reduce((all, slice) => all + slice.amountMinor, 0);
+  const rows: RankedBlock['rows'] = sides.spent
+    .sort((a, b) => b.amountMinor - a.amountMinor)
+    .map(slice => ({
+      ...sides.row(slice),
+      value: money(slice.amountMinor, data.currency),
+      share: shareOf(slice.amountMinor, sum),
+      flow: 'out' as const,
+    }));
+
   const totals = totalsOf(data.movements, data.basis);
-  const spent = totals.outMinor + totals.movedMinor;
+  const back = -sides.gaveBack.reduce((all, slice) => all + slice.amountMinor, 0);
+  const totalNote = back > 0
+    ? fill(words['report.categories.refundedNote'], {
+      amount: formatForReading(back, data.currency),
+      names: listOf(sides.gaveBack.map(slice => slice.label), words['report.categories.and']),
+    })
+    : undefined;
 
   return {
     kind: 'ranked',
     id: 'categories',
-    title: data.words['report.categories'],
-    about: data.words['report.about.categories'],
+    title: words['report.categories'],
+    about: words['report.about.categories'],
+    rowsAre: words['report.categories.row'],
+    rows,
+    totalLabel: words['report.categories.spent'],
+    total: money(totals.outMinor, data.currency),
+    totalNote,
+  };
+};
+
+/** "A, B y C". */
+function listOf(names: readonly string[], and: string): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`;
+}
+
+/**
+ * "De dónde entró tu dinero": income only, by category, with each one's
+ * share of it. The total is the headline's own "Ingresos".
+ */
+export const incomeBreakdown: Section<ReportData> = data => {
+  const sides = sidesOf(data);
+  if (sides.came.length === 0) return null;
+
+  const totals = totalsOf(data.movements, data.basis);
+  const rows: RankedBlock['rows'] = sides.came
+    .sort((a, b) => b.amountMinor - a.amountMinor)
+    .map(slice => ({
+      ...sides.row(slice),
+      value: money(slice.amountMinor, data.currency),
+      share: shareOf(slice.amountMinor, totals.inMinor),
+      flow: 'in' as const,
+    }));
+
+  return {
+    kind: 'ranked',
+    id: 'income',
+    title: data.words['report.income'],
+    about: data.words['report.about.income'],
     rowsAre: data.words['report.categories.row'],
     rows,
-    totalLabel: data.words['report.categories.total'],
-    total: money(spent, data.currency),
+    totalLabel: data.words['report.income.total'],
+    total: money(totals.inMinor, data.currency),
+  };
+};
+
+/**
+ * "Lo que pasaste a tus ahorros": money moved to an account or saving of the
+ * person's own that is kept out of the balance (an investment, a CDT), and
+ * money that came back from one. Neither is spending nor income, so it is
+ * kept out of both lists above and their totals. The total is the headline's
+ * own "Movido".
+ */
+export const savingsMoves: Section<ReportData> = data => {
+  const sides = sidesOf(data);
+  if (sides.moved.length === 0 && sides.received.length === 0) return null;
+
+  const words = data.words;
+  const byAmount = (a: Slice, b: Slice) => b.amountMinor - a.amountMinor;
+  const rows: RankedBlock['rows'] = [
+    ...sides.moved.sort(byAmount).map(slice => ({
+      ...sides.row(slice), value: money(slice.amountMinor, data.currency), flow: 'moved' as const,
+    })),
+    ...sides.received.sort(byAmount).map(slice => ({
+      ...sides.row(slice), value: money(slice.amountMinor, data.currency), flow: 'received' as const,
+      note: words['report.savings.received'],
+    })),
+  ];
+
+  const totals = totalsOf(data.movements, data.basis);
+  return {
+    kind: 'ranked',
+    id: 'savings',
+    title: words['report.savings'],
+    about: words['report.about.savings'],
+    rowsAre: words['report.savings.row'],
+    rows,
+    ...(totals.movedMinor > 0
+      ? { totalLabel: words['report.savings.total'], total: money(totals.movedMinor, data.currency) }
+      : {}),
   };
 };
 
@@ -323,7 +401,7 @@ export const spendingByAccount: Section<ReportData> = data => {
       label: found.name,
       value: money(found.total, data.currency),
       // To one decimal, as in "En qué gastaste": a whole 0 % reads as nothing.
-      share: all > 0 ? Math.round((found.total / all) * 1000) / 10 : undefined,
+      share: all > 0 ? shareOf(found.total, all) : undefined,
       behind: found.behind,
       icon: accounts.get(id)?.builtin_icon ?? null,
       customIconId: accounts.get(id)?.custom_icon_id ?? null,
@@ -403,7 +481,10 @@ export const SECTIONS: readonly Section<ReportData>[] = [
   capsOfYear,
   versusBefore,
   unusualJumps,
+  // Spending, what came in and what was set aside: three lists, never one.
   categoryBreakdown,
+  incomeBreakdown,
+  savingsMoves,
   categoriesVersusBefore,
   recurringSpending,
   repeatedCharges,

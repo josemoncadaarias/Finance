@@ -180,7 +180,10 @@ export const categoriesVersusBefore: Section<ReportData> = data => {
   const was = spentByLabel(before.movements, data);
   if (now.size === 0 && was.size === 0) return null;
 
+  // A category with no spending on either side - only refunds - is not a
+  // cost that changed, the same rule as "En qué gastaste" (2026-12-31).
   const labels = [...new Set([...now.keys(), ...was.keys()])]
+    .filter(label => (now.get(label) ?? 0) > 0 || (was.get(label) ?? 0) > 0)
     .sort((a, b) => (now.get(b) ?? 0) - (now.get(a) ?? 0))
     .slice(0, COMPARED);
 
