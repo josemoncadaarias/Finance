@@ -23,6 +23,7 @@ import { NoticeInboxService } from './core/notices/notice-inbox.service';
 import { CardDueService } from './core/cards/card-due.service';
 import { RemindersService } from './core/reminders/reminders.service';
 import { MonthSummaryService } from './core/summary/month-summary.service';
+import { LimitsService } from './core/limits/limits.service';
 import { YearSummaryService } from './core/summary/year-summary.service';
 import { StockAlertsService } from './core/stocks/stock-alerts.service';
 import { ReviewEveningService } from './core/proposals/review-evening.service';
@@ -108,6 +109,8 @@ export class AppComponent {
   // Rings when a share held moves a lot today (2026-11-19).
   private readonly stockAlerts = inject(StockAlertsService);
   private readonly reviewEvening = inject(ReviewEveningService);
+  /** A cap's notice: its tap is heard from the first screen on, even when it opened the app. */
+  private readonly limitsNotices = inject(LimitsService);
 
   /** The shortcuts of the app's icon, handed to Android and answered. */
   private readonly shortcuts = inject(ShortcutsService);

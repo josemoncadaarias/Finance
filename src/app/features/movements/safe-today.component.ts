@@ -79,7 +79,7 @@ import { SaveShareSheetComponent } from '../../shared/save-share/save-share-shee
                 }
               }
               @if (a.paymentsMinor > 0) {
-                <div class="ui-row plain"><span class="ui-tx"><b>{{ 'today.acc.payments' | t:{ name: accName() } }}</b></span><b class="ui-r">{{ minus(a.paymentsMinor) }}</b></div>
+                <div class="ui-row plain"><span class="ui-tx"><b>{{ 'today.acc.payments' | t:{ name: accName() } }}</b><small>{{ 'today.acc.payments.sub' | t }}</small></span><b class="ui-r">{{ minus(a.paymentsMinor) }}</b></div>
                 @for (p of a.payments; track p.kind + p.name + p.dueOn) {
                   <div class="ui-row plain sub"><span class="ui-tx"><small>{{ p.dueOn ? p.name + ' · ' + day(p.dueOn) : p.name }}</small></span><small>{{ money(p.amountMinor) }}</small></div>
                 }
@@ -88,7 +88,7 @@ import { SaveShareSheetComponent } from '../../shared/save-share/save-share-shee
                 <div class="ui-row plain"><span class="ui-tx"><b>{{ 'today.acc.wanted' | t }}</b><small>{{ 'today.acc.cap' | t:{ name: accName(), cap: money(a.capMinor ?? 0) } }}</small></span><b>{{ money(a.wantedMinor) }}</b></div>
               }
               <div class="ui-row plain total">
-                <span class="ui-tx"><b>{{ (a.leftMinor < 0 ? 'today.left.over' : a.capped ? (a.mode === 'card' ? 'today.acc.useCredit' : 'today.acc.useFree') : 'today.left') | t }}</b></span>
+                <span class="ui-tx"><b>{{ (a.leftMinor < 0 ? (a.short ? 'today.acc.short' : 'today.left.over') : a.capped ? (a.mode === 'card' ? 'today.acc.useCredit' : 'today.acc.useFree') : 'today.left') | t:{ name: accName() } }}</b></span>
                 <b [class.ui-g]="a.leftMinor > 0" [class.ui-r]="a.leftMinor <= 0">{{ money(a.leftMinor < 0 ? -a.leftMinor : a.leftMinor) }}</b>
               </div>
               <div class="ui-row plain total">
@@ -96,6 +96,7 @@ import { SaveShareSheetComponent } from '../../shared/save-share/save-share-shee
                 <b [class.ui-g]="a.perDayMinor > 0">{{ money(a.perDayMinor) }}</b>
               </div>
             </div>
+            @if (a.short) { <p class="hint note warn">{{ 'today.acc.short.note' | t:{ name: accName() } }}</p> }
             @if (a.mode === 'balance') { <p class="hint note">{{ 'today.acc.balanceNote' | t:{ name: accName() } }}</p> }
             @if (a.mode === 'card') { <p class="hint note">{{ 'today.acc.cardNote' | t }}</p> }
             @else { <p class="hint note"><ion-icon name="layers-outline"></ion-icon> {{ 'today.acc.all' | t }}</p> }
@@ -210,6 +211,7 @@ import { SaveShareSheetComponent } from '../../shared/save-share/save-share-shee
     .today-sheet .ui-row.total b { font-size: 16px; }
     .today-sheet .note { margin: 12px 4px; line-height: 1.45; }
     .today-sheet .note ion-icon { vertical-align: -2px; }
+    .today-sheet .note.warn { color: var(--app-red); }
     .today-sheet .ui-btn { margin-top: 8px; }
   `],
 })
@@ -286,6 +288,7 @@ export class SafeTodayComponent {
   /** The row's line for one account (54a, 54c, 54f). */
   accLine(a: AccountRoom): string {
     const name = this.account() ?? '';
+    if (a.short) return this.i18n.t('today.acc.shortLine', { name, amount: this.short(-a.leftMinor) });
     if (a.leftMinor <= 0) return this.i18n.t(a.mode === 'card' ? 'today.acc.overCard' : 'today.acc.over', { name });
     if (a.daysLeft === 1) return this.i18n.t('today.sub.one');
     const key = a.mode === 'card' ? (a.capped ? 'today.acc.subCardCapped' : 'today.acc.subCard') : a.capped ? 'today.acc.subCapped' : 'today.acc.sub';

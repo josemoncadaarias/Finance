@@ -13,19 +13,24 @@
 
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DEVICE } from '../device/device';
-import { LocalNotifications } from '@capacitor/local-notifications';
+import { LocalNotifications, type ActionPerformed } from '@capacitor/local-notifications';
+import { Router } from '@angular/router';
 
 import { DatabaseService } from '../database/database.service';
 import { DemoService } from '../demo/demo.service';
 import type { AccountRow, CategoryRow } from '../database/types';
 import { I18nService } from '../i18n/i18n.service';
-import { formatMoney } from '../database/money';
+import type { TranslationKey } from '../i18n/translations';
 import { isoDay } from '../filters/period';
 import {
   capWith, crossings, levelOf, limitStatus, stillOver, monthOf, shiftMonth, totalStatus,
   type CapWith, type Crossing, type Level, type LimitStatus, type LimitTerms, type SpendRow, type TotalStatus,
 } from './limits';
 import { LimitsRepository, type LimitInput, type LimitNotices } from './limits.repository';
+import {
+  LIMIT_CHANNEL, LIMIT_NOTICE_KIND, closeNotice, noticeRoute, passedNotice, totalNotice,
+  type LimitFigures, type LimitNoticeText, type Words,
+} from './limit-notice';
 
 /** How far back Planes can be looked at, in months. */
 export const MONTHS_BACK = 12;
@@ -77,6 +82,7 @@ export class LimitsService {
   private readonly database = inject(DatabaseService);
   private readonly demo = inject(DemoService);
   private readonly i18n = inject(I18nService);
+  private readonly router = inject(Router);
 
   readonly limits = signal<LimitTerms[]>([]);
   private readonly rows = signal<SpendRow[]>([]);
@@ -106,11 +112,23 @@ export class LimitsService {
   private quiet = false;
 
   constructor() {
+    if (DEVICE.localNotifications) {
+      // Registered first thing, so a tap that opened the app is not missed.
+      void LocalNotifications.addListener('localNotificationActionPerformed', action => this.tapped(action));
+    }
     effect(() => {
       this.database.dataVersion();
       if (this.database.status() !== 'ready') return;
       void untracked(() => this.load());
     });
+  }
+
+  /** A tap on a limit's notification opens that limit, this month; the total opens Presupuestos. */
+  private tapped(action: ActionPerformed): void {
+    const route = noticeRoute(action.notification.extra);
+    if (!route) return;
+    this.month.set(this.thisMonth());
+    void this.router.navigate(route);
   }
 
   private get repo(): LimitsRepository {
@@ -269,32 +287,13 @@ export class LimitsService {
     // Invented figures never ring the phone, nor ask to (as reminders and the
     // card's payment day): loading the sample data asked on an iPhone.
     if (!notices.phone || this.demo.active()) return;
-    const notes: { title: string; body: string }[] = [];
-    if (total && view.total) {
-      notes.push({
-        title: this.i18n.t('plans.notify.total.title'),
-        body: this.i18n.t('plans.notify.total.body', { over: this.money(view.total.overMinor), count: view.total.passedCount }),
-      });
-    }
-    for (const l of passed) {
-      notes.push({
-        title: this.i18n.t('plans.notify.passed.title', { name: l.name }),
-        body: this.i18n.t('plans.notify.passed.body', { spent: this.money(l.status.spentMinor), amount: this.money(l.status.amountMinor), over: this.money(l.status.overMinor) }),
-      });
-    }
-    if (notices.at80) {
-      for (const l of close) {
-        notes.push({
-          title: this.i18n.t('plans.notify.close.title', { name: l.name, percent: l.status.percent }),
-          body: this.i18n.t('plans.notify.close.body', { left: this.money(l.status.remainingMinor), count: l.status.daysLeft }),
-        });
-      }
-    }
+    const t: Words = (key, values) => this.i18n.t(key as TranslationKey, values);
+    const figures = (l: LimitView): LimitFigures => ({ ...l.status, id: l.terms.id, name: l.name });
+    const notes: LimitNoticeText[] = [];
+    if (total && view.total) notes.push(totalNotice(view.total, t));
+    for (const l of passed) notes.push(passedNotice(figures(l), t));
+    if (notices.at80) for (const l of close) notes.push(closeNotice(figures(l), t));
     if (notes.length) void this.notify(notes);
-  }
-
-  private money(minor: number): string {
-    return formatMoney(minor, 'COP', { withSymbol: false });
   }
 
   private async askPermission(): Promise<boolean> {
@@ -309,12 +308,30 @@ export class LimitsService {
   }
 
   /** The phone's own notification, local: no internet, no server. */
-  private async notify(notes: { title: string; body: string }[]): Promise<void> {
+  private async notify(notes: LimitNoticeText[]): Promise<void> {
     if (!(await this.askPermission())) return;
     const base = Math.floor(Date.now() / 1000) % 1_000_000_000;
     try {
+      // Its own channel, so the phone's settings show "Topes de gasto" and
+      // not the plugin's nameless default one.
+      await LocalNotifications.createChannel({
+        id: LIMIT_CHANNEL, name: this.i18n.t('plans.channel'), description: this.i18n.t('plans.channel.about'),
+        importance: 3, visibility: 0,
+      }).catch(() => undefined);
       await LocalNotifications.schedule({
-        notifications: notes.map((note, i) => ({ id: base + i, title: note.title, body: note.body })),
+        notifications: notes.map((note, i) => ({
+          id: base + i,
+          title: note.title,
+          body: note.body,
+          largeBody: note.largeBody,
+          channelId: LIMIT_CHANNEL,
+          // The same Finance mark, logo and colour as every other notice of the app.
+          smallIcon: 'ic_stat_movement',
+          largeIcon: 'ic_notice_logo',
+          iconColor: '#6378FF',
+          autoCancel: true,
+          extra: { kind: LIMIT_NOTICE_KIND, limitId: note.limitId },
+        })),
       });
     } catch {
       // A phone that refuses is told nothing; the red cards still say it.
