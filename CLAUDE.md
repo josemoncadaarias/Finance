@@ -3781,6 +3781,19 @@ Pro's App Store products in RevenueCat.
    why ARQ USD reads +548%), beside the row in the spreadsheet so the run of
    figures the chart reads is not broken.
 
+   **Interest and what investments grew by are never one "intereses"
+   figure** (Jose, 2026-12-31: "Intereses acumulados en 2026" said 26.9
+   million, of which 17 were his funds going up). "Intereses acumulados en
+   {año}" and "Intereses de cada mes" hold the interest of accounts with
+   products only, net of withholding; "Lo que crecieron tus inversiones en
+   {año}" (`yieldInvestedSoFar`) is its own running total of what investment
+   accounts grew or shrank by, and each month says on a tap what it added.
+   The split is by kind of account (products vs. an investment's returns),
+   the same as `earnedParts` and the year's summary. The headline and
+   "Qué cuenta ganó más" still add both, named as such. The growth chart's
+   sentence ("Desde el cierre de...") covers the same own accounts as the
+   chart.
+
    **Both sides of "Contra el periodo anterior" are read the same way.** The
    data window reaches back to the start of the period before as well as a
    year for the charts (`yields-gather.ts`). It used to stop a year back, so

@@ -470,8 +470,12 @@ function estimatedByMonth(data: YieldsReportData, end: string): Map<string, numb
   return totals;
 }
 
-/** What was earned each month, in pesos at each day's rate. */
-function earnedByMonth(data: YieldsReportData, end: string): Map<string, number> {
+/**
+ * The interest the accounts with products paid each month, net of
+ * withholding, in pesos at each day's rate. Interest only: what an
+ * investment grew by is `investedByMonth`.
+ */
+function interestByMonth(data: YieldsReportData, end: string): Map<string, number> {
   const totals = new Map<string, number>();
   for (const day of data.days) {
     if (day.on_date > data.today) continue;
@@ -481,10 +485,30 @@ function earnedByMonth(data: YieldsReportData, end: string): Map<string, number>
     if (amount === null) continue;
     totals.set(month, (totals.get(month) ?? 0) + amount);
   }
+  return totals;
+}
+
+/**
+ * What investments (a fund, a voluntary pension) grew or shrank by each
+ * month: the change in their value, taken out or not. Not interest - Jose,
+ * 2026-12-31, read 26.9 million as "Intereses acumulados" when 17 of it was
+ * his funds going up.
+ */
+function investedByMonth(data: YieldsReportData, end: string): Map<string, number> {
+  const totals = new Map<string, number>();
   for (const one of investmentReturns(data)) {
     const month = one.on_date.slice(0, 7);
     if (month > end) continue;
     totals.set(month, (totals.get(month) ?? 0) + one.amount);
+  }
+  return totals;
+}
+
+/** What was earned each month, interest and investments together. */
+function earnedByMonth(data: YieldsReportData, end: string): Map<string, number> {
+  const totals = interestByMonth(data, end);
+  for (const [month, amount] of investedByMonth(data, end)) {
+    totals.set(month, (totals.get(month) ?? 0) + amount);
   }
   return totals;
 }
@@ -546,16 +570,18 @@ export const yieldGrowth: Section<YieldsReportData> = all0 => {
 };
 
 /**
- * What the yields have added in the year, month after month: a running total
- * from January. Jose, 2026-09-24: running it over the chart's twelve months
- * ended September on 21.7 million that matched nothing else on the screen;
- * from January, its last bar is the year so far - the figure of the year's
- * summary. What of it was estimated is drawn lighter inside each bar.
+ * The interest the accounts have paid in the year, month after month: a
+ * running total from January. Jose, 2026-09-24: running it over the chart's
+ * twelve months ended September on 21.7 million that matched nothing else on
+ * the screen; from January, its last bar is the year so far - the figure of
+ * the year's summary. What of it was estimated is drawn lighter inside each
+ * bar. Interest only (Jose, 2026-12-31): what investments grew by is the
+ * card after it, the way the year's summary keeps them apart.
  */
 export const yieldEarnedSoFar: Section<YieldsReportData> = data => {
   const end = lastMonth(data);
   const year = end.slice(0, 4);
-  const totals = earnedByMonth(data, end);
+  const totals = interestByMonth(data, end);
   const guessed = estimatedByMonth(data, end);
   const all = monthsUpTo([...totals.keys()], end).filter(month => month.startsWith(year));
   if (all.length < 2) return null;
@@ -579,9 +605,41 @@ export const yieldEarnedSoFar: Section<YieldsReportData> = data => {
   };
 };
 
+/**
+ * What the investments have grown by in the year, month after month: a
+ * running total from January, apart from interest. Each month says, when
+ * tapped, how much it added or took away on its own.
+ */
+export const yieldInvestedSoFar: Section<YieldsReportData> = data => {
+  const end = lastMonth(data);
+  const year = end.slice(0, 4);
+  const totals = investedByMonth(data, end);
+  const all = monthsUpTo([...totals.keys()], end).filter(month => month.startsWith(year));
+  if (all.length < 2) return null;
+  let running = 0;
+  return {
+    kind: 'trend',
+    id: 'yields-invested-so-far',
+    title: fill(data.words['report.yields.investedSoFar'], { year }),
+    about: data.words['report.yields.about.investedSoFar'],
+    points: all.map(month => {
+      const that = Math.round(totals.get(month) ?? 0);
+      running += totals.get(month) ?? 0;
+      return {
+        label: monthLabel(month, data.locale),
+        value: money(Math.round(running), data.currency),
+        says: fill(data.words[that >= 0 ? 'report.yields.investedSoFar.up' : 'report.yields.investedSoFar.down'], {
+          amount: formatForReading(Math.abs(that), data.currency),
+        }),
+      };
+    }),
+  };
+};
+
+/** The interest of each month - interest only, like the running total above it. */
 export const yieldByMonth: Section<YieldsReportData> = data => {
   const end = lastMonth(data);
-  const totals = earnedByMonth(data, end);
+  const totals = interestByMonth(data, end);
   const guessed = estimatedByMonth(data, end);
 
   const all = monthsUpTo([...totals.keys()], end);
@@ -785,7 +843,9 @@ function staleReturns(data: YieldsReportData): { name: string; last: string }[] 
  * the growth chart cannot tell what was put in from what was earned, so one
  * sentence does. Null with under two months to compare.
  */
-function growthLine(data: YieldsReportData): string | null {
+function growthLine(all0: YieldsReportData): string | null {
+  // The same accounts as the growth chart, so the sentence and the chart agree.
+  const data = all0.account === null ? onlyMine(all0) : all0;
   const end = lastMonth(data);
   const balances = balanceByMonth(data, end);
   const all = growthMonths(data, end);
@@ -938,6 +998,7 @@ export const YIELD_SECTIONS: readonly Section<YieldsReportData>[] = [
   yieldNotes,
   yieldGrowth,
   yieldEarnedSoFar,
+  yieldInvestedSoFar,
   yieldByWhere,
   yieldByMonth,
   yieldVersusBefore,
