@@ -119,6 +119,8 @@ export const REPORT_KEYS = [
   'report.year.debtPaid.note',
   'report.year.yields',
   'report.year.yields.note',
+  'report.year.invested',
+  'report.year.invested.note',
   'report.year.cashback',
   'report.year.gmf',
   'report.year.caps',

@@ -8994,7 +8994,7 @@ with testers runs; the paywall is finished after them.
     Reporte on the calendar year, which then adds, right under its figures,
     "Tu {año} en resumen" (dearest and cheapest month, the month that left
     the most, months in red; with every account: paid to cards and loans,
-    own accounts' yields net of withholding, cashback, 4x1000) and "Tus topes
+    own accounts' interest net of withholding and, apart, what own investments grew by - Jose, 2026-12-31, could not tell where 26.8 million came from as one figure -, cashback, 4x1000) and "Tus topes
     de gasto en el año" (months each cap was kept since it was made, at
     today's amount) - `core/report/sections-year.ts`, `year-extras.ts`,
     `tools/db/year-summary.test.mjs`. Only months that ended count. "year"

@@ -7,7 +7,7 @@
 
 import type { SqlDriver } from '../database/sql-driver';
 import { gmfPaidInYear } from '../gmf/gmf-data';
-import { earnedNet } from './sections-yields';
+import { earnedParts } from './sections-yields';
 import type { YieldsReportData } from './yields-data';
 
 /**
@@ -47,11 +47,13 @@ export async function gmfInYear(db: SqlDriver, year: number): Promise<number> {
 }
 
 /**
- * What the person's own accounts earned in the year, net of withholding, in
- * pesos: the yields summary's own figure over the person's accounts only.
- * Null when none of them earns.
+ * What the person's own accounts earned in the year, in pesos, the yields
+ * summary's own figures over the person's accounts only: the interest net of
+ * withholding, and apart what investments (a fund, a voluntary pension) grew
+ * by, taken out or not - Jose, 2026-12-31, could not tell where 26.8 million
+ * came from when both were one figure. Null when none of them earns.
  */
-export function ownYieldsNet(data: YieldsReportData): number | null {
+export function ownYields(data: YieldsReportData): { interestMinor: number; investedMinor: number } | null {
   const mine = new Set(data.accounts.filter(account => account.is_mine !== 0).map(account => account.id));
   if (mine.size === 0) return null;
   const own: YieldsReportData = {
@@ -60,5 +62,6 @@ export function ownYieldsNet(data: YieldsReportData): number | null {
     investments: data.investments.filter(investment => mine.has(investment.account_id)),
   };
   if (own.days.length === 0 && own.investments.length === 0) return null;
-  return Math.round(earnedNet(own));
+  const parts = earnedParts(own);
+  return { interestMinor: Math.round(parts.interest), investedMinor: Math.round(parts.invested) };
 }

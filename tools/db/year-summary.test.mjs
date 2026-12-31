@@ -17,7 +17,7 @@ import { YieldsRepository } from '../../src/app/core/database/repositories/yield
 import { LimitsRepository } from '../../src/app/core/limits/limits.repository.ts';
 import { buildReport } from '../../src/app/core/report/sections.ts';
 import { capsKept, capsOfYear, finishedMonths, isCalendarYear, yearAtAGlance } from '../../src/app/core/report/sections-year.ts';
-import { cashbackInYear, debtPaidInYear } from '../../src/app/core/report/year-extras.ts';
+import { cashbackInYear, debtPaidInYear, ownYields } from '../../src/app/core/report/year-extras.ts';
 import { TEST_WORDS } from '../../src/app/core/report/report-words.ts';
 import { reportSectionFree } from '../../src/app/core/paywall/plan.ts';
 import { monthNoticeSkipped, yearNoticeAt, yearPeriod, yearToShow } from '../../src/app/core/summary/year-summary.ts';
@@ -85,10 +85,11 @@ test('a year still running counts only the months that ended', () => {
 
 test('debts, yields, cashback and 4x1000 show with every account, in pesos', () => {
   const movements = [spend('2026-01-10', 100), spend('2026-02-10', 200)];
-  const year = { year: 2026, debtPaidMinor: pesos(12_000_000), yieldsNetMinor: pesos(850_000), cashbackMinor: pesos(40_000), gmfMinor: pesos(90_000), caps: [] };
+  const year = { year: 2026, debtPaidMinor: pesos(12_000_000), interestNetMinor: pesos(850_000), investedMinor: pesos(1_700_000), cashbackMinor: pesos(40_000), gmfMinor: pesos(90_000), caps: [] };
   const all = yearAtAGlance(yearData(movements, { year }));
   assert.equal(figure(all, 'report.year.debtPaid').value.minor, pesos(12_000_000));
   assert.equal(figure(all, 'report.year.yields').value.minor, pesos(850_000));
+  assert.equal(figure(all, 'report.year.invested').value.minor, pesos(1_700_000), 'a fund\'s growth apart from the interest');
   assert.equal(figure(all, 'report.year.cashback').value.minor, pesos(40_000));
   assert.equal(figure(all, 'report.year.gmf').value.minor, pesos(90_000));
   const one = yearAtAGlance(yearData(movements, { year, account: { id: 1, name: 'Cuenta', currency_code: 'COP' } }));
@@ -161,4 +162,16 @@ test('last year waits in Más until the end of March, unless it was seen', () =>
   assert.equal(yearToShow(new Date(2027, 1, 3), 2026), null, 'seen');
   assert.equal(yearToShow(new Date(2027, 3, 1), null), null, 'April: no longer waiting');
   assert.equal(yearToShow(new Date(2026, 11, 31), null), null, 'the last day of the year is not yet its summary');
+});
+
+test('own yields: interest and an investment\'s growth apart, never someone else\'s account', () => {
+  const day = (account_id, on_date, net) => ({ account_id, on_date, product_id: 1, net_minor: net, actual_net_minor: null, gross_minor: net, withholding_minor: 0, balance_minor: 1_000_000, estimated: false });
+  const data = {
+    period: { kind: 'range', from: '2026-01-01', to: '2026-12-31' }, today: '2026-12-31',
+    accounts: [{ id: 1, is_mine: 1, type: 'debit' }, { id: 2, is_mine: 0, type: 'debit' }],
+    days: [day(1, '2026-03-01', pesos(1_000)), day(2, '2026-03-01', pesos(500))],
+    investments: [], inReportCurrency: minor => minor,
+  };
+  assert.deepEqual(ownYields(data), { interestMinor: pesos(1_000), investedMinor: 0 });
+  assert.equal(ownYields({ ...data, accounts: [{ id: 2, is_mine: 0, type: 'debit' }] }), null);
 });

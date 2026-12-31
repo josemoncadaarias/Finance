@@ -25,8 +25,10 @@ export interface YearExtras {
   year: number;
   /** Money moved into credit cards and loans in the year, in the report's currency. */
   debtPaidMinor: number;
-  /** Yields less withholding of the person's own accounts, in pesos. Null where none earn. */
-  yieldsNetMinor: number | null;
+  /** Interest of the person's own accounts, less withholding, in pesos. Null where none earn. */
+  interestNetMinor: number | null;
+  /** What the person's own investments grew by in the year, taken out or not, in pesos. */
+  investedMinor: number | null;
   /** Cashback written down in the year, pesos accounts of the person's own. */
   cashbackMinor: number;
   /** The 4x1000 paid in the year (`gmfPaidInYear`). */
@@ -114,8 +116,15 @@ export const yearAtAGlance: Section<ReportData> = data => {
     }
     // Yields, cashback and the 4x1000 are in pesos: only beside a report in pesos.
     if (data.currency === 'COP') {
-      if (extras.yieldsNetMinor !== null && extras.yieldsNetMinor > 0) {
-        figures.push({ label: words['report.year.yields'], value: money(extras.yieldsNetMinor, 'COP'), tone: 'good', note: words['report.year.yields.note'] });
+      if (extras.interestNetMinor !== null && extras.interestNetMinor > 0) {
+        figures.push({ label: words['report.year.yields'], value: money(extras.interestNetMinor, 'COP'), tone: 'good', note: words['report.year.yields.note'] });
+      }
+      // A fund's growth is apart: its value went up, taken out or not (Jose, 2026-12-31).
+      if (extras.investedMinor !== null && extras.investedMinor !== 0) {
+        figures.push({
+          label: words['report.year.invested'], value: money(extras.investedMinor, 'COP'),
+          tone: extras.investedMinor > 0 ? 'good' : 'bad', note: words['report.year.invested.note'],
+        });
       }
       if (extras.cashbackMinor > 0) {
         figures.push({ label: words['report.year.cashback'], value: money(extras.cashbackMinor, 'COP'), tone: 'good' });

@@ -114,12 +114,14 @@ function earning(data: YieldsReportData) {
 }
 
 /**
- * What the accounts earned in the period, net of withholding: interest plus
- * an investment's return, the same figure the yields headline starts from.
+ * What the accounts earned in the period, apart: the interest of accounts
+ * with products, net of withholding, and what investments grew by (a fund's
+ * value, taken out or not). Together they are the yields headline's figure.
  * For the year's summary (`sections-year.ts`).
  */
-export function earnedNet(data: YieldsReportData): number {
-  return earning(data).net;
+export function earnedParts(data: YieldsReportData): { interest: number; invested: number } {
+  const { interest, invested } = earning(data);
+  return { interest, invested };
 }
 
 // ---------------------------------------------------------------------------
