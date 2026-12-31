@@ -62,6 +62,18 @@ test('the year\'s 4x1000 comes from the person\'s own accounts in pesos', async 
   const got = await gmfPaidInYear(db, 2026);
   assert.equal(got.totalMinor, pesos(4_123.45));
   assert.equal(got.accounts, 1);
+
+  // What the bank gave back under the 4x1000 category comes off, to the centavo.
+  const back = (account_id, occurred_on, pesosIn, category_id = gmf) => moves.create({
+    account_id, category_id, occurred_on, amount_minor: pesos(pesosIn), description: 'x',
+  });
+  await back(mine, '2026-06-16', 47.63);
+  await back(mine, '2026-06-16', 29.19);
+  await back(theirs, '2026-11-25', 55.84);    // someone else's refund
+  await back(mine, '2026-07-01', 1_000, food); // a refund of another spending
+  const net = await gmfPaidInYear(db, 2026);
+  assert.equal(net.totalMinor, pesos(4_123.45) - pesos(47.63) - pesos(29.19));
+  assert.equal(net.accounts, 1, 'a refund alone does not count an account as paying');
 });
 
 test('what the app has no record of adds up on its own: casilla 58, the financial yields, withholding and 4x1000', () => {
