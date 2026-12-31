@@ -146,9 +146,8 @@ for (const accountId of ids) for (const period of periods) {
   if (!head) { same(r.count, 0, 'nothing to report', where); continue; }
   same(r.income, valueOf(head, 'report.headline.income').minor, 'income', where);
   same(r.spent, valueOf(head, 'report.headline.expenses').minor, 'spending', where);
-  // Each of the two as the screen shows it, then the difference (2026-12-31).
-  const whole = minor => data.currency !== 'COP' ? minor : Math.sign(minor) * Math.round(Math.abs(minor) / 100) * 100;
-  same(whole(r.income) - whole(r.spent), valueOf(head, 'report.headline.balance').minor, 'balance', where);
+  // "Te sobró" is ingresos less gastos to the cent (2026-12-31).
+  same(r.income - r.spent, valueOf(head, 'report.headline.balance').minor, 'balance', where);
   same(r.moved, valueOf(head, 'summary.moved')?.minor ?? 0, 'moved to own accounts', where);
   same(r.received, valueOf(head, 'summary.received')?.minor ?? 0, 'received from own accounts', where);
   same(r.count, valueOf(head, 'report.headline.movements').value, 'movements', where);

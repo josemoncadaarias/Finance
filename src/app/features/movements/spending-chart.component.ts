@@ -485,13 +485,13 @@ export class SpendingChartComponent {
   }
 
   /**
-   * The whole figure, in pesos without cents: "$ 1.396.098" in the middle
-   * and "153.571" under a percent (Jose, 2026-10-15: "1,40 M" was not read
-   * as 1.4 million by everybody).
+   * The whole figure, exact to the cent: "$ 1.396.098,40" in the middle and
+   * "153.571,00" under a percent (Jose, 2026-10-15: "1,40 M" was not read as
+   * 1.4 million by everybody; 2026-12-31: cents on every screen).
    */
   whole(minor: number, symbol = true): string {
     if (amountsHidden()) return '••••';
-    const n = Math.round(Math.abs(minor) / 100).toLocaleString('es-CO');
+    const n = (Math.abs(minor) / 100).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     if (!symbol) return n;
     return this.currency() === 'COP' ? `$ ${n}` : `${n} ${this.currency()}`;
   }

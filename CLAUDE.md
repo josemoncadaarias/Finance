@@ -2382,16 +2382,22 @@ Pro's App Store products in RevenueCat.
    **Both COP and USD use 2 minor units (cents).** COP was originally going to
    be stored as whole pesos, but 2,313 of the 12,890 backup rows carry cents
    (including opening balances such as `66,750,767.94`), and rounding them
-   would make balances impossible to reconcile against the bank. COP was
-   *displayed* with 2 decimals (Jose, 2026-09-08) until 2026-12-31: since
-   then a peso amount with no cents reads in whole pesos ("$ 5.714.764"),
-   one with cents keeps them, other currencies always show cents, and files
-   (CSV, spreadsheets) pass `exact` and keep both decimals (`formatMoney`;
-   Jose, "Sí, todo", in the review of the whole app). Since Jose's check of 1.0.1256 (2026-12-31: "Saldo hoy 294.807,05"
-   beside "Recibido 8.336.137"), a balance or a total on screen - the
-   money pipe, which only Inicio's card, Cuentas and Deudas use, and the
-   Reporte's `formatForReading` - is rounded to the whole peso
-   (`wholeForReading`); only a single movement in a list keeps its cents.
+   would make balances impossible to reconcile against the bank. **Every
+   figure on every screen shows its exact value with both decimals, pesos
+   too: "$ 5.714.764,00", "$ 294.807,05"** (Jose, 2026-12-31: "Antes
+   necesito todo eso al centavo exacto para poder comparar con lo que me
+   dicen los bancos" and "En todas las pantallas quiero ver centavos y
+   decimales"). Nothing is rounded to the whole peso or shortened ("5,4 M")
+   for display: balances, totals, the Reporte, the ring's figures, the
+   assistant, the debts plan. This undid, the same day, PR #420/#421's
+   dropped ",00" and #424's whole-peso totals (`wholeForReading` is gone;
+   `formatForReading` and `differenceForReading` are exact). What stays
+   rounded on purpose is advice the app works out, never a recorded figure:
+   "Puedes gastar hoy" (down to hundreds, `spend-room.ts`) and suggested
+   caps and goals (thousands). The phone notices (caps, reminders, card due,
+   review) keep their earlier "no ,00" (Jose asked it for the caps' notice)
+   but still show cents when there are any. The tax simulator's boxes show
+   what was typed. Files always kept both decimals.
 
    **A movement's peso figure follows it** (review of 2026-12-31): in a peso
    account it is the amount itself, always, also after a correction

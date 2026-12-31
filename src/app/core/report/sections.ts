@@ -461,9 +461,9 @@ export const capsOfMonth: Section<ReportData> = data => {
   };
 };
 
-/** A figure in pesos for a sentence: "$ 350.000". */
+/** A figure in pesos for a sentence, to the cent: "$ 350.000,00". */
 function plainMoney(minor: number, locale: string): string {
-  return `$ ${Math.round(minor / 100).toLocaleString(locale)}`;
+  return `$ ${(minor / 100).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 // ---------------------------------------------------------------------------
