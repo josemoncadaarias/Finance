@@ -65,6 +65,12 @@ export class LimitsRepository {
     }));
   }
 
+  /** When each limit was made, `YYYY-MM-DD`: the year's summary counts its months from then. */
+  async createdOn(): Promise<Map<number, string>> {
+    const rows = await this.db.query<{ id: number; created_at: string }>('SELECT id, created_at FROM spending_limits');
+    return new Map(rows.map(row => [row.id, row.created_at.slice(0, 10)]));
+  }
+
   async create(input: LimitInput): Promise<number> {
     return this.db.transaction(async () => {
       const at = this.now();

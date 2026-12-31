@@ -24,6 +24,10 @@ import { buildReport } from './sections';
 import type { Block } from './blocks';
 import { daysElapsed, equivalentBefore, type ReportData } from './report-data';
 import { reportWords } from './report-words';
+import { DatabaseService } from '../database/database.service';
+import { capsKept, finishedMonths, isCalendarYear, type YearExtras } from './sections-year';
+import { cashbackInYear, debtPaidInYear, gmfInYear, ownYieldsNet } from './year-extras';
+import { gatherYieldsReport } from './yields-gather';
 
 @Injectable({ providedIn: 'root' })
 export class ReportService {
@@ -32,6 +36,7 @@ export class ReportService {
   private readonly i18n = inject(I18nService);
   private readonly main = inject(MainCurrencyService);
   private readonly limits = inject(LimitsService);
+  private readonly database = inject(DatabaseService);
 
   /** Everything the analyses need, for the period and account on screen. */
   async gather(): Promise<ReportData> {
@@ -83,6 +88,11 @@ export class ReportService {
       };
     }
 
+    // A calendar year with every account in view: what only a year adds.
+    if (isCalendarYear(partial) && partial.account === null) {
+      partial.year = await this.yearExtras(partial).catch(() => null);
+    }
+
     // The same number of days of the period before, which is the only
     // comparison worth drawing. One extra query, and only one: every analysis
     // that compares reads this same list.
@@ -98,6 +108,42 @@ export class ReportService {
         // It is cut short whenever this period is: 21 days against 21.
         clipped: !daysElapsed(partial).whole,
       },
+    };
+  }
+
+  /** Debts paid, yields, cashback, the 4x1000 and the caps of one calendar year. */
+  private async yearExtras(data: ReportData): Promise<YearExtras> {
+    const db = this.database.driver;
+    const year = Number(data.period.from!.slice(0, 4));
+    const yields = await gatherYieldsReport(db, {
+      period: { kind: 'range', from: `${year}-01-01`, to: `${year}-12-31` },
+      accountId: null,
+      today: data.today,
+      locale: data.locale,
+      words: data.words,
+      allLabel: this.i18n.t('period.all'),
+      inflation: [],
+    });
+    const created = await this.limits.createdOn();
+    // Presupuestos keeps the movements of the last year and a half: an older
+    // year would read as caps kept on nothing spent.
+    const months = year >= Number(data.today.slice(0, 4)) - 1 ? finishedMonths(data) : [];
+    const views = new Map(months.map(month => [month, this.limits.monthView(month)]));
+    const caps = capsKept(
+      // Named as Presupuestos names them today.
+      this.limits.monthView(data.today.slice(0, 7)).limits
+        .map(view => ({ id: view.terms.id, name: view.name, createdOn: created.get(view.terms.id) ?? null }))
+        .filter(cap => cap.name !== ''),
+      months,
+      (id, month) => views.get(month)?.limits.find(one => one.terms.id === id)?.status.state ?? null,
+    );
+    return {
+      year,
+      debtPaidMinor: await debtPaidInYear(db, year),
+      yieldsNetMinor: ownYieldsNet(yields),
+      cashbackMinor: await cashbackInYear(db, year),
+      gmfMinor: await gmfInYear(db, year),
+      caps,
     };
   }
 

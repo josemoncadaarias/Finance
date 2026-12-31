@@ -13,6 +13,7 @@
  * differing by a peso would cost the trust of both.
  */
 
+import type { YearExtras } from './sections-year';
 import type { Movement, AmountBasis } from '../../features/movements/group-movements';
 import { shiftPeriod, type Period } from '../filters/period';
 import type { AccountRow } from '../database/types';
@@ -101,6 +102,13 @@ export interface ReportData {
       state: 'good' | 'fast' | 'close' | 'passed';
     }[];
   } | null;
+
+  /**
+   * What only a calendar year adds (`sections-year.ts`): debts paid, yields,
+   * cashback, the 4x1000 and how each cap went month by month. Loaded only
+   * when the period is one whole calendar year; null or absent otherwise.
+   */
+  year?: YearExtras | null;
 
   /** Today, so a part-finished period can be recognised as one. */
   today: string;

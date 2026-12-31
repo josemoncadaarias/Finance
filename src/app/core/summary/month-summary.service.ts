@@ -19,6 +19,7 @@ import { DemoService } from '../demo/demo.service';
 import { FilterService } from '../filters/filter.service';
 import { fromIsoDay, isoDay, type Period } from '../filters/period';
 import { I18nService } from '../i18n/i18n.service';
+import { monthNoticeSkipped } from './year-summary';
 
 const SEEN_KEY = 'finance.monthSummary.seen';
 const KIND = 'monthSummary';
@@ -117,7 +118,7 @@ export class MonthSummaryService {
     const mine = (await LocalNotifications.getPending()).notifications
       .filter(n => (n.extra as { kind?: string } | undefined)?.kind === KIND);
     if (mine.length) await LocalNotifications.cancel({ notifications: mine.map(n => ({ id: n.id })) });
-    if (this.demo.active()) return;
+    if (this.demo.active() || monthNoticeSkipped(now)) return;
     // Asked for by the reminders and the cards; this one only uses what was allowed.
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return;
     const accounts = await this.database.driver.queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM accounts WHERE archived = 0');

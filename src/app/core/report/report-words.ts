@@ -107,6 +107,24 @@ export const REPORT_KEYS = [
   'report.flow.received',
   'report.flow.refund',
 
+  // The year's summary (sections-year.ts).
+  'report.year',
+  'report.about.year',
+  'report.year.dearest',
+  'report.year.cheapest',
+  'report.year.bestLeft',
+  'report.year.redMonths',
+  'report.year.redMonths.of',
+  'report.year.debtPaid',
+  'report.year.debtPaid.note',
+  'report.year.yields',
+  'report.year.yields.note',
+  'report.year.cashback',
+  'report.year.gmf',
+  'report.year.caps',
+  'report.about.year-caps',
+  'report.year.caps.kept',
+
   // The yields summary (sections-yields.ts).
   'report.yields.title',
   'report.yields.file',
