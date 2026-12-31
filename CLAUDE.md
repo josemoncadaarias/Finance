@@ -8994,12 +8994,18 @@ with testers runs; the paywall is finished after them.
     Reporte on the calendar year, which then adds, right under its figures,
     "Tu {año} en resumen" (dearest and cheapest month, the month that left
     the most, months in red; with every account: paid to cards and loans,
-    own accounts' interest net of withholding and, apart, what own investments grew by - Jose, 2026-12-31, could not tell where 26.8 million came from as one figure -, cashback, 4x1000) and "Tus topes
+    own accounts' interest net of withholding and, apart, what own investments grew by - Jose, 2026-12-31, could not tell where 26.8 million came from as one figure -, cashback and 4x1000, each plus what was typed apart for that year in the tax simulator (#416) and saying so - the one place another screen reads the simulator, Jose's choice 2026-12-31 for one figure everywhere; the typed yields are not added, a fund's growth holds them) and "Tus topes
     de gasto en el año" (months each cap was kept since it was made, at
     today's amount) - `core/report/sections-year.ts`, `year-extras.ts`,
     `tools/db/year-summary.test.mjs`. Only months that ended count. "year"
     is a free section; "year-caps" is Pro like the rest. Any year opens any
     time from the Reporte's dates (Año).
+  - **The Reporte's "En qué gastaste"** (Jose, 2026-12-31, on 2026: negative
+    rows and every bar at 0 %): shares are of spending only, to one decimal;
+    money moved to one's own saving kept out of the figures (a CDT set aside,
+    eToro) has no share and a line saying it is not spending; a category whose
+    refunds passed its spending shows what came back, in positive, at the end.
+    `slicesOf` (the donut) is unchanged.
   - **At 8 p.m. what still waits in Por revisar rings**
     (`ReviewEveningService`): one movement opens itself (`/review?proposal=`),
     several open the list unfolded (`?open=pending`); saving the last takes

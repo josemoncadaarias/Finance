@@ -266,6 +266,8 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'report.categories': 'Where it went',
   'report.categories.row': 'Category',
   'report.categories.total': 'Total',
+  'report.categories.moved': 'You moved it to a saving of yours that is not added to your balance. It is not spending.',
+  'report.categories.refunded': 'You got back more here than you spent. It is not spending.',
 
   'report.biggest': 'The biggest movements',
   'report.biggest.row': 'Movement',
@@ -287,6 +289,7 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'report.year.invested': 'What your investments grew by',
   'report.year.invested.note': 'How much the value of your own investments, such as funds and voluntary pension, went up, whether you took it out or not. For income tax only what the fund certifies when you take it out counts.',
   'report.year.cashback': 'Cashback you received',
+  'report.year.withTyped': 'Includes what you typed apart in the income-tax simulator.',
   'report.year.gmf': '4x1000 you paid',
   'report.year.caps': 'Your spending caps in the year',
   'report.about.year-caps': 'In how many months of the year you kept each cap of Budgets, counted from the month you made it. Each cap\'s current amount is used.',

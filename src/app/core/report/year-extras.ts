@@ -6,6 +6,7 @@
  */
 
 import type { SqlDriver } from '../database/sql-driver';
+import { TaxSimulationsRepository } from '../database/repositories/tax-simulations.repository';
 import { gmfPaidInYear } from '../gmf/gmf-data';
 import { earnedParts } from './sections-yields';
 import type { YieldsReportData } from './yields-data';
@@ -64,4 +65,20 @@ export function ownYields(data: YieldsReportData): { interestMinor: number; inve
   if (own.days.length === 0 && own.investments.length === 0) return null;
   const parts = earnedParts(own);
   return { interestMinor: Math.round(parts.interest), investedMinor: Math.round(parts.invested) };
+}
+
+/**
+ * What the person typed into that year's income-tax simulation for what the
+ * app has no record of (#416): cashback from a statement and 4x1000 it never
+ * saw. The year's summary adds them, so it says the same as the simulator
+ * (Jose, 2026-12-31, when the summary showed $10.635 of cashback against the
+ * statement's $481.514). The typed yields are left out: a fund's realized
+ * return is already inside what the investment grew by.
+ */
+export async function typedInSimulation(db: SqlDriver, year: number): Promise<{ cashbackMinor: number; gmfMinor: number }> {
+  const inputs = await new TaxSimulationsRepository(db).get(year);
+  return {
+    cashbackMinor: Math.max(inputs?.typedCashbackMinor ?? 0, 0),
+    gmfMinor: Math.max(inputs?.gmfTypedMinor ?? 0, 0),
+  };
 }

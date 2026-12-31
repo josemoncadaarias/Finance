@@ -162,17 +162,50 @@ export const categoryBreakdown: Section<ReportData> = data => {
     behind.set(movement.label, (behind.get(movement.label) ?? 0) + 1);
   }
 
-  const rows: RankedBlock['rows'] = slices.map(slice => ({
-    label: slice.label,
-    value: money(slice.amountMinor, data.currency),
-    // Income has no share of what was spent, and shows none rather than a 0%
-    // that reads as "this was nothing".
-    share: slice.flow === 'in' || slice.flow === 'received' ? undefined : slice.percent,
-    behind: behind.get(slice.label),
-    icon: slice.icon,
-    customIconId: slice.customIconId,
-    flow: slice.flow,
-  }));
+  /*
+   * What the list says of each row (Jose, 2026-12-31, on his 2026: "valores
+   * negativos en algunos gastos... como así", and every bar at 0 %):
+   *
+   * - A share is of what was SPENT only, to one decimal: across a year most
+   *   categories are under 1 %, and a whole-number 0 % reads as nothing.
+   * - Money moved to one's own account or saving kept out of the figures
+   *   ("A CDT 2 - Impuesto Renta") is not spending: no share, and a line
+   *   that says so.
+   * - A category whose refunds came to more than what was spent in it is not
+   *   negative spending: it shows what came back, in positive, at the end.
+   */
+  const arrived = (flow: string) => flow === 'in' || flow === 'received';
+  const spentOnly = slices
+    .filter(slice => !arrived(slice.flow) && slice.flow !== 'moved')
+    .reduce((sum, slice) => sum + Math.max(slice.amountMinor, 0), 0);
+  const words = data.words;
+  const rows: RankedBlock['rows'] = slices.map(slice => {
+    const base = {
+      label: slice.label,
+      behind: behind.get(slice.label),
+      icon: slice.icon,
+      customIconId: slice.customIconId,
+    };
+    if (arrived(slice.flow)) {
+      // Income has no share of what was spent, and shows none rather than a 0%
+      // that reads as "this was nothing".
+      return { ...base, value: money(slice.amountMinor, data.currency), flow: slice.flow };
+    }
+    if (slice.flow === 'moved') {
+      return { ...base, value: money(slice.amountMinor, data.currency), flow: slice.flow, note: words['report.categories.moved'] };
+    }
+    if (slice.amountMinor < 0) {
+      return { ...base, value: money(-slice.amountMinor, data.currency), flow: 'in' as const, tone: 'good' as const, note: words['report.categories.refunded'] };
+    }
+    return {
+      ...base,
+      value: money(slice.amountMinor, data.currency),
+      share: spentOnly > 0 ? Math.round((slice.amountMinor / spentOnly) * 1000) / 10 : 0,
+      flow: slice.flow,
+    };
+  });
+  // What came back goes last, after the spending it is not part of.
+  rows.sort((a, b) => Number(a.note === words['report.categories.refunded']) - Number(b.note === words['report.categories.refunded']));
 
   /*
    * The total is the headline's own arithmetic, not a re-sum of the rows.

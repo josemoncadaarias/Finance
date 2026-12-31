@@ -78,6 +78,8 @@ export const REPORT_KEYS = [
   'report.categories',
   'report.categories.row',
   'report.categories.total',
+  'report.categories.moved',
+  'report.categories.refunded',
 
   'report.biggest',
   'report.biggest.row',
@@ -122,6 +124,7 @@ export const REPORT_KEYS = [
   'report.year.invested',
   'report.year.invested.note',
   'report.year.cashback',
+  'report.year.withTyped',
   'report.year.gmf',
   'report.year.caps',
   'report.about.year-caps',

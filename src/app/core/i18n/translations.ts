@@ -291,6 +291,8 @@ export const SPANISH = {
   'report.categories': "En qué gastaste",
   'report.categories.row': 'Categoría',
   'report.categories.total': 'Total',
+  'report.categories.moved': 'Lo pasaste a un ahorro tuyo que no se suma a tu saldo. No es un gasto.',
+  'report.categories.refunded': 'Aquí te devolvieron más de lo que gastaste. No es un gasto.',
 
   'report.biggest': 'Los movimientos más grandes',
   'report.biggest.row': 'Movimiento',
@@ -312,6 +314,7 @@ export const SPANISH = {
   'report.year.invested': 'Lo que crecieron tus inversiones',
   'report.year.invested.note': 'Lo que subió el valor de tus inversiones propias, como fondos y pensión voluntaria, lo hayas retirado o no. Para la renta solo cuenta lo que el fondo certifique al retirarlo.',
   'report.year.cashback': 'Cashback que recibiste',
+  'report.year.withTyped': 'Incluye lo que escribiste aparte en el simulador de renta.',
   'report.year.gmf': '4x1000 que pagaste',
   'report.year.caps': 'Tus topes de gasto en el año',
   'report.about.year-caps': 'En cuántos meses del año cumpliste cada tope de Presupuestos, contando desde el mes en que lo creaste. Se usa el valor que tiene hoy cada tope.',

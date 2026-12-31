@@ -26,7 +26,7 @@ import { daysElapsed, equivalentBefore, type ReportData } from './report-data';
 import { reportWords } from './report-words';
 import { DatabaseService } from '../database/database.service';
 import { capsKept, finishedMonths, isCalendarYear, type YearExtras } from './sections-year';
-import { cashbackInYear, debtPaidInYear, gmfInYear, ownYields } from './year-extras';
+import { cashbackInYear, debtPaidInYear, gmfInYear, ownYields, typedInSimulation } from './year-extras';
 import { gatherYieldsReport } from './yields-gather';
 
 @Injectable({ providedIn: 'root' })
@@ -125,6 +125,7 @@ export class ReportService {
       inflation: [],
     });
     const own = ownYields(yields);
+    const typed = await typedInSimulation(db, year).catch(() => ({ cashbackMinor: 0, gmfMinor: 0 }));
     const created = await this.limits.createdOn();
     // Presupuestos keeps the movements of the last year and a half: an older
     // year would read as caps kept on nothing spent.
@@ -145,6 +146,8 @@ export class ReportService {
       investedMinor: own?.investedMinor ?? null,
       cashbackMinor: await cashbackInYear(db, year),
       gmfMinor: await gmfInYear(db, year),
+      cashbackTypedMinor: typed.cashbackMinor,
+      gmfTypedMinor: typed.gmfMinor,
       caps,
     };
   }

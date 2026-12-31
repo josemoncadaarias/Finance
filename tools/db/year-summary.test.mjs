@@ -15,9 +15,11 @@ import { CategoriesRepository } from '../../src/app/core/database/repositories/c
 import { TransfersRepository } from '../../src/app/core/database/repositories/transfers.repository.ts';
 import { YieldsRepository } from '../../src/app/core/database/repositories/yields.repository.ts';
 import { LimitsRepository } from '../../src/app/core/limits/limits.repository.ts';
-import { buildReport } from '../../src/app/core/report/sections.ts';
+import { buildReport, categoryBreakdown } from '../../src/app/core/report/sections.ts';
+import { TaxSimulationsRepository } from '../../src/app/core/database/repositories/tax-simulations.repository.ts';
+import { defaultInputs } from '../../src/app/core/tax/defaults.ts';
 import { capsKept, capsOfYear, finishedMonths, isCalendarYear, yearAtAGlance } from '../../src/app/core/report/sections-year.ts';
-import { cashbackInYear, debtPaidInYear, ownYields } from '../../src/app/core/report/year-extras.ts';
+import { cashbackInYear, debtPaidInYear, ownYields, typedInSimulation } from '../../src/app/core/report/year-extras.ts';
 import { TEST_WORDS } from '../../src/app/core/report/report-words.ts';
 import { reportSectionFree } from '../../src/app/core/paywall/plan.ts';
 import { monthNoticeSkipped, yearNoticeAt, yearPeriod, yearToShow } from '../../src/app/core/summary/year-summary.ts';
@@ -174,4 +176,35 @@ test('own yields: interest and an investment\'s growth apart, never someone else
   };
   assert.deepEqual(ownYields(data), { interestMinor: pesos(1_000), investedMinor: 0 });
   assert.equal(ownYields({ ...data, accounts: [{ id: 2, is_mine: 0, type: 'debit' }] }), null);
+});
+
+test('cashback and 4x1000 add what was typed apart in the tax simulator, and say so', async () => {
+  const movements = [spend('2026-01-10', 100), spend('2026-02-10', 200)];
+  const year = { year: 2026, debtPaidMinor: 0, interestNetMinor: null, investedMinor: null, cashbackMinor: pesos(10_000), gmfMinor: pesos(190_000), cashbackTypedMinor: pesos(470_000), gmfTypedMinor: pesos(26_000), caps: [] };
+  const block = yearAtAGlance(yearData(movements, { year }));
+  assert.equal(figure(block, 'report.year.cashback').value.minor, pesos(480_000));
+  assert.equal(figure(block, 'report.year.cashback').note, TEST_WORDS['report.year.withTyped']);
+  assert.equal(figure(block, 'report.year.gmf').value.minor, pesos(216_000));
+
+  const db = new NodeSqlDriver();
+  await migrate(db, MIGRATION_SOURCES);
+  assert.deepEqual(await typedInSimulation(db, 2026), { cashbackMinor: 0, gmfMinor: 0 }, 'no simulation: nothing');
+  await new TaxSimulationsRepository(db).save(2026, { ...defaultInputs(2026), typedCashbackMinor: pesos(470_000), gmfTypedMinor: pesos(26_000), typedYieldMinor: pesos(2_000_000) });
+  assert.deepEqual(await typedInSimulation(db, 2026), { cashbackMinor: pesos(470_000), gmfMinor: pesos(26_000) }, 'typed yields are not added: a fund\'s growth already holds them');
+});
+
+test('categories: shares of spending to one decimal, no negative spending, money set aside is not spending', () => {
+  const moved = { ...spend('2026-03-01', 350_000), flow: 'moved', label: 'A CDT 2' };
+  const refund = { ...movement('2026-03-02', pesos(81_000), 'refund'), label: 'Depósitos' };
+  const rows = categoryBreakdown(yearData([
+    spend('2026-03-01', 99_600), { ...spend('2026-03-01', 400), label: 'Cine' }, moved, refund,
+  ])).rows;
+  const by = label => rows.find(row => row.label === label);
+  assert.equal(by('Mercado').share, 99.6);
+  assert.equal(by('Cine').share, 0.4, 'not a whole-number 0 %');
+  assert.equal(by('A CDT 2').share, undefined);
+  assert.equal(by('A CDT 2').note, TEST_WORDS['report.categories.moved']);
+  assert.equal(by('Depósitos').value.minor, pesos(81_000), 'what came back, in positive');
+  assert.equal(by('Depósitos').share, undefined);
+  assert.equal(rows[rows.length - 1].label, 'Depósitos', 'at the end');
 });

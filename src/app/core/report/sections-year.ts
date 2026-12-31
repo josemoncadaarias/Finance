@@ -33,6 +33,9 @@ export interface YearExtras {
   cashbackMinor: number;
   /** The 4x1000 paid in the year (`gmfPaidInYear`). */
   gmfMinor: number;
+  /** Typed into that year's tax simulation for what the app has no record of (`typedInSimulation`). */
+  cashbackTypedMinor?: number;
+  gmfTypedMinor?: number;
   /** Each cap: months of the year it was kept, of the months it existed and ended. */
   caps: readonly YearCap[];
 }
@@ -126,11 +129,22 @@ export const yearAtAGlance: Section<ReportData> = data => {
           tone: extras.investedMinor > 0 ? 'good' : 'bad', note: words['report.year.invested.note'],
         });
       }
-      if (extras.cashbackMinor > 0) {
-        figures.push({ label: words['report.year.cashback'], value: money(extras.cashbackMinor, 'COP'), tone: 'good' });
+      // What was typed apart in the tax simulator adds up here too, and says so.
+      const cashbackTyped = extras.cashbackTypedMinor ?? 0;
+      const cashback = extras.cashbackMinor + cashbackTyped;
+      if (cashback > 0) {
+        figures.push({
+          label: words['report.year.cashback'], value: money(cashback, 'COP'), tone: 'good',
+          note: cashbackTyped > 0 ? words['report.year.withTyped'] : undefined,
+        });
       }
-      if (extras.gmfMinor > 0) {
-        figures.push({ label: words['report.year.gmf'], value: money(extras.gmfMinor, 'COP'), tone: 'bad' });
+      const gmfTyped = extras.gmfTypedMinor ?? 0;
+      const gmf = extras.gmfMinor + gmfTyped;
+      if (gmf > 0) {
+        figures.push({
+          label: words['report.year.gmf'], value: money(gmf, 'COP'), tone: 'bad',
+          note: gmfTyped > 0 ? words['report.year.withTyped'] : undefined,
+        });
       }
     }
   }
