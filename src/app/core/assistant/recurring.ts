@@ -145,9 +145,9 @@ export function recurringOf(months: readonly MonthSpend[], current: MonthSpend):
   const rests = list.map(rest);
   // This month, the payments matched to a fixed one are taken out the same way.
   const now = new Map(current.categories);
-  for (const key of paidNow) {
+  for (const [key, minor] of paidNow) {
     const at = current.shops.get(key);
-    if (at) now.set(at.category, (now.get(at.category) ?? 0) - at.minor);
+    if (at) now.set(at.category, (now.get(at.category) ?? 0) - minor);
   }
   const categories = new Set(rests.flatMap(m => [...m.keys()]));
   const everyMonth: EveryMonthSpend[] = [];
@@ -182,20 +182,25 @@ export function recurringOf(months: readonly MonthSpend[], current: MonthSpend):
  * Which of this month's spendings is each fixed payment (Jose, 2026-11-11:
  * "Mercado OR", saved from another account with the note "Mercado OR mas
  * impuesto 4x1000", still showed as not paid - its words made another key).
- * One spending settles one fixed payment, in three passes, each only with
+ * One spending settles one fixed payment, in four passes, each only with
  * what the passes before left:
  * 1. the same shop or note, folded (`merchantKeyOf`);
  * 2. one name holding every word of the other ("MERCADO OR" in "MERCADO OR
  *    MAS IMPUESTO"), the closest amount first;
  * 3. the same category for about the usual amount (within `STEADY`), the
- *    closest first - a note written another way altogether.
- * Sets each payment's `thisMonthMinor` and hands back the keys used.
+ *    closest first - a note written another way altogether;
+ * 4. the same category's spendings left over, when together they come to at
+ *    least the usual amount - the payment made in pieces.
+ * Sets each payment's `thisMonthMinor` and hands back the keys used, each
+ * with how much of it went to a fixed payment (all of it but in pass 4,
+ * where only the payment's usual amount is taken from the pieces, so the
+ * rest of the category's month still counts as its every-month spending).
  */
-function paidThisMonth(fixed: FixedPayment[], keyOf: ReadonlyMap<FixedPayment, string>, current: MonthSpend): Set<string> {
-  const used = new Set<string>();
+function paidThisMonth(fixed: FixedPayment[], keyOf: ReadonlyMap<FixedPayment, string>, current: MonthSpend): Map<string, number> {
+  const used = new Map<string, number>();
   const open = new Set(fixed);
   const settle = (f: FixedPayment, key: string, minor: number) => {
-    f.thisMonthMinor = minor; used.add(key); open.delete(f);
+    f.thisMonthMinor = minor; used.set(key, minor); open.delete(f);
   };
   for (const f of fixed) {
     const key = keyOf.get(f) ?? '';
@@ -223,6 +228,26 @@ function paidThisMonth(fixed: FixedPayment[], keyOf: ReadonlyMap<FixedPayment, s
     return within(mine, theirs) || within(theirs, mine);
   });
   pass((f, _key, at) => at.category === f.category && Math.abs(at.minor - f.averageMinor) <= f.averageMinor * STEADY);
+  // 4. Paid in pieces: this month's spendings of its category that no pass
+  //    gave to a fixed payment add up to at least its usual amount (Jose,
+  //    2026-12-30: the month's big market, usually one purchase, bought this
+  //    month in nine smaller ones - 1.3 million - still read as 1.1 million
+  //    to pay, and the account it is paid from said 0 a day). The biggest
+  //    payment first, the biggest spendings first, each spending used once.
+  for (const f of [...fixed].sort((a, b) => b.averageMinor - a.averageMinor)) {
+    if (!open.has(f)) continue;
+    const pieces = [...current.shops]
+      .filter(([key, at]) => !used.has(key) && at.minor > 0 && at.category === f.category)
+      .sort((a, b) => b[1].minor - a[1].minor);
+    if (pieces.reduce((sum, [, at]) => sum + at.minor, 0) < f.averageMinor) continue;
+    let sum = 0;
+    for (const [key, at] of pieces) {
+      if (sum >= f.averageMinor) break;
+      used.set(key, Math.min(at.minor, f.averageMinor - sum));
+      sum += at.minor;
+    }
+    f.thisMonthMinor = sum; open.delete(f);
+  }
   return used;
 }
 

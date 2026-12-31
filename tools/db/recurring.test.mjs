@@ -108,3 +108,39 @@ test('a fixed payment saved with a longer note, another account or other words s
   assert.equal(by('Plan música'), P(24_000));
   assert.equal(by('Plan video'), 0);
 });
+
+test('a fixed payment made in pieces this month counts as paid; the rest stays every-month spending', () => {
+  // Newest first: one big shop most months, beside smaller ones in the same category.
+  const regular = () => month([['GRAN COMPRA', 'Gran compra', 'Mercado Luna', 1_000_000],
+    ['', '', 'Mercado Luna', 300_000]]);
+  const past = [1, 2, 3, 4, 5, 6].map(regular);
+  // This month: no big shop, but several smaller buys in its category add up
+  // to more than its usual amount.
+  const now = month([['TIENDA ESQUINA', 'Tienda esquina', 'Mercado Luna', 700_000],
+    ['FRUVER CENTRO', 'Fruver centro', 'Mercado Luna', 500_000], ['CARNES NORTE', 'Carnes norte', 'Mercado Luna', 200_000]]);
+  const r = recurringOf(past, now);
+  const big = r.fixed.find(f => f.name === 'Gran compra');
+  assert.ok(big.thisMonthMinor >= big.averageMinor);
+  // Only the big shop's usual amount is taken out: 1,4 M spent, 1 M of it the big shop.
+  const every = [...r.everyMonth, ...r.frequent].find(e => e.category === 'Mercado Luna');
+  assert.equal(every.thisMonthMinor, P(400_000));
+});
+
+test('pieces short of the usual amount, or of another category, leave the fixed payment to pay', () => {
+  const regular = () => month([['GRAN COMPRA', 'Gran compra', 'Mercado Luna', 1_000_000],
+    ['RESTAURANTE SOL', 'Restaurante Sol', 'Comidas', 400_000]]);
+  const past = [1, 2, 3, 4, 5, 6].map(regular);
+  const now = month([['TIENDA ESQUINA', 'Tienda esquina', 'Mercado Luna', 300_000],
+    ['FRUVER CENTRO', 'Fruver centro', 'Mercado Luna', 200_000], ['RESTAURANTE NORTE', 'Restaurante norte', 'Comidas', 900_000]]);
+  const r = recurringOf(past, now);
+  assert.equal(r.fixed.find(f => f.name === 'Gran compra').thisMonthMinor, 0);
+});
+
+test('pieces already given to another fixed payment are not counted twice', () => {
+  // Two subscriptions of one category; this month only the first was paid.
+  const regular = () => month([['PLAN MUSICA', 'Plan música', 'Suscripciones', 24_000], ['PLAN VIDEO', 'Plan video', 'Suscripciones', 25_000]]);
+  const past = [1, 2, 3, 4, 5, 6].map(regular);
+  const now = month([['PLAN MUSICA', 'Plan música', 'Suscripciones', 24_000]]);
+  const r = recurringOf(past, now);
+  assert.equal(r.fixed.find(f => f.name === 'Plan video').thisMonthMinor, 0);
+});

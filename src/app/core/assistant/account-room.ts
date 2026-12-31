@@ -67,6 +67,13 @@ export interface AccountRoom {
   /** What it would be without the ceiling. */
   wantedMinor: number;
   leftMinor: number;
+  /**
+   * Below zero because the account holds less than the payments usually
+   * made from it - not because too much was spent (Jose, 2026-12-30: an
+   * account refilled from his other accounts said "Gastaste de más este
+   * mes" for a payment still to come).
+   */
+  short: boolean;
   perDayMinor: number;
   monthEnd: string;
   daysLeft: number;
@@ -103,7 +110,7 @@ export function accountRoom(input: {
     months: months.map(m => m.month), incomeMinor, receivedMinor, inflowMinor: 0,
     savePct: input.savePct, saveMinor: 0, outMinor: 0, payments: [] as RoomPayment[], paymentsMinor: 0,
     holdsMinor: input.holdsMinor, keptMinor: 0, allMinor: 0, noIncome: false, capMinor: null as number | null, capped: false, wantedMinor: 0,
-    monthEnd: `${month}-${String(last).padStart(2, '0')}`, daysLeft,
+    monthEnd: `${month}-${String(last).padStart(2, '0')}`, daysLeft, short: false,
   };
   const done = (room: Omit<AccountRoom, 'perDayMinor'>): AccountRoom => ({ ...room, perDayMinor: perDayOf(room.leftMinor, daysLeft) });
 
@@ -134,7 +141,9 @@ export function accountRoom(input: {
     return done({
       ...base, mode: 'income', inflowMinor, saveMinor, outMinor, payments, paymentsMinor, keptMinor,
       capMinor: free, capped, wantedMinor: wanted, leftMinor: capped ? free : wanted,
+      short: capped && free < 0 && paymentsMinor > 0,
     });
   }
-  return done({ ...base, mode: 'balance', payments, paymentsMinor, keptMinor, wantedMinor: free, leftMinor: free });
+  return done({ ...base, mode: 'balance', payments, paymentsMinor, keptMinor, wantedMinor: free, leftMinor: free,
+    short: free < 0 && paymentsMinor > 0 });
 }
