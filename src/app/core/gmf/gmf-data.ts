@@ -149,16 +149,23 @@ export async function markedAccount(db: SqlDriver): Promise<{ id: number; name: 
  * movement the app wrote beside another one, and every one filed under the
  * 4x1000 category, of the person's own accounts in pesos. Accounts marked as
  * someone else's are left out: their 4x1000 is that person's to deduct.
+ *
+ * Money the bank gave back under the 4x1000 category is taken off: what was
+ * paid is what was charged less what came back, the same figure the spending
+ * report shows for the category on those accounts (Jose, 2026-12-31, when two
+ * refunds of $76,82 made the year's summary say more than he paid).
  */
 export async function gmfPaidInYear(db: SqlDriver, year: number): Promise<{ totalMinor: number; accounts: number }> {
   const category = await chosenCategory(db, await readPrefs(db));
   const row = await db.queryOne<{ total: number | null; accounts: number }>(
-    `SELECT SUM(-t.amount_minor) AS total, COUNT(DISTINCT t.account_id) AS accounts
+    `SELECT SUM(-t.amount_minor) AS total,
+            COUNT(DISTINCT CASE WHEN t.amount_minor < 0 THEN t.account_id END) AS accounts
      FROM transactions t JOIN accounts a ON a.id = t.account_id
      WHERE t.occurred_on >= ? AND t.occurred_on < ?
-       AND t.amount_minor < 0 AND t.transfer_id IS NULL
+       AND t.transfer_id IS NULL
        AND a.is_mine = 1 AND a.currency_code = 'COP'
-       AND (t.gmf_for_transaction_id IS NOT NULL OR t.category_id = ?)`,
-    [`${year}-01-01`, `${year + 1}-01-01`, category?.id ?? -1]);
-  return { totalMinor: row?.total ?? 0, accounts: row?.accounts ?? 0 };
+       AND ((t.amount_minor < 0 AND (t.gmf_for_transaction_id IS NOT NULL OR t.category_id = ?))
+            OR (t.amount_minor > 0 AND t.category_id = ?))`,
+    [`${year}-01-01`, `${year + 1}-01-01`, category?.id ?? -1, category?.id ?? -1]);
+  return { totalMinor: Math.max(row?.total ?? 0, 0), accounts: row?.accounts ?? 0 };
 }
