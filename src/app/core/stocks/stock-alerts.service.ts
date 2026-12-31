@@ -25,6 +25,7 @@ import { PaywallService } from '../paywall/paywall.service';
 import { alertsFor, keptTold, type Alert } from './alerts';
 import { StocksService } from './stocks.service';
 import { GoogleAccountService } from '../cloud/google-account.service';
+import { channelOptions } from '../notifications/channels';
 
 /** The background check (`StockWatch.java`): what to watch, and the moves told by either side. */
 const Watch = registerPlugin<{
@@ -131,10 +132,7 @@ export class StockAlertsService {
     if (alerts.length === 0) return;
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return;
     try {
-      await LocalNotifications.createChannel({
-        id: CHANNEL, name: this.i18n.t('stocks.alerts.channel'), description: this.i18n.t('stocks.alerts.channel.about'),
-        importance: 4, visibility: 0,
-      });
+      await LocalNotifications.createChannel(channelOptions(CHANNEL, key => this.i18n.t(key)));
       const [title, body] = this.words(alerts);
       await LocalNotifications.schedule({
         notifications: [{

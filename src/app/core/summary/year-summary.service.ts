@@ -26,6 +26,7 @@ import { FilterService } from '../filters/filter.service';
 import type { Period } from '../filters/period';
 import { I18nService } from '../i18n/i18n.service';
 import { yearNoticeAt, yearPeriod, yearToShow } from './year-summary';
+import { channelOptions } from '../notifications/channels';
 
 const SEEN_KEY = 'finance.yearSummary.seen';
 const KIND = 'yearSummary';
@@ -114,10 +115,7 @@ export class YearSummaryService {
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return;
     const accounts = await this.database.driver.queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM accounts WHERE archived = 0');
     if ((accounts?.n ?? 0) === 0) return;
-    await LocalNotifications.createChannel({
-      id: CHANNEL, name: this.i18n.t('yearSummary.channel'), description: this.i18n.t('yearSummary.channel.about'),
-      importance: 3, visibility: 0,
-    });
+    await LocalNotifications.createChannel(channelOptions(CHANNEL, key => this.i18n.t(key)));
     const year = now.getFullYear();
     await LocalNotifications.schedule({
       notifications: [{

@@ -103,6 +103,13 @@ export interface YieldsReportData {
   before: { period: Period; label: string; clipped: boolean } | null;
 
   /**
+   * With every account in view, the accounts that earn and are not in the
+   * person's name (`is_mine` off), left out of every figure of the summary
+   * (`buildYieldsReport`) and named in its notes. Absent otherwise.
+   */
+  leftOut?: readonly string[];
+
+  /**
    * An amount in the report's currency: the account's own for one account,
    * pesos at the rate of its own day for all of them (rule 3). Null when a
    * currency has no rate on record - such a day is left out and counted,

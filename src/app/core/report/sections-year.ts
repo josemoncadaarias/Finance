@@ -16,6 +16,7 @@
 
 import { totalsOf, type Movement } from '../../features/movements/group-movements';
 import { monthName } from '../filters/period';
+import { differenceForReading } from '../database/money';
 import { count, money, text, type FiguresBlock, type RankedBlock, type Section } from './blocks';
 import { daysElapsed, monthsIn, type ReportData } from './report-data';
 import { fill } from './report-words';
@@ -101,7 +102,7 @@ export const yearAtAGlance: Section<ReportData> = data => {
     const best = months.reduce((a, b) => (b.inMinor - b.outMinor > a.inMinor - a.outMinor ? b : a));
     if (best.inMinor - best.outMinor > 0) {
       figures.push({
-        label: words['report.year.bestLeft'], value: money(best.inMinor - best.outMinor, data.currency),
+        label: words['report.year.bestLeft'], value: money(differenceForReading(best.inMinor, best.outMinor, data.currency), data.currency),
         tone: 'good', note: nameOfMonth(best.month, data.locale),
       });
     }

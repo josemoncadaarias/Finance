@@ -183,6 +183,8 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'report.yields.investedSoFar.up': 'That month they grew {amount}.',
   'report.yields.investedSoFar.down': 'That month they went down {amount}.',
   'report.yields.note.growth': 'Since the close of {month} the money in your interest-earning accounts and your investments went from {from} to {to} ({change}); {earned} of that was interest and what your investments grew by, and the rest what you put in or took out.',
+  'report.yields.note.notMine': 'Interest of {accounts} is not counted here, because it is not in your name. To see it, choose only that account.',
+  'report.yields.note.notMine.many': 'Interest of {accounts} is not counted here, because they are not in your name. To see it, choose one of those accounts.',
   'report.yields.inflation': 'Against inflation',
   'report.yields.inflation.real': 'Real return',
   'report.yields.inflation.ahead': 'a year above inflation: your money gained buying power',
@@ -314,7 +316,7 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'report.about.year-caps': 'In how many months of the year you kept each cap of Budgets, counted from the month you made it. Each cap\'s current amount is used.',
   'report.year.caps.kept': 'Kept {kept} of {months} months',
 
-  'report.accounts': 'By account',
+  'report.accounts': 'What you spent, by account',
   'report.accounts.row': 'Account',
   'report.accounts.own': 'In its own currency: {amount}. Shown here in pesos.',
 

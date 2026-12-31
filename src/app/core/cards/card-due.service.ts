@@ -22,6 +22,7 @@ import { DemoService } from '../demo/demo.service';
 import { isoDay, fromIsoDay } from '../filters/period';
 import { loadCards } from './card-data';
 import { DUE_HOUR, duePlans, dueNoticeId, type DuePlan } from './due-reminder';
+import { channelOptions } from '../notifications/channels';
 
 const CHANNEL = 'card_due';
 const ACTIONS = 'card_due';
@@ -66,10 +67,7 @@ export class CardDueService {
     // The buttons' words follow the app's language.
     if (this.readyIn !== this.i18n.language()) { this.ready = null; this.readyIn = this.i18n.language(); }
     this.ready ??= (async () => {
-      await LocalNotifications.createChannel({
-        id: CHANNEL, name: this.i18n.t('cardDue.channel'), description: this.i18n.t('cardDue.channel.about'),
-        importance: 4, visibility: 0, vibration: true,
-      });
+      await LocalNotifications.createChannel(channelOptions(CHANNEL, key => this.i18n.t(key)));
       await LocalNotifications.registerActionTypes({
         types: [{ id: ACTIONS, actions: [
           { id: 'pay', title: this.i18n.t('cardDue.pay'), foreground: true },

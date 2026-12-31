@@ -19,6 +19,7 @@ import { DatabaseService } from '../database/database.service';
 import { formatMoney } from '../database/money';
 import { DemoService } from '../demo/demo.service';
 import { I18nService } from '../i18n/i18n.service';
+import { channelOptions } from '../notifications/channels';
 
 const KIND = 'reviewEvening';
 const CHANNEL = 'review_evening';
@@ -85,10 +86,7 @@ export class ReviewEveningService {
       return;
     }
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return;
-    await LocalNotifications.createChannel({
-      id: CHANNEL, name: this.i18n.t('evening.channel'), description: this.i18n.t('evening.channel.about'),
-      importance: 4, visibility: 0, vibration: true,
-    });
+    await LocalNotifications.createChannel(channelOptions(CHANNEL, key => this.i18n.t(key)));
     const one = waiting.length === 1 ? waiting[0] : null;
     const figure = one?.amount_minor != null
       ? formatMoney(Math.abs(one.amount_minor), one.currency ?? 'COP', { shown: true }).replace(/[.,]00$/, '')

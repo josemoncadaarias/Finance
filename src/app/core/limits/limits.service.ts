@@ -27,6 +27,7 @@ import {
   type CapWith, type Crossing, type Level, type LimitStatus, type LimitTerms, type SpendRow, type TotalStatus,
 } from './limits';
 import { LimitsRepository, type LimitInput, type LimitNotices } from './limits.repository';
+import { channelOptions } from '../notifications/channels';
 import {
   LIMIT_CHANNEL, LIMIT_NOTICE_KIND, closeNotice, noticeRoute, passedNotice, totalNotice,
   type LimitFigures, type LimitNoticeText, type Words,
@@ -314,10 +315,7 @@ export class LimitsService {
     try {
       // Its own channel, so the phone's settings show "Topes de gasto" and
       // not the plugin's nameless default one.
-      await LocalNotifications.createChannel({
-        id: LIMIT_CHANNEL, name: this.i18n.t('plans.channel'), description: this.i18n.t('plans.channel.about'),
-        importance: 3, visibility: 0,
-      }).catch(() => undefined);
+      await LocalNotifications.createChannel(channelOptions(LIMIT_CHANNEL, key => this.i18n.t(key))).catch(() => undefined);
       await LocalNotifications.schedule({
         notifications: notes.map((note, i) => ({
           id: base + i,

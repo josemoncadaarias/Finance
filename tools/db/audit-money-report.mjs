@@ -54,7 +54,7 @@ async function appMovements(period, accountId) {
   return visible.map(row => ({
     transaction: row, accountName: row.account_name, accountType: row.account_type, currency: row.currency_code,
     label: row.transfer_id !== null ? `→ ${row.other_account_name ?? '?'}` : row.category_name ?? '?',
-    icon: null, customIconId: null, flow: flowOf(row, row.account_type),
+    icon: null, customIconId: null, flow: flowOf(row, row.account_type, row.category_kind),
   }));
 }
 
@@ -112,7 +112,7 @@ function rawFigures(from, to, accountId) {
       byCategory.set(c, (byCategory.get(c) ?? 0) + amount);
       byAccount.set(t.account_id, (byAccount.get(t.account_id) ?? 0) + amount);
       byMonth.set(month, (byMonth.get(month) ?? 0) + amount);
-    } else if (accountOf.get(t.account_id).type === 'credit') {
+    } else if (accountOf.get(t.account_id).type === 'credit' || cats.get(t.category_id)?.kind === 'expense') {
       refund += amount;
       const c = cats.get(t.category_id)?.name ?? '?';
       byCategory.set(c, (byCategory.get(c) ?? 0) - amount);
@@ -146,7 +146,9 @@ for (const accountId of ids) for (const period of periods) {
   if (!head) { same(r.count, 0, 'nothing to report', where); continue; }
   same(r.income, valueOf(head, 'report.headline.income').minor, 'income', where);
   same(r.spent, valueOf(head, 'report.headline.expenses').minor, 'spending', where);
-  same(r.income - r.spent, valueOf(head, 'report.headline.balance').minor, 'balance', where);
+  // Each of the two as the screen shows it, then the difference (2026-12-31).
+  const whole = minor => data.currency !== 'COP' ? minor : Math.sign(minor) * Math.round(Math.abs(minor) / 100) * 100;
+  same(whole(r.income) - whole(r.spent), valueOf(head, 'report.headline.balance').minor, 'balance', where);
   same(r.moved, valueOf(head, 'summary.moved')?.minor ?? 0, 'moved to own accounts', where);
   same(r.received, valueOf(head, 'summary.received')?.minor ?? 0, 'received from own accounts', where);
   same(r.count, valueOf(head, 'report.headline.movements').value, 'movements', where);
@@ -156,12 +158,14 @@ for (const accountId of ids) for (const period of periods) {
 
   // Categories: each spending category, as the screen labels it.
   const categories = blocks.find(b => b.id === 'categories');
+  // Spending only since #423: a category whose refunds came to more than was
+  // spent in it is no row, and moves to one's own savings have their own list.
   for (const [name, total] of r.byCategory) {
-    if (total === 0) continue;
+    if (total <= 0) continue;
     const row = categories?.rows.find(one => one.label === name && one.flow === 'out');
     same(total, row?.value.minor ?? null, `category ${name}`, where);
   }
-  same(r.spent + r.moved, categories?.total.minor ?? 0, 'categories total', where);
+  same(r.spent, categories?.total.minor ?? 0, 'categories total', where);
 
   // By account.
   const accounts = blocks.find(b => b.id === 'accounts');

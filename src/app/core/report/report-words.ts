@@ -216,6 +216,8 @@ export const REPORT_KEYS = [
   'report.yields.investedSoFar.up',
   'report.yields.investedSoFar.down',
   'report.yields.note.growth',
+  'report.yields.note.notMine',
+  'report.yields.note.notMine.many',
   'report.yields.inflation',
   'report.yields.inflation.real',
   'report.yields.inflation.ahead',

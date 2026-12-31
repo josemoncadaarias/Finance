@@ -21,7 +21,7 @@ import { IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { DatabaseService } from '../../core/database/database.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { amountsHidden, formatForReading, HIDDEN_AMOUNT, withAmountsShown } from '../../core/database/money';
+import { amountsHidden, differenceForReading, formatForReading, HIDDEN_AMOUNT, withAmountsShown } from '../../core/database/money';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { JumpComponent } from '../../shared/ui/jump.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
@@ -458,7 +458,8 @@ export class ReportPage {
   /** What was left in a month: income less spending. */
   leftOf(point: { value: Value; second?: Value }): string {
     if (point.value.kind !== 'money' || point.second?.kind !== 'money') return '';
-    return this.show({ ...point.value, minor: point.second.minor - point.value.minor });
+    // Each figure as it is shown, then the difference: the three add up on screen.
+    return this.show({ ...point.value, minor: differenceForReading(point.second.minor, point.value.minor, point.value.currency) });
   }
 
   /**

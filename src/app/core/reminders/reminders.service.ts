@@ -25,6 +25,7 @@ import { merchantKeyOf } from '../proposals/merchant';
 import { RemindersRepository, type ReminderInput } from './reminders.repository';
 import { BankNotifications } from '../notifications/bank-notifications';
 import { noteError } from '../feedback/error-log';
+import { channelOptions } from '../notifications/channels';
 import {
   addDays, dueWithin, monthOfDay, nextOccurrence, reminderNoticeId, ringKey, ringPlans, paidByShop, settlesBySpending,
   type Occurrence, type Reminder, type ShopSpend,
@@ -377,10 +378,7 @@ export class RemindersService {
   private setUp(): Promise<void> {
     if (this.readyIn !== this.i18n.language()) { this.ready = null; this.readyIn = this.i18n.language(); }
     this.ready ??= (async () => {
-      await LocalNotifications.createChannel({
-        id: CHANNEL, name: this.i18n.t('reminder.channel'), description: this.i18n.t('reminder.channel.about'),
-        importance: 4, visibility: 0, vibration: true,
-      });
+      await LocalNotifications.createChannel(channelOptions(CHANNEL, key => this.i18n.t(key)));
       await LocalNotifications.registerActionTypes({
         types: [{ id: ACTIONS, actions: [
           { id: 'register', title: this.i18n.t('reminder.notice.register'), foreground: true },

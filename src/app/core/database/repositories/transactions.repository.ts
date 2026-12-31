@@ -75,6 +75,8 @@ export interface DetailedTransaction extends TransactionRow {
   account_archived: number;
   account_type: string;
   category_name: string | null;
+  /** 'income' or 'expense': a spending category's money back is a refund (`flowOf`). */
+  category_kind?: string | null;
   category_icon: string | null;
   /**
    * The image a category wears, when it wears one.
@@ -436,6 +438,7 @@ export class TransactionsRepository {
               a.archived AS account_archived,
               a.type AS account_type,
               c.name AS category_name,
+              c.kind AS category_kind,
               c.builtin_icon AS category_icon,
               c.custom_icon_id AS category_custom_icon_id,
               c.color AS category_color,

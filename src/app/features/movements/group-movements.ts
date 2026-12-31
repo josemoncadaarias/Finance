@@ -151,13 +151,18 @@ export interface Totals {
  * confusion worth not inheriting: spending is money gone, a transfer is money
  * somewhere else.
  */
-export function flowOf(transaction: TransactionRow, accountType = 'debit'): Flow {
+export function flowOf(transaction: TransactionRow, accountType = 'debit', categoryKind?: string | null): Flow {
   // Which way it went decides what it means: out of here is money gone from
   // this account, into here is money that arrived.
   if (transaction.transfer_id !== null) {
     return transaction.amount_minor < 0 ? 'moved' : 'received';
   }
   if (transaction.amount_minor < 0) return 'out';
+
+  // Money back under a spending category - the 4x1000 a bank gave back, a
+  // fee returned - undid some of that spending; it was not income (Jose,
+  // 2026-12-31: "4x1000 $133" stood in "De dónde entró tu dinero").
+  if (categoryKind === 'expense') return 'refund';
 
   // A credit card holds the bank's money, not yours. Money arriving on it did
   // not enter your net worth; it undid a charge. Counted as income it would

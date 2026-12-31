@@ -208,6 +208,8 @@ export const SPANISH = {
   'report.yields.investedSoFar.up': "Ese mes crecieron {amount}.",
   'report.yields.investedSoFar.down': "Ese mes bajaron {amount}.",
   'report.yields.note.growth': "Desde el cierre de {month}, el dinero de tus cuentas con intereses y de tus inversiones pasó de {from} a {to} ({change}); {earned} fueron intereses y lo que crecieron tus inversiones, y el resto, lo que pusiste o sacaste.",
+  'report.yields.note.notMine': 'No se cuentan aquí los intereses de {accounts}, porque no está a tu nombre. Para verlos, elige solo esa cuenta.',
+  'report.yields.note.notMine.many': 'No se cuentan aquí los intereses de {accounts}, porque no están a tu nombre. Para verlos, elige una de esas cuentas.',
   'report.yields.inflation': 'Frente a la inflación',
   'report.yields.inflation.real': 'Rentabilidad real',
   'report.yields.inflation.ahead': "al año, por encima de la inflación: tu dinero ganó poder de compra",
@@ -339,7 +341,7 @@ export const SPANISH = {
   'report.about.year-caps': 'En cuántos meses del año cumpliste cada tope de Presupuestos, contando desde el mes en que lo creaste. Se usa el valor que tiene hoy cada tope.',
   'report.year.caps.kept': 'Cumplido {kept} de {months} meses',
 
-  'report.accounts': 'Por cuenta',
+  'report.accounts': 'Lo que gastaste por cuenta',
   'report.accounts.row': 'Cuenta',
   'report.accounts.own': 'En su moneda: {amount}. Aquí va pasado a pesos.',
 

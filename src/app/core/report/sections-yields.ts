@@ -513,12 +513,18 @@ function earnedByMonth(data: YieldsReportData, end: string): Map<string, number>
   return totals;
 }
 
-/** The summary over the person's own accounts only (`is_mine`). */
+/**
+ * The summary over the person's own accounts only (`is_mine`). With none of
+ * their own among those that earn, everything is left as it is: a summary of
+ * nothing would hide the only accounts there are.
+ */
 function onlyMine(data: YieldsReportData): YieldsReportData {
   const mine = new Set(data.accounts.filter(account => account.is_mine !== 0).map(account => account.id));
+  if (mine.size === 0 || mine.size === data.accounts.length) return data;
   return {
     ...data,
     accounts: data.accounts.filter(account => mine.has(account.id)),
+    products: (data.products ?? []).filter(product => mine.has(product.account_id)),
     days: data.days.filter(day => mine.has(day.account_id)),
     investments: data.investments.filter(investment => mine.has(investment.account_id)),
   };
@@ -865,6 +871,12 @@ function growthLine(all0: YieldsReportData): string | null {
   });
 }
 
+/** "A, B y C". */
+function listOf(names: readonly string[], and: string): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`;
+}
+
 export const yieldNotes: Section<YieldsReportData> = data => {
   const words = data.words;
   const lines: { text: string; tone?: 'good' | 'bad' | 'warn' | 'plain' }[] = [];
@@ -872,6 +884,12 @@ export const yieldNotes: Section<YieldsReportData> = data => {
 
   const growth = growthLine(data);
   if (growth !== null) lines.push({ text: growth });
+
+  // An account not in the person's name earns for someone else.
+  if (data.leftOut && data.leftOut.length > 0) {
+    lines.push({ text: fill(words[data.leftOut.length === 1 ? 'report.yields.note.notMine' : 'report.yields.note.notMine.many'],
+      { accounts: listOf(data.leftOut, words['report.categories.and']) }) });
+  }
 
   // Where the app knows less than the period asks about, it says so.
   const thin = coverage(data);
@@ -1004,6 +1022,18 @@ export const YIELD_SECTIONS: readonly Section<YieldsReportData>[] = [
   yieldVersusBefore,
 ];
 
-export function buildYieldsReport(data: YieldsReportData): Block[] {
-  return YIELD_SECTIONS.map(section => section(data)).filter((block): block is Block => block !== null);
+/**
+ * With every account in view, the summary is over the person's own accounts
+ * only: an account not in their name is someone else's yield, retention and
+ * tax (Jose, 2026-12-31: "Intereses acumulados en 2026" said $9.825.509 and
+ * the year's summary $9.815.803; the $9.706 between them was such an
+ * account). It is still there when chosen on its own, and the notes name it.
+ */
+export function buildYieldsReport(all: YieldsReportData): Block[] {
+  const data = all.account === null ? onlyMine(all) : all;
+  const leftOut = data === all ? [] : all.accounts
+    .filter(account => !data.accounts.some(one => one.id === account.id))
+    .map(account => account.name);
+  const shown: YieldsReportData = leftOut.length > 0 ? { ...data, leftOut } : data;
+  return YIELD_SECTIONS.map(section => section(shown)).filter((block): block is Block => block !== null);
 }

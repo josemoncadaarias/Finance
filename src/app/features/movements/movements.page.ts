@@ -50,7 +50,7 @@ import { LoansRepository } from '../../core/loans/loans.repository';
 import { YieldsRepository } from '../../core/database/repositories/yields.repository';
 import { ComposeService } from '../../core/ui/compose.service';
 import { AccentService } from '../../core/theme/accent.service';
-import { formatMoney } from '../../core/database/money';
+import { formatMoney, wholeForReading } from '../../core/database/money';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import type { Standing } from './movements.store';
 import { MOVE_COLOR } from '../../core/theme/palette';
@@ -126,7 +126,7 @@ export class MovementsPage {
     if (items.length === 0) {
       items.push({ key: 'nothing', text: this.i18n.t('home.glance.nothing'), tone: 'grn' });
       for (const tile of this.flowLines()[0] ?? []) {
-        items.push({ key: tile.key, text: `${tile.label} ${formatMoney(tile.amount, this.store.currency())}`, tone: 'flow' });
+        items.push({ key: tile.key, text: `${tile.label} ${formatMoney(wholeForReading(tile.amount, this.store.currency()), this.store.currency())}`, tone: 'flow' });
       }
     }
     return items;
@@ -701,8 +701,10 @@ export class MovementsPage {
   }
 
   /** A figure with its sign: "+768.000,00", "−32.000,00". */
-  signed(minor: number, currency = this.store.currency()): string {
-    const text = formatMoney(Math.abs(minor), currency, { withSymbol: false });
+  /** A movement as it is, cents and all; a group's total (`whole`) in whole pesos, like the card above. */
+  signed(minor: number, currency = this.store.currency(), whole = false): string {
+    const shown = whole ? wholeForReading(Math.abs(minor), currency) : Math.abs(minor);
+    const text = formatMoney(shown, currency, { withSymbol: false });
     if (minor > 0) return `+${text}`;
     if (minor < 0) return `\u2212${text}`;
     return text;
