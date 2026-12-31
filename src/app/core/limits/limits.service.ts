@@ -138,6 +138,11 @@ export class LimitsService {
     this.watch();
   }
 
+  /** When each limit was made, for the year's summary. */
+  createdOn(): Promise<Map<number, string>> {
+    return this.repo.createdOn();
+  }
+
   /** The movements of the given categories since `since`, for the form's average. */
   rowsFor(categoryIds: readonly number[], since: string): Promise<SpendRow[]> {
     return this.repo.rows(since, categoryIds);

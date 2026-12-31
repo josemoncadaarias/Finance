@@ -113,6 +113,15 @@ function earning(data: YieldsReportData) {
   };
 }
 
+/**
+ * What the accounts earned in the period, net of withholding: interest plus
+ * an investment's return, the same figure the yields headline starts from.
+ * For the year's summary (`sections-year.ts`).
+ */
+export function earnedNet(data: YieldsReportData): number {
+  return earning(data).net;
+}
+
 // ---------------------------------------------------------------------------
 
 /**

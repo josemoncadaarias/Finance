@@ -21,6 +21,7 @@ import { fill } from './report-words';
 import {
   versusBefore, categoriesVersusBefore, recurringSpending, repeatedCharges, spendingByMonth, balanceAhead, unusualJumps,
 } from './sections-over-time';
+import { capsOfYear, yearAtAGlance } from './sections-year';
 
 
 /** What a movement is worth here, always positive. */
@@ -355,6 +356,9 @@ function plainMoney(minor: number, locale: string): string {
 export const SECTIONS: readonly Section<ReportData>[] = [
   // What happened, then whether that is normal, then what is behind it.
   headlineFigures,
+  // Only for a calendar year: what the year adds, right under its figures.
+  yearAtAGlance,
+  capsOfYear,
   versusBefore,
   unusualJumps,
   categoryBreakdown,

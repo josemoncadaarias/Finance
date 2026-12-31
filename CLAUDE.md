@@ -8954,6 +8954,21 @@ with testers runs; the paywall is finished after them.
     and Más's dot say so (`finance.monthSummary.seen`). It opens the
     existing Reporte on that month (both faces and the spreadsheet): no
     second report. Más tour step `since: 6`.
+  - **The year's summary** (Jose, 2026-12-31; `YearSummaryService`,
+    `core/summary/year-summary*.ts`): the same for a whole year. On 1 January
+    at 9:00 "📊 Tu resumen de {año} está listo" rings in place of December's
+    notice (`monthNoticeSkipped`); Más's Reporte row and dot show the year
+    first, until it is opened or until the end of March
+    (`finance.yearSummary.seen`); December waits behind it. It opens the
+    Reporte on the calendar year, which then adds, right under its figures,
+    "Tu {año} en resumen" (dearest and cheapest month, the month that left
+    the most, months in red; with every account: paid to cards and loans,
+    own accounts' yields net of withholding, cashback, 4x1000) and "Tus topes
+    de gasto en el año" (months each cap was kept since it was made, at
+    today's amount) - `core/report/sections-year.ts`, `year-extras.ts`,
+    `tools/db/year-summary.test.mjs`. Only months that ended count. "year"
+    is a free section; "year-caps" is Pro like the rest. Any year opens any
+    time from the Reporte's dates (Año).
   - **At 8 p.m. what still waits in Por revisar rings**
     (`ReviewEveningService`): one movement opens itself (`/review?proposal=`),
     several open the list unfolded (`?open=pending`); saving the last takes

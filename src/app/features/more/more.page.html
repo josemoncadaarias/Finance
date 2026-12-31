@@ -104,8 +104,8 @@
     <div class="ui-list" data-tour="more-tools">
       <button type="button" class="ui-row" data-tour="more-report" (click)="openReport()">
         <app-badge [size]="40" builtin="bar-chart-outline" fixed="#4aa3ff"></app-badge>
-        <span class="ui-tx"><b class="wrap">{{ 'more.report' | t }}</b><small [class.waiting]="summary.pending() !== null">{{ reportLine() }}</small></span>
-        @if (summary.pending()) { <i class="dot"></i> }
+        <span class="ui-tx"><b class="wrap">{{ 'more.report' | t }}</b><small [class.waiting]="reportWaiting()">{{ reportLine() }}</small></span>
+        @if (reportWaiting()) { <i class="dot"></i> }
         <ion-icon class="ui-chev" name="chevron-forward-outline"></ion-icon>
       </button>
       <button type="button" class="ui-row" (click)="go('/tax')">

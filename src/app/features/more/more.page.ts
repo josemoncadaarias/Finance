@@ -57,6 +57,7 @@ import { PrivacyService } from '../../core/ui/privacy.service';
 
 import { ViewPrefsService } from '../../core/ui/view-prefs.service';
 import { MonthSummaryService } from '../../core/summary/month-summary.service';
+import { YearSummaryService } from '../../core/summary/year-summary.service';
 import { barScreen, leftTheBar } from '../../core/ui/bar-choice';
 
 @Component({
@@ -132,13 +133,20 @@ export class MorePage {
   readonly offBar = computed(() => leftTheBar(this.view.bar()).filter(id => id !== 'accounts' && id !== 'report').map(barScreen));
 
   readonly summary = inject(MonthSummaryService);
-  /** "Tu resumen de octubre está listo", or what the Reporte is for. */
+  readonly yearSummary = inject(YearSummaryService);
+  /** Whether a summary waits: the year's first, then the month's. */
+  readonly reportWaiting = computed(() => this.yearSummary.pending() !== null || this.summary.pending() !== null);
+  /** "Tu resumen de 2026 está listo", "Tu resumen de octubre está listo", or what the Reporte is for. */
   readonly reportLine = computed(() => {
+    const year = this.yearSummary.pending();
+    if (year !== null) return this.i18n.t('more.report.readyYear', { year });
     const month = this.summary.pending();
     return month ? this.i18n.t('more.report.ready', { month: this.summary.nameOf(month) }) : this.i18n.t('more.report.hint');
   });
 
   openReport(): void {
+    const year = this.yearSummary.pending();
+    if (year !== null) { this.yearSummary.open(year); return; }
     const month = this.summary.pending();
     if (month) this.summary.open(month);
     else this.go('/report');

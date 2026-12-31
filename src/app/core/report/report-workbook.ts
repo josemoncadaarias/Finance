@@ -211,6 +211,9 @@ function writeRanked(sheet: Sheet, block: Extract<Block, { kind: 'ranked' }>, wo
     if (number !== null && row.value.kind === 'money') {
       sheet.number(1, moneyStyle(row.value.minor, row.flow), number);
       if ((row.share ?? 0) > 0) shared.push(sheet.row);
+    } else if (row.value.kind === 'text') {
+      // "Cumplido 9 de 12 meses" (the year's caps): words, not an amount.
+      sheet.text(1, 'label', row.value.value);
     }
 
     // A share that is absent is left EMPTY, not written as zero: income has no

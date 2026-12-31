@@ -15,6 +15,7 @@ import { AskButtonComponent } from '../../shared/ui/ask-button.component';
 import { PaywallService } from '../../core/paywall/paywall.service';
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { MonthSummaryService } from '../../core/summary/month-summary.service';
+import { YearSummaryService } from '../../core/summary/year-summary.service';
 import { IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 
 import { DatabaseService } from '../../core/database/database.service';
@@ -66,6 +67,7 @@ export class ReportPage {
   readonly privacy = inject(PrivacyService);
   readonly filter = inject(FilterService);
   private readonly summary = inject(MonthSummaryService);
+  private readonly yearSummary = inject(YearSummaryService);
   private readonly toast = inject(ToastService);
   private readonly accent = inject(AccentService);
   readonly accentColor = computed(() => this.accent.accent().color);
@@ -175,7 +177,7 @@ export class ReportPage {
   constructor() {
 
     // The month's summary waiting in Más is seen once the Reporte shows that month.
-    effect(() => { const period = this.filter.period(); untracked(() => this.summary.seenIfShown(period)); });
+    effect(() => { const period = this.filter.period(); untracked(() => { this.summary.seenIfShown(period); this.yearSummary.seenIfShown(period); }); });
 
     /*
      * Rebuilt whenever the question changes: another period or account picked
@@ -237,7 +239,13 @@ export class ReportPage {
         this.data.set(data);
         // The sections turned off in "Personaliza tu vista" (31h); the first always stays.
         const hidden = this.view.reportHidden();
-        this.blocks.set(inOrder(blocks.filter(block => block.id === 'headline' || !hidden.has(block.id)), this.view.reportOrder()));
+        // The year's own two sections stay right under the period's figures,
+        // whatever order was saved before they existed.
+        const ordered = inOrder(blocks.filter(block => block.id === 'headline' || !hidden.has(block.id)), this.view.reportOrder());
+        const year = ordered.filter(block => block.id.startsWith('year'));
+        const rest = ordered.filter(block => !block.id.startsWith('year'));
+        const at = rest.findIndex(block => block.id === 'headline') + 1;
+        this.blocks.set([...rest.slice(0, at), ...year, ...rest.slice(at)]);
       }
       // Another period is another question, and it starts closed - except
       // sideways, where there is room to read it all at once (58d).

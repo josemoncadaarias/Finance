@@ -1,0 +1,164 @@
+// The year's summary (Jose, 2026-12-31): the Reporte on a calendar year adds
+// "Tu {año} en resumen" and "Tus topes de gasto en el año", and the phone says
+// on 1 January that the year can be looked at. Invented data only.
+//
+//   node --import ./tools/db/register-ts.mjs --test tools/db/year-summary.test.mjs
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { NodeSqlDriver } from './node-sql-driver.mjs';
+import { migrate } from '../../src/app/core/database/migrations/migration-runner.ts';
+import { MIGRATION_SOURCES } from '../../src/app/core/database/migrations/statements.generated.ts';
+import { AccountsRepository } from '../../src/app/core/database/repositories/accounts.repository.ts';
+import { CategoriesRepository } from '../../src/app/core/database/repositories/categories.repository.ts';
+import { TransfersRepository } from '../../src/app/core/database/repositories/transfers.repository.ts';
+import { YieldsRepository } from '../../src/app/core/database/repositories/yields.repository.ts';
+import { LimitsRepository } from '../../src/app/core/limits/limits.repository.ts';
+import { buildReport } from '../../src/app/core/report/sections.ts';
+import { capsKept, capsOfYear, finishedMonths, isCalendarYear, yearAtAGlance } from '../../src/app/core/report/sections-year.ts';
+import { cashbackInYear, debtPaidInYear } from '../../src/app/core/report/year-extras.ts';
+import { TEST_WORDS } from '../../src/app/core/report/report-words.ts';
+import { reportSectionFree } from '../../src/app/core/paywall/plan.ts';
+import { monthNoticeSkipped, yearNoticeAt, yearPeriod, yearToShow } from '../../src/app/core/summary/year-summary.ts';
+
+const pesos = value => Math.round(value * 100);
+let nextId = 1;
+
+function movement(on, amount, flow) {
+  return {
+    transaction: {
+      id: nextId++, account_id: 1, category_id: 1, occurred_on: on,
+      amount_minor: amount, amount_base_minor: amount, description: null, transfer_id: null,
+    },
+    accountName: 'Cuenta', accountType: 'debit', currency: 'COP', label: 'Mercado',
+    icon: null, customIconId: null, accountIcon: null, accountCustomIconId: null, flow,
+  };
+}
+const spend = (on, value) => movement(on, -pesos(value), 'out');
+const earn = (on, value) => movement(on, pesos(value), 'in');
+
+function yearData(movements, extra = {}) {
+  return {
+    period: { kind: 'year', from: '2026-01-01', to: '2026-12-31' },
+    periodLabel: '2026', account: null, accounts: [], movements,
+    basis: 'base', currency: 'COP', before: null,
+    today: '2027-01-02', locale: 'es-CO', words: TEST_WORDS, ...extra,
+  };
+}
+
+const figure = (block, key) => block.figures.find(one => one.label === TEST_WORDS[key]);
+
+test('only a calendar year gets the year\'s sections', () => {
+  assert.ok(isCalendarYear({ period: { kind: 'year', from: '2026-01-01', to: '2026-12-31' } }));
+  assert.ok(!isCalendarYear({ period: { kind: 'month', from: '2026-12-01', to: '2026-12-31' } }));
+  assert.ok(!isCalendarYear({ period: { kind: 'range', from: '2026-01-01', to: '2026-12-31' } }));
+  const month = yearData([spend('2026-12-03', 100)], { period: { kind: 'month', from: '2026-12-01', to: '2026-12-31' } });
+  assert.equal(yearAtAGlance(month), null);
+  assert.equal(capsOfYear(month), null);
+});
+
+test('the dearest, the cheapest, the month that left the most and the months in red', () => {
+  const block = yearAtAGlance(yearData([
+    earn('2026-01-15', 5_000_000), spend('2026-01-20', 2_000_000),   // 3.0 M left
+    earn('2026-02-15', 5_000_000), spend('2026-02-20', 6_000_000),   // red
+    earn('2026-03-15', 5_000_000), spend('2026-03-20', 1_000_000),   // 4.0 M left, cheapest
+    spend('2026-04-20', 9_000_000),                                 // red, dearest
+  ]));
+  assert.equal(block.id, 'year');
+  assert.equal(figure(block, 'report.year.dearest').value.minor, pesos(9_000_000));
+  assert.equal(figure(block, 'report.year.dearest').note, 'Abril');
+  assert.equal(figure(block, 'report.year.cheapest').note, 'Marzo');
+  assert.equal(figure(block, 'report.year.bestLeft').value.minor, pesos(4_000_000));
+  assert.equal(figure(block, 'report.year.redMonths').value.value, 2);
+  // Months with nothing at all (May to December) are not "cheap" months.
+  assert.match(figure(block, 'report.year.redMonths').note, /4/);
+});
+
+test('a year still running counts only the months that ended', () => {
+  const data = yearData([spend('2026-11-10', 100), spend('2026-12-10', 999_999)], { today: '2026-12-20' });
+  assert.deepEqual(finishedMonths(data).slice(-2), ['2026-10', '2026-11']);
+  const block = yearAtAGlance(data);
+  // Only November has anything: one month is not enough to compare months.
+  assert.equal(figure(block ?? { figures: [] }, 'report.year.dearest'), undefined);
+});
+
+test('debts, yields, cashback and 4x1000 show with every account, in pesos', () => {
+  const movements = [spend('2026-01-10', 100), spend('2026-02-10', 200)];
+  const year = { year: 2026, debtPaidMinor: pesos(12_000_000), yieldsNetMinor: pesos(850_000), cashbackMinor: pesos(40_000), gmfMinor: pesos(90_000), caps: [] };
+  const all = yearAtAGlance(yearData(movements, { year }));
+  assert.equal(figure(all, 'report.year.debtPaid').value.minor, pesos(12_000_000));
+  assert.equal(figure(all, 'report.year.yields').value.minor, pesos(850_000));
+  assert.equal(figure(all, 'report.year.cashback').value.minor, pesos(40_000));
+  assert.equal(figure(all, 'report.year.gmf').value.minor, pesos(90_000));
+  const one = yearAtAGlance(yearData(movements, { year, account: { id: 1, name: 'Cuenta', currency_code: 'COP' } }));
+  assert.equal(figure(one, 'report.year.debtPaid'), undefined, 'one account in view: only its months');
+  const dollars = yearAtAGlance(yearData(movements, { year, currency: 'USD' }));
+  assert.equal(figure(dollars, 'report.year.yields'), undefined, 'yields are pesos: not beside a report in dollars');
+});
+
+test('each cap counts the months it existed and ended, by Presupuestos\' own state', () => {
+  const months = ['2026-09', '2026-10', '2026-11', '2026-12'];
+  const states = { '1|2026-09': 'good', '1|2026-10': 'passed', '1|2026-11': 'close', '1|2026-12': 'good', '2|2026-11': 'passed', '2|2026-12': 'passed' };
+  const caps = capsKept(
+    [{ id: 1, name: 'Mercado', createdOn: '2026-01-05' }, { id: 2, name: 'Restaurante', createdOn: '2026-11-20' }],
+    months, (id, month) => states[`${id}|${month}`] ?? null);
+  assert.deepEqual(caps, [{ name: 'Mercado', kept: 3, months: 4 }, { name: 'Restaurante', kept: 0, months: 2 }]);
+  const block = capsOfYear(yearData([], { year: { caps } }));
+  assert.equal(block.rows[0].label, 'Restaurante', 'the worst kept first');
+  assert.equal(block.rows[0].tone, 'bad');
+  assert.match(block.rows[1].value.value, /3 de 4/);
+});
+
+test('the year\'s sections sit right under the headline', () => {
+  const blocks = buildReport(yearData([earn('2026-01-01', 10), spend('2026-01-10', 5), spend('2026-02-10', 7)]));
+  assert.deepEqual(blocks.slice(0, 2).map(b => b.id), ['headline', 'year']);
+  assert.ok(reportSectionFree('year'), 'the card the notice promises is free');
+});
+
+test('debts paid: money into cards and loans, never between two debts or someone else\'s', async () => {
+  const db = new NodeSqlDriver();
+  await migrate(db, MIGRATION_SOURCES);
+  const now = () => '2026-12-31T12:00:00Z';
+  const accounts = new AccountsRepository(db, now);
+  const make = (name, extra = {}) => accounts.create({ name, type: 'debit', currency_code: 'COP', builtin_icon: 'wallet', opened_on: '2025-01-01', ...extra });
+  const bank = await make('Banco Azul');
+  const card = await make('Tarjeta Roja', { type: 'credit' });
+  const card2 = await make('Tarjeta Verde', { type: 'credit' });
+  const theirs = await make('Tarjeta de otra persona', { type: 'credit', is_mine: false });
+  const move = new TransfersRepository(db, now);
+  const pay = (from, to, on, value) => move.create({ occurred_on: on, from: { account_id: from, amount_minor: pesos(value) }, to: { account_id: to, amount_minor: pesos(value) } });
+  await pay(bank, card, '2026-03-05', 1_000_000);
+  await pay(bank, card, '2026-12-31', 250_000.5);
+  await pay(bank, card, '2025-12-31', 999);      // the year before
+  await pay(card2, card, '2026-06-01', 777);     // one debt to another
+  await pay(bank, theirs, '2026-06-01', 555);    // someone else's card
+  assert.equal(await debtPaidInYear(db, 2026), pesos(1_250_000.5));
+
+  const yields = new YieldsRepository(db, now);
+  await yields.adjust({ account_id: bank, on_date: '2026-09-10', amount_minor: pesos(300), kind: 'cashback' });
+  await yields.adjust({ account_id: bank, on_date: '2027-01-01', amount_minor: pesos(999), kind: 'cashback' });
+  assert.equal(await cashbackInYear(db, 2026), pesos(300));
+
+  // A cap knows when it was made.
+  const limits = new LimitsRepository(db, () => '2026-11-20T10:00:00Z');
+  const food = await new CategoriesRepository(db).create({ name: 'Mercado', kind: 'expense', builtin_icon: 'cart', color: '#ff8a4c' });
+  const id = await limits.create({ amountMinor: pesos(500_000), accountId: null, warnAt80: true, categoryIds: [food] });
+  assert.equal((await limits.createdOn()).get(id), '2026-11-20');
+});
+
+test('the notice rings on 1 January at 9, in place of December\'s', () => {
+  const at = yearNoticeAt(new Date(2026, 11, 31, 23, 0));
+  assert.deepEqual([at.getFullYear(), at.getMonth(), at.getDate(), at.getHours()], [2027, 0, 1, 9]);
+  assert.ok(monthNoticeSkipped(new Date(2026, 11, 5)));
+  assert.ok(!monthNoticeSkipped(new Date(2026, 10, 5)));
+  assert.deepEqual(yearPeriod(2026), { kind: 'year', from: '2026-01-01', to: '2026-12-31' });
+});
+
+test('last year waits in Más until the end of March, unless it was seen', () => {
+  assert.equal(yearToShow(new Date(2027, 0, 1), null), 2026);
+  assert.equal(yearToShow(new Date(2027, 2, 31), 2025), 2026, 'installed late: still there');
+  assert.equal(yearToShow(new Date(2027, 1, 3), 2026), null, 'seen');
+  assert.equal(yearToShow(new Date(2027, 3, 1), null), null, 'April: no longer waiting');
+  assert.equal(yearToShow(new Date(2026, 11, 31), null), null, 'the last day of the year is not yet its summary');
+});
