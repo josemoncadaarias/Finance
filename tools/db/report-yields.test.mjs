@@ -11,8 +11,8 @@ import assert from 'node:assert/strict';
 
 import {
   yieldHeadline, yieldByWhere, yieldByMonth, yieldVersusBefore, yieldNotes,
-  yieldVersusInflation, yieldGrowth, yieldEarnedSoFar,
-  buildYieldsReport,
+  yieldVersusInflation, yieldGrowth, yieldEarnedSoFar, yieldInvestedSoFar,
+  buildYieldsReport, earnedParts,
 } from '../../src/app/core/report/sections-yields.ts';
 import { inflationReference } from '../../src/app/core/inflation/inflation.ts';
 import { estimateBeforeRecord } from '../../src/app/core/report/estimate.ts';
@@ -361,9 +361,14 @@ test('the investment is a row of its own, and every chart counts it', () => {
   assert.ok(Math.abs(row.value.minor - FUND_SEPTEMBER) <= 1);
   assert.match(row.note, /inversión/);
 
+  // Interest of each month is interest only; the fund's growth is its own card.
   const months = yieldByMonth(withFund());
   const plainMonths = yieldByMonth(data());
-  assert.ok(Math.abs(months.points[0].value.minor - plainMonths.points[0].value.minor - FUND_JULY) <= 1);
+  assert.deepEqual(months.points.map(point => point.value.minor), plainMonths.points.map(point => point.value.minor),
+    'a fund going up is not interest');
+  const grew = yieldInvestedSoFar(withFund());
+  assert.ok(Math.abs(grew.points[0].value.minor - Math.round(FUND_JULY)) <= 1);
+  assert.equal(yieldInvestedSoFar(data()), null, 'no investment, no card');
 
   const growth = yieldGrowth(withFund());
   const plainGrowth = yieldGrowth(data());
@@ -428,7 +433,7 @@ test('the growth chart starts once every account is on record, never before', ()
   assert.equal(yieldGrowth(facts), null, 'one month on record for both is not a chart');
   const notes = yieldNotes(facts);
   assert.ok(!notes || notes.lines.every(line => !/Desde el cierre/.test(line.text)));
-  assert.ok(yieldEarnedSoFar(facts), 'what was earned is still on record, month by month');
+  assert.ok(yieldInvestedSoFar(facts), 'what the fund grew by is still on record, month by month');
 });
 
 test('each section says what it shows, on the screen and in the spreadsheet', () => {
@@ -509,4 +514,50 @@ test('the first gain ever written down covers the days since the account was ope
   }));
   // 20 days: 21 June to 10 July. July holds 10 of them.
   assert.ok(Math.abs(figure(july, TEST_WORDS['report.yields.net']).minor - 200_000_00 * 10 / 20) <= 1);
+});
+
+// --- Interest apart from what investments grew by ---------------------------
+
+test('interest so far and what investments grew by are two cards that add up to the year', () => {
+  const facts = withFund({ period: { kind: 'year', from: '2026-01-01', to: '2026-12-31' }, periodLabel: '2026' });
+  const parts = earnedParts(facts);
+  const interest = yieldEarnedSoFar(facts);
+  const invested = yieldInvestedSoFar(facts);
+  assert.match(interest.title, /Intereses/);
+  assert.doesNotMatch(invested.title, /[Ii]ntereses/, 'a fund going up is not called interest');
+  assert.ok(Math.abs(interest.points.at(-1).value.minor - Math.round(parts.interest)) <= 1, 'the interest of the year');
+  assert.ok(Math.abs(invested.points.at(-1).value.minor - Math.round(parts.invested)) <= 2, 'what the investments grew by');
+  // Tapping a month says what it added on its own, up or down.
+  assert.match(invested.points[0].says, /crecieron/);
+  const losing = { ...fund(), movements: [...fund().movements, { on_date: '2026-09-20', amount_minor: -2_000_000_00, is_return: 1 }] };
+  const down = yieldInvestedSoFar(withFund({ ...facts, investments: [losing] }));
+  assert.match(down.points.find(point => point.label === 'Septiembre 2026').says, /bajaron/);
+  // The month by month chart averages interest only.
+  const months = yieldByMonth(facts);
+  const plain = yieldByMonth(data({ period: facts.period, periodLabel: '2026' }));
+  assert.equal(months.average.minor, plain.average.minor);
+});
+
+test('the headline names interest and what investments grew by apart', () => {
+  const block = yieldHeadline(withFund());
+  const labels = block.figures.map(one => one.label);
+  assert.ok(labels.includes(TEST_WORDS['report.yields.interest']));
+  assert.ok(labels.includes(TEST_WORDS['report.yields.invested']));
+  assert.doesNotMatch(TEST_WORDS['report.yields.invested'], /[Ii]ntereses/);
+});
+
+test('the growth sentence covers the same accounts as the growth chart', () => {
+  // Someone else's account that joins the record late cuts neither the chart
+  // nor the sentence under it.
+  const theirs = { ...account(9, 'Cuenta de otra persona'), is_mine: 0 };
+  const facts = data({
+    accounts: [account(1, 'Dale'), account(2, 'Nu'), theirs],
+    products: [...data().products, { id: 90, account_id: 9, name: 'Ahorro' }],
+    days: [...data().days, ...walk({ account_id: 9, product_id: 90, from: '2026-09-01', days: 24, base: 100_000_000, rate: pct(9) })],
+  });
+  const growth = yieldGrowth(facts);
+  assert.equal(growth.points[0].label, 'Julio 2026');
+  const line = yieldNotes(facts).lines.find(one => /Desde el cierre/.test(one.text));
+  assert.ok(line, 'the sentence is there');
+  assert.match(line.text, /Julio 2026/);
 });
