@@ -104,7 +104,14 @@ function formatterFor(
 
 /**
  * Formats an amount for display. This is the only place decimals appear.
- * COP is shown with 2 decimals, not rounded to whole pesos.
+ *
+ * Pesos with no cents read as whole pesos: "$ 5.714.764", not
+ * "$ 5.714.764,00" (Jose, 2026-12-31, replacing the 2026-09-08 rule of two
+ * decimals everywhere; 81 % of his peso movements have no cents, and the
+ * ",00" on every figure was noise). An amount that does have cents keeps
+ * them, so nothing is rounded away. Other currencies always show their
+ * cents: 98,20 dollars is not 98. Files (CSV, spreadsheets) pass `exact` and
+ * keep both decimals on every figure.
  */
 /**
  * What an amount reads as while the eye has hidden them (Jose, 2026-10-14):
@@ -139,13 +146,14 @@ export async function withAmountsShown<T>(work: () => Promise<T> | T): Promise<T
 export function formatMoney(
   minor: number,
   currencyCode: string,
-  options: { locale?: string; minorUnits?: number; withSymbol?: boolean; shown?: boolean } = {},
+  options: { locale?: string; minorUnits?: number; withSymbol?: boolean; shown?: boolean; exact?: boolean } = {},
 ): string {
   if (!options.shown && amountsHidden()) return HIDDEN_AMOUNT;
   const { locale = 'es-CO', minorUnits = DEFAULT_MINOR_UNITS, withSymbol = true } = options;
   const value = Number(minorToDecimalString(minor, minorUnits));
+  const whole = !options.exact && currencyCode === 'COP' && minorUnits > 0 && minor % 10 ** minorUnits === 0;
 
-  return formatterFor(locale, currencyCode, minorUnits, withSymbol).format(value);
+  return formatterFor(locale, currencyCode, whole ? 0 : minorUnits, withSymbol).format(value);
 }
 
 /** Parses a rate like "4214.00" into its scaled integer form. */

@@ -275,6 +275,27 @@ export class TransactionsRepository {
         columns.push('amount_base_minor = ?');
         values.push(convertToBaseMinor(amount, changes.rate_scaled));
       }
+    } else if (changes.amount_base_minor === undefined
+      && (changes.amount_minor !== undefined || changes.account_id !== undefined)) {
+      // A new amount, or a move to another account, with no peso figure given:
+      // the peso figure follows, or the list and every total that adds pesos
+      // disagree about the same movement (15 of Jose's corrected movements
+      // read one figure and counted another; review of 2026-12-31). In pesos
+      // it is the amount itself; in another currency, the amount at the rate
+      // the movement already carries.
+      const current = await this.findById(id);
+      if (current) {
+        const amount = changes.amount_minor ?? current.amount_minor;
+        const account = await this.db.queryOne<{ currency_code: string }>(
+          'SELECT currency_code FROM accounts WHERE id = ?', [changes.account_id ?? current.account_id]);
+        if (account?.currency_code === 'COP') {
+          columns.push('amount_base_minor = ?');
+          values.push(amount);
+        } else if (changes.amount_minor !== undefined) {
+          columns.push('amount_base_minor = ?');
+          values.push(current.rate_scaled != null ? convertToBaseMinor(amount, current.rate_scaled) : amount);
+        }
+      }
     }
 
     columns.push('locked = 1', 'updated_at = ?');

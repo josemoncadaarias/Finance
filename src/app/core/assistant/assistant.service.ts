@@ -762,6 +762,7 @@ export class AssistantService {
         referenceMonth: typed ? null : reference.month,
         installmentMinor: 0, installmentsLeft: 0, interestLeftMinor: 0, payoffInterestMinor: 0,
         statementLeftMinor: left, dueOn: statementDue ? s.dueOn : null,
+        carriedMinor: s.state === 'overdue' ? left : 0,
         nextOn: statementDue ? s.dueOn : null, nextMinor: left,
       });
     }
@@ -824,7 +825,12 @@ export class AssistantService {
          GROUP BY account_id`, [...cards, from, to]);
       for (const row of rows) paid.set(row.account_id, Math.round(row.total / 3));
     }
-    const out: PlanDebt[] = debts.filter(d => d.rateScaled !== null).map(d => {
+    // A card whose statement is up to date generates no interest: paid whole by
+    // its day, it is spending on credit, not a debt to get out of. It joins
+    // the plan once it carries something past its payment day (review of
+    // 2026-12-31: the plan "saved" interest on a card paid in full every month).
+    const out: PlanDebt[] = debts.filter(d => d.rateScaled !== null)
+      .filter(d => d.kind !== 'card' || (d.carriedMinor ?? d.balanceMinor) > 0).map(d => {
       const usual = d.kind === 'card' ? paid.get(d.id) ?? 0 : d.installmentMinor;
       const payment = d.kind === 'card' && usual <= 0 ? estimatedCardPayment(d.balanceMinor, d.rateScaled!) : usual;
       return {

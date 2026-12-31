@@ -24,7 +24,7 @@ import { AccountDetailComponent } from './account-detail.component';
 import { FilterService } from '../../core/filters/filter.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { AccountsRepository } from '../../core/database/repositories/accounts.repository';
-import { RATE_SCALE } from '../../core/database/repositories/rates.repository';
+import { RATE_SCALE, RatesRepository } from '../../core/database/repositories/rates.repository';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { RatesService } from '../../core/rates/rates.service';
 import type { NetWorth } from '../../core/database/repositories/accounts.repository';
@@ -32,7 +32,7 @@ import { AccountEditorComponent } from './account-editor.component';
 import { LoansRepository } from '../../core/loans/loans.repository';
 import type { AccountBalance, AccountRow, GroupedBalance } from '../../core/database/types';
 import { MoneyPipe } from '../../shared/money.pipe';
-import { formatMoney } from '../../core/database/money';
+import { convertToBaseMinor, formatMoney } from '../../core/database/money';
 import { CustomIconsService } from '../../core/icons/custom-icons.service';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { JumpComponent } from '../../shared/ui/jump.component';
@@ -71,6 +71,8 @@ export class AccountsPage {
 
 
   readonly grouped = signal<GroupedBalance[] | null>(null);
+  /** Today's rate to pesos of each currency on record, for sorting by amount. */
+  readonly pesoRates = signal<ReadonlyMap<string, number>>(new Map());
   /** The accounts that are loans: their pencil opens the loan's own form. */
   readonly loanIds = signal<ReadonlySet<number>>(new Set());
   readonly netWorthMinor = signal(0);
@@ -199,9 +201,17 @@ export class AccountsPage {
       entry.group?.name ?? entry.balances[0].account.name;
 
     // A group is placed by its largest balance, so one big currency is not
-    // hidden behind an empty sibling.
-    const size = (entry: GroupedBalance) =>
-      Math.max(...entry.balances.map(balance => Math.abs(balance.balance_minor)));
+    // hidden behind an empty sibling. Measured in pesos at today's rate:
+    // 16.422,96 dollars are not 16.422 pesos, and sorting the raw figures put
+    // every dollar and euro account under the peso ones (review of
+    // 2026-12-31). A currency with no rate on record keeps its own figure.
+    const rates = this.pesoRates();
+    const inPesos = (balance: AccountBalance) => {
+      const code = balance.account.currency_code;
+      const rate = code === 'COP' ? null : rates.get(code) ?? null;
+      return Math.abs(rate === null ? balance.balance_minor : convertToBaseMinor(balance.balance_minor, rate));
+    };
+    const size = (entry: GroupedBalance) => Math.max(...entry.balances.map(inPesos));
 
     return [...entries].sort((a, b) =>
       this.sortBy() === 'name'
@@ -275,6 +285,8 @@ export class AccountsPage {
       accounts.balancesByGroup({ includeArchived: true, leaveOutSetAside: true }),
       accounts.netWorth(),
     ]);
+    const rates = await new RatesRepository(this.database.driver).allInForce('COP', todayIso());
+    this.pesoRates.set(new Map([...rates].map(([code, rate]) => [code, rate.rate_scaled])));
     this.grouped.set(grouped);
     this.loanIds.set(new Set(await new LoansRepository(this.database.driver).ids()));
     // In the main currency when it is not the peso (37d): today's rate, and

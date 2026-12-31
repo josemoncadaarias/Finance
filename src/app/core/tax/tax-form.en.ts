@@ -602,7 +602,7 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
         label: 'Dependants, inside the limit',
         hint: 'Under the 2027 reform, each dependant (up to 4) gives 40 UVT, which count inside the overall limit.',
       },
-      'computed.beforeCapMinor': { label: 'Subtotal before the limit' },
+      'computed.beforeCapMinor': { label: 'Exempt income and deductions added up, before the limit' },
       'computed.capMinor': { label: 'Applicable limit', hint: 'The lower of 40% of the cédula general and {globalCap} UVT.' },
       'computed.cappedMinor': {
         label: 'Rentas exentas y deducciones limitadas',
@@ -653,9 +653,9 @@ export const TAX_FORM_EN: Readonly<Record<string, SectionWords>> = {
     subtitle: 'Casillas 130 to 132',
     rows: {
       'note.0': { text: 'Tax withheld from your payroll, month by month. The app works it out with procedimiento 1 (arts. 383 and 385 E.T.): from each month\'s salary it takes that month\'s contributions, the deductions and the 25% exempt income, with the monthly caps, and applies the table. The prima of June and December has its own withholding, worked out apart. The cesantías and their interest carry no withholding (art. 1.2.4.1.11 DUR 1625). If your payslip says another figure, type it over.' },
-      'computed.monthlyWithheldMinor': { label: 'Payroll withholding subtotal' },
+      'computed.monthlyWithheldMinor': { label: 'Withholding on your salary in the year' },
       'note.1': { text: 'Withholding for other items: financial yields, fees, sale of assets.' },
-      'computed.extraWithheldMinor': { label: 'Additional withholding subtotal' },
+      'computed.extraWithheldMinor': { label: 'Other withholding taken from you in the year' },
       'computed.withheldMinor': { label: 'Total retenciones del año', gloss: 'total withholding for the year' },
       'input.creditFromLastYearMinor': {
         label: 'Saldo a favor del año anterior',

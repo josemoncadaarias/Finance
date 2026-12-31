@@ -36,6 +36,7 @@ import {
   AMOUNT_LINE, BOX_H, BOX_W, CY, R_IN, TOP_ROW_Y, CHART_DARK, CHART_LIGHT, MAX_NAMED, REST_DARK, REST_LIGHT, R_OUT,
   arcPath, chartColours, layoutDonut,
 } from './donut-layout';
+import { shareLabel } from './share-label';
 
 /** The ring's hole, as a share of the box's width in container units (cqw). */
 const HOLE = 2 * R_IN / BOX_W * 100;
@@ -69,7 +70,7 @@ interface Part {
   folded: Slice[];
   amountMinor: number;
   count: number;
-  pct: number;
+  pct: string;
   color: string;
   path: string;
   pathOn: string;
@@ -408,7 +409,7 @@ export class SpendingChartComponent {
         folded: slice ? [] : folded,
         amountMinor,
         count: slice ? slice.count ?? 0 : folded.reduce((sum, s) => sum + (s.count ?? 0), 0),
-        pct: Math.round(amountMinor / total * 100),
+        pct: shareLabel(amountMinor, total),
         color: slice ? palette[colours[i]] : dark ? REST_DARK : REST_LIGHT,
         path: arcPath(arc.a0, arc.a1),
         pathOn: arcPath(arc.a0, arc.a1, R_OUT + 5),
@@ -461,9 +462,8 @@ export class SpendingChartComponent {
     return count === 1 ? this.i18n.t('ui.count.movement') : this.i18n.t('ui.count.movements', { count });
   }
 
-  pctOf(minor: number): number {
-    const total = this.spentTotal();
-    return total > 0 ? Math.round(minor / total * 100) : 0;
+  pctOf(minor: number): string {
+    return shareLabel(minor, this.spentTotal());
   }
 
   /** A bar's length: its share of the largest, so the largest fills the row. */
@@ -507,3 +507,4 @@ function ownColour(slice: Slice): string | null {
   if (!color || color.toUpperCase() === DEFAULT_COLOR) return null;
   return color;
 }
+

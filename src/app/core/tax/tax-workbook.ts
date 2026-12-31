@@ -1072,7 +1072,7 @@ function referenceLine(
 }
 
 function money(minor: number): string {
-  return formatMoney(minor, 'COP', { shown: true });
+  return formatMoney(minor, 'COP', { shown: true, exact: true });
 }
 
 function percent(scaled: number): string {

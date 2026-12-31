@@ -31,7 +31,7 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'summary.selected': 'Selected',
   'summary.allAccounts.hint': 'Without the archived or the ones set aside',
   'summary.accountsCounted': '{count} accounts, all counted',
-  'summary.accountsWithHidden': '{count} accounts · {hidden} set aside from net worth',
+  'summary.accountsWithHidden': '{count} accounts · {hidden} not added to your net worth',
   'summary.creditCard': 'credit card',
   'summary.setAside': 'set aside from net worth',
   'summary.archived': 'archived',
@@ -44,8 +44,8 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'summary.available': '{available} available of {limit}',
 
   'summary.inPeriod': 'In {period}',
-  'summary.in': 'In',
-  'summary.out': 'Out',
+  'summary.in': 'Income',
+  'summary.out': 'Spending',
   'summary.moved': 'Moved',
   'summary.received': 'Received',
 
@@ -65,6 +65,8 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'summary.toBottom': 'Go to the end',
   'summary.showMore': 'Show {count} more movements',
   'summary.showMoreGroups': 'Show {count} more groups',
+  'summary.showMoreDays': 'Show {count} more days',
+  'summary.showMoreCategories': 'Show {count} more categories',
 
   'summary.empty.title': 'No movements in this period',
   'summary.empty.searchTitle': 'No movement matches',
@@ -332,7 +334,7 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'summary.from': 'From',
   'summary.to': 'To',
   'summary.apply': 'Apply',
-  'summary.includeSetAside': 'Include what is set aside from net worth',
+  'summary.includeSetAside': 'Also add what does not count in your net worth',
   'summary.includeSetAside.hint': "{count} accounts that don't count towards net worth",
   'summary.includeSetAside.products': '{count} products outside net worth',
 
@@ -446,7 +448,7 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'accounts.sort.amount': 'By amount',
   'accounts.sort.name': 'By name',
   'accounts.archivedTitle': 'Archived',
-  'accounts.archivedHint': 'History only: this money is gone and does not count towards net worth.',
+  'accounts.archivedHint': 'They are not added to your net worth or to All accounts, even if one still shows a balance. Their movements are kept.',
   'accounts.showArchived': 'Show {count} archived accounts',
   'accounts.hideArchived': 'Hide {count} archived accounts',
   'accounts.empty.title': 'No accounts yet',
@@ -478,7 +480,7 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'accounts.countsToNetWorth': 'Counts towards net worth',
   'accounts.countsToNetWorth.hint': 'Turn it off for brokers or money set aside you do not want added in',
   'accounts.isMine': 'It is in my name',
-  'accounts.isMine.hint': 'Turn it off if the account belongs to someone else: money you send to it always pays the 4x1000',
+  'accounts.isMine.hint': 'Turn it off if the account belongs to someone else: its spending and income still add up, but its interest is not added to yours or to your tax return, and money you send to it always pays the 4x1000',
   'accounts.archive': 'Archive',
   'accounts.delete': 'Delete this account',
   'accounts.delete.empty': 'It has no movements. It just goes.',
@@ -806,6 +808,7 @@ export const ENGLISH: Record<TranslationKey, string> = {
   // --- products: yields and cashback ---------------------------------
   'products.title': 'Products and yields',
   'products.total': 'Accumulated yield',
+  'products.notMine': "Not in your name: not added to the total",
   'products.total.hint': 'Interest and cashback that are not part of your net worth yet.',
   'products.earnedOn': 'Earned on {date}:',
   'products.notYet': 'No day has been worked out yet.',

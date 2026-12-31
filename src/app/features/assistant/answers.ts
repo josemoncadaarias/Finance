@@ -278,7 +278,11 @@ function debtRow(s: Speech, d: DebtView): RichBlock {
     if (d.statementLeftMinor > 0 && d.dueOn) {
       lines.push(s.t(d.dueOn < s.today ? 'ai.debts.statementLate' : 'ai.debts.statement', { amount: s.pesos(d.statementLeftMinor), date: s.date(d.dueOn) }));
     }
-    lines.push(`${rateLine(s, d)} · ${s.t('ai.debts.monthInterest', { amount: s.pesos(interestThisMonth(d)) })}`);
+    const charged = interestThisMonth(d);
+    lines.push(`${rateLine(s, d)} · ${charged === 0 && d.dueOn && d.dueOn >= s.today
+      ? s.t('ai.debts.noInterestIfPaid', { date: s.date(d.dueOn) })
+      : charged === 0 ? s.t('ai.debts.noInterest')
+      : s.t('ai.debts.monthInterest', { amount: s.pesos(charged) })}`);
   } else {
     lines.push(`${rateLine(s, d)} · ${s.t('ai.debts.installments', { count: d.installmentsLeft, amount: s.pesos(d.nextMinor) })}`);
     if (d.interestLeftMinor > 0) lines.push(s.t('ai.debts.interestLeft', { amount: s.pesos(d.interestLeftMinor) }));
@@ -305,7 +309,8 @@ export function debts(s: Speech, list: readonly DebtView[]): Answer {
   if (ref) blocks.push({ note: s.t('ai.debts.referenceNote', { month: s.month(ref.referenceMonth ?? '') }) });
   const mostly = interestTotal > 0 && most.i * 100 / interestTotal >= 60 && list.length > 1;
   return {
-    said: { key: mostly ? 'ai.debts.answerMostly' : 'ai.debts.answer',
+    said: { key: interestTotal === 0 ? (list.length === 1 ? 'ai.debts.answerOneNoInterest' : 'ai.debts.answerNoInterest')
+      : mostly ? 'ai.debts.answerMostly' : list.length === 1 ? 'ai.debts.answerOne' : 'ai.debts.answer',
       values: { total: s.pesos(total), count: list.length, interest: s.pesos(interestTotal), name: most?.d.name ?? '' } },
     card: card(blocks, [{ label: s.t('ai.debts.see'), ghost: true, route: ['/debts'] }]),
     next: ['ai.next.payFirst', 'ai.next.due'],

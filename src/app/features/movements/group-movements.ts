@@ -314,7 +314,11 @@ export function groupMovements(
       // go", and was what this did at first. Jose used such an app every day and
       // reads it the other way round, so it follows him: income is the
       // context you read the spending against.
-      const rank = (group: MovementGroup) => (group.flow === 'in' ? 0 : 1);
+      // Money moved between accounts (a card's payment, a transfer) is
+      // neither: it goes last, so a card's own payment no longer opens its
+      // list as if it were the largest spending (review of 2026-12-31).
+      const rank = (group: MovementGroup) =>
+        group.flow === 'in' ? 0 : group.flow === 'moved' || group.flow === 'received' ? 2 : 1;
       if (rank(a) !== rank(b)) return rank(a) - rank(b);
       return Math.abs(b.totalBaseMinor) - Math.abs(a.totalBaseMinor);
     });

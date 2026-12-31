@@ -95,7 +95,10 @@ export class MovementsStore {
   readonly basis = computed<AmountBasis>(() =>
     this.selectedAccount() === null ? 'base' : 'own');
 
-  readonly totals = computed<Totals>(() => totalsOf(this.visible(), this.basis()));
+  // The card and the chart answer for the period, as the ring does: a search
+  // or a tapped slice narrows the list only (review of 2026-12-31: with "didi"
+  // typed, Entró and Salió read the matching movements alone, and said nothing).
+  readonly totals = computed<Totals>(() => totalsOf(this.rows(), this.basis()));
   readonly slices = computed<Slice[]>(() => slicesOf(this.rows(), this.basis()));
 
   readonly groups = computed<MovementGroup[]>(() =>

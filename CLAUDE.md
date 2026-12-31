@@ -2380,9 +2380,25 @@ Pro's App Store products in RevenueCat.
    **Both COP and USD use 2 minor units (cents).** COP was originally going to
    be stored as whole pesos, but 2,313 of the 12,890 backup rows carry cents
    (including opening balances such as `66,750,767.94`), and rounding them
-   would make balances impossible to reconcile against the bank. COP is also
-   *displayed* with 2 decimals. Decision by Jose,
-   2026-09-08.
+   would make balances impossible to reconcile against the bank. COP was
+   *displayed* with 2 decimals (Jose, 2026-09-08) until 2026-12-31: since
+   then a peso amount with no cents reads in whole pesos ("$ 5.714.764"),
+   one with cents keeps them, other currencies always show cents, and files
+   (CSV, spreadsheets) pass `exact` and keep both decimals (`formatMoney`;
+   Jose, "Sí, todo", in the review of the whole app).
+
+   **A movement's peso figure follows it** (review of 2026-12-31): in a peso
+   account it is the amount itself, always, also after a correction
+   (`TransactionsRepository.update`); a transfer across currencies is valued
+   by its peso side (`core/transfers/transfer-pesos.ts`), and one between two
+   foreign currencies waits for each day's official rate. Migration 072 put
+   back the figures that had drifted.
+
+   **An account not in the person's name** (`is_mine` off, "Está a mi
+   nombre") still counts in income, spending, the caps and net worth - Jose,
+   2026-12-31: "son dineros que sí debo tener en cuenta en ingresos o gastos"
+   - but never in interest: the tax side (since 2026-12-30), the Productos
+   totals ("No está a tu nombre: no se suma al total") and the yields report.
 
 3. **Two different questions, two different rates.** A movement keeps the rate
    that applied the day it happened — that answers *what did this cost me*, and

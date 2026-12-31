@@ -544,6 +544,13 @@ export class MovementsPage {
   readonly hiddenGroups = computed(() =>
     this.store.groups().length - this.shownGroups().length);
 
+  /** "Ver 12 días más" / "Ver 8 categorías más": the button names what it shows. */
+  readonly moreGroupsKey = computed(() => {
+    const grouping = this.filter.grouping();
+    return grouping === 'date' ? 'summary.showMoreDays' as const
+      : grouping === 'category' ? 'summary.showMoreCategories' as const : 'summary.showMoreGroups' as const;
+  });
+
   showMore(): void {
     this.rowBudget.update(budget => budget + MovementsPage.ROW_BUDGET * 2);
   }
