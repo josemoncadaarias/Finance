@@ -382,6 +382,7 @@ next run's) and keep this table up to date:
 | 1.0.1249 | `c0c445a` (2026-12-30) | #414 (a month typed from the bank's statement, gross and withholding, in each account's Intereses list, also for the months the app only estimated; it replaces the app's month in the yields summary, its spreadsheet and the tax simulator; accounts marked as not the person's own leave the simulator's yields and withholding) |
 | 1.0.1250 | `7fb50e0` (2026-12-30) | #415 (the income-tax simulator's 4x1000: "Traer el 4x1000 de {year}" from the person's own accounts, the box typeable, and half of it deducted inside the 40% cap, art. 115 E.T.) |
 | next (1.0.1251) | - | the tax simulator's boxes for what the app has no record of: yields (a fund's realized return) with their withholding, cashback and 4x1000, added on their own to casilla 58, the withholding and the 4x1000; bringing the app's figures in never erases them |
+| next (1.0.1252) | - | the caps' phone notification with Finance's logo and colour, "$" without ",00", a ten-dot bar when opened, its own channel "Topes de gasto", and a tap that opens the cap |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
 these). **Jose, 2026-10-29: he reports what reads wrong as he uses the app
@@ -7166,6 +7167,15 @@ How it is made:
   encima de tu tope de {name}", every time, while "Al guardar" is on; the
   phone notification stays once a month, on the crossing (`stillOver` in
   `limits.ts`).
+  **The phone's notification looks like the app's other notices** (Jose,
+  2026-12-31: "se ve super simple y muy feo, ni siquiera se ve con el logo"):
+  Finance's mark, logo and blue, its own channel "Topes de gasto", figures
+  with "$" and no ",00", the folded line saying what is left of how much,
+  opened a ten-dot bar ("●●●●●●●●○○  80 %") with spent of how much, and a
+  tap opens the cap's own page on this month (the total opens Presupuestos).
+  Words and tap in `limit-notice.ts`, tested by `limit-notice.test.mjs`.
+  Android's progress bar is not offered by `@capacitor/local-notifications`,
+  hence the dots.
 - **On Inicio every card says what it is** (Jose, 2026-10-02: a late goal
   and a cap at 96 % read as the same thing): a small coloured line on top -
   "Tope de gasto pasado" / "Todos tus topes del mes" in red, "Tope de gasto

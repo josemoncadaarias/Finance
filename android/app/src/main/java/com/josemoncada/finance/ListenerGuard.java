@@ -68,6 +68,8 @@ public class ListenerGuard extends Service {
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification notice = new NotificationCompat.Builder(this, CHANNEL)
                     .setSmallIcon(R.drawable.ic_stat_movement)
+                    // Finance's blue, as on every other notice of the app.
+                    .setColor(0xFF6378FF)
                     .setContentTitle(spanish ? "Finance está atenta a tus bancos" : "Finance is watching for your banks")
                     .setContentText(spanish ? "Para avisarte al instante de cada movimiento" : "To tell you of each movement at once")
                     .setContentIntent(tap)
