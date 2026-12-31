@@ -12,7 +12,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  headlineFigures, categoryBreakdown, biggestMovements, spendingByAccount, buildReport,
+  headlineFigures, categoryBreakdown, incomeBreakdown, savingsMoves, biggestMovements, spendingByAccount, buildReport,
 } from '../../src/app/core/report/sections.ts';
 import { daysBetween, daysElapsed } from '../../src/app/core/report/report-data.ts';
 import { TEST_WORDS, fill } from '../../src/app/core/report/report-words.ts';
@@ -128,9 +128,13 @@ test('what the categories add up to can be reconciled with the headline', () => 
   const block = headlineFigures(data(movements));
   const categories = categoryBreakdown(data(movements));
 
+  // Since 2026-12-31 the money moved has a list of its own, so "En qué
+  // gastaste" totals the headline's "Gastos" and the savings list its "Movido".
   const spent = figure(block, 'report.headline.expenses').value.minor;
   const moved = figure(block, 'summary.moved').value.minor;
-  assert.equal(spent + moved, categories.total.minor);
+  assert.equal(spent, categories.total.minor);
+  assert.equal(moved, savingsMoves(data(movements)).total.minor);
+  assert.equal(figure(block, 'report.headline.income').value.minor, incomeBreakdown(data(movements)).total.minor);
 });
 
 test('nothing moved, nothing said about moving', () => {
@@ -210,9 +214,8 @@ test('the categories carry the donut\'s own percentages', () => {
   assert.equal(mercado.share, 75);
   assert.equal(transporte.share, 25);
 
-  // Income has no share of what was spent: an empty cell, not a nought.
-  const salario = block.rows.find(row => row.label === 'Salario');
-  assert.equal(salario.share, undefined);
+  // Income is not in the spending list at all: it has its own.
+  assert.equal(block.rows.find(row => row.label === 'Salario'), undefined);
 
   // The total is what left, not everything that moved.
   assert.equal(block.total.minor, 100_000_00);
@@ -227,6 +230,50 @@ test('the categories say how many movements are behind each', () => {
 
   assert.equal(block.rows.find(row => row.label === 'Mercado').behind, 2);
   assert.equal(block.rows.find(row => row.label === 'Transporte').behind, 1);
+});
+
+test('spending, income and savings are three lists, each category once in each', () => {
+  // Jose's 2026 (2026-12-31): salary and transfers to his savings inside "En
+  // qué gastaste", and "Depósitos" twice with two positive figures.
+  const movements = [
+    movement({ amount: -90_000_00, label: 'Mercado' }),
+    movement({ amount: -10_000_00, label: 'Depósitos' }),
+    movement({ amount: 25_000_00, label: 'Depósitos', flow: 'refund' }),
+    movement({ amount: 3_000_00, label: 'Depósitos', flow: 'in' }),
+    movement({ amount: 500_000_00, label: 'Salario', flow: 'in' }),
+    movement({ amount: -40_000_00, label: 'A CDT', flow: 'moved' }),
+    movement({ amount: 5_000_00, label: 'A CDT', flow: 'received' }),
+  ];
+  const spent = categoryBreakdown(data(movements));
+  const came = incomeBreakdown(data(movements));
+  const saved = savingsMoves(data(movements));
+
+  // Spending only: Depósitos got back more than was spent in it, so it is no
+  // row here, and the total (the headline's Gastos) says what it took off.
+  assert.deepEqual(spent.rows.map(row => row.label), ['Mercado']);
+  assert.equal(spent.rows[0].share, 100);
+  assert.equal(spent.total.minor, 75_000_00);
+  assert.match(spent.totalNote, /Depósitos/);
+
+  // What came in, each with its share of it, and Depósitos once.
+  assert.deepEqual(came.rows.map(row => row.label), ['Salario', 'Depósitos']);
+  assert.equal(came.rows[1].behind, 1, 'counted on its own side, not with the refunds');
+  assert.equal(came.total.minor, 503_000_00);
+
+  // What was set aside, out of both, and what came back from it said apart.
+  assert.deepEqual(saved.rows.map(row => [row.label, row.flow]), [['A CDT', 'moved'], ['A CDT', 'received']]);
+  assert.equal(saved.rows[1].note, TEST_WORDS['report.savings.received']);
+  assert.equal(saved.total.minor, 40_000_00);
+});
+
+test('a share too small to round is still above zero, never 0', () => {
+  const block = categoryBreakdown(data([
+    movement({ amount: -999_900_00, label: 'Mercado' }),
+    movement({ amount: -100_00, label: 'Cine' }),
+  ]));
+  const cine = block.rows.find(row => row.label === 'Cine');
+  assert.ok(cine.share > 0 && cine.share < 0.1, String(cine.share));
+  assert.equal(block.totalNote, undefined, 'nothing taken off, nothing said');
 });
 
 // ---------------------------------------------------------------------------
@@ -283,9 +330,9 @@ test('the report is the sections that had something to say, in order', () => {
     movement({ amount: 50_000_00, flow: 'in', label: 'Salario' }),
   ]));
 
-  // Two movements: headline and categories speak, the biggest and the
+  // Two movements: headline, spending and income speak, the biggest and the
   // accounts do not.
-  assert.deepEqual(blocks.map(block => block.id), ['headline', 'categories']);
+  assert.deepEqual(blocks.map(block => block.id), ['headline', 'categories', 'income']);
 });
 
 test('every section says in one line what it shows', async () => {

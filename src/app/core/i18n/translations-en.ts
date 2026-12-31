@@ -144,7 +144,9 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'report.about.headline': 'What came in and what went out over the period. What you move between your own accounts is not spending and is shown apart.',
   'report.about.versus': 'How your income, your spending and what you had left changed against the period before, with the same days in both.',
   'report.about.jumps': 'The categories that rose most against the period before, only where the difference is large both in money and in proportion.',
-  'report.about.categories': 'Which categories you spent on and what part of your spending each one was. What you moved to your savings and what came back are not spending.',
+  'report.about.categories': 'Which categories you spent on and what part of your spending each one was. Spending only: what came in and what you moved to your savings have lists of their own.',
+  'report.about.income': 'Where the money that came in came from, by category, and what part of the total each one was.',
+  'report.about.savings': 'What you moved to accounts or savings of yours that are not added to your balance, such as an investment or a CDT. It is neither spending nor income.',
   'report.about.categories-versus': 'Each category this period and the one before, in order of what it costs now.',
   'report.about.recurring': 'Categories you spent on almost every month: spending you can count on before the month starts.',
   'report.about.repeated': 'One charge, by the same name and at about the same size, that comes every month, such as a subscription or a fixed bill.',
@@ -274,6 +276,17 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'report.categories.total': 'Total',
   'report.categories.moved': 'You moved it to a saving of yours that is not added to your balance. It is not spending.',
   'report.categories.refunded': 'You got back more here than you spent. It is not spending.',
+  'report.categories.spent': 'Total spent',
+  'report.categories.refundedNote': 'This total already takes off {amount}: in {names} you got back more than you spent.',
+  'report.categories.and': 'and',
+
+  'report.income': 'Where your money came from',
+  'report.income.total': 'Total that came in',
+
+  'report.savings': 'What you moved to your savings',
+  'report.savings.row': 'Saving',
+  'report.savings.total': 'Total moved to your savings',
+  'report.savings.received': 'It came from a saving of yours. It is not income.',
 
   'report.biggest': 'The biggest movements',
   'report.biggest.row': 'Movement',

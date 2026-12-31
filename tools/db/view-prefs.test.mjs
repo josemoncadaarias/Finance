@@ -38,6 +38,13 @@ test('a home order kept from before "Puedes gastar hoy" takes it after what it k
   assert.deepEqual(keys('home', before), [...before, 'home.today']);
 });
 
+test('a report order kept from before the income and savings lists takes them right after the spending', () => {
+  const before = ['report.biggest', 'report.categories', 'report.versus'];
+  const order = keys('report', before);
+  assert.deepEqual(order.slice(0, 6), ['report.headline', 'report.biggest', 'report.categories', 'report.income', 'report.savings', 'report.versus']);
+  assert.equal(order.length, VIEW_SCREENS.report.blocks.length);
+});
+
 test('a drop out of range changes nothing', () => {
   assert.deepEqual(movedKeys('home', [], 9, 0), keys('home'));
 });
