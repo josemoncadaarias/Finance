@@ -38,6 +38,11 @@ test('a transfer that leaves is moved; one that arrives is received', () => {
   assert.equal(flowOf({ amount_minor: 100, transfer_id: 7 }), 'received');
   assert.equal(flowOf({ amount_minor: -100, transfer_id: null }), 'out');
   assert.equal(flowOf({ amount_minor: 100, transfer_id: null }), 'in');
+  // Money back under a spending category is a refund, on any account.
+  assert.equal(flowOf({ amount_minor: 100, transfer_id: null }, 'debit', 'expense'), 'refund');
+  assert.equal(flowOf({ amount_minor: 100, transfer_id: null }, 'debit', 'income'), 'in');
+  assert.equal(flowOf({ amount_minor: -100, transfer_id: null }, 'debit', 'expense'), 'out');
+  assert.equal(flowOf({ amount_minor: 100, transfer_id: 7 }, 'debit', 'expense'), 'received');
 });
 
 test('totals keep the three kinds apart', () => {

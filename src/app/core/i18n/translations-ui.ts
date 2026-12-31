@@ -700,6 +700,7 @@ export const UI_ES = {
   'ui.report.seeRest': 'Ver las {count} restantes',
   'ui.report.above': 'por encima: {months}',
   'ui.report.daysGone': 'Van {gone} de {total} días',
+  'ui.report.versusPeriods': 'Antes: {before}. Ahora: {now}.',
   'ui.report.building': 'Preparando el resumen',
   'ui.report.note': '1 nota',
   'ui.report.notes': '{count} notas',

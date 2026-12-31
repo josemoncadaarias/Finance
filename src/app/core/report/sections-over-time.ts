@@ -13,7 +13,7 @@
 
 import { slicesOf, totalsOf, type Movement } from '../../features/movements/group-movements';
 import { monthName } from '../filters/period';
-import { formatForReading } from '../database/money';
+import { differenceForReading, formatForReading } from '../database/money';
 import {
   count, money, percent,
   type ComparisonBlock, type NoteBlock, type RankedBlock, type Section, type TrendBlock,
@@ -131,8 +131,8 @@ export const versusBefore: Section<ReportData> = data => {
     },
     {
       label: words['report.headline.balance'],
-      before: money(was.inMinor - was.outMinor, data.currency),
-      now: money(now.inMinor - now.outMinor, data.currency),
+      before: money(differenceForReading(was.inMinor, was.outMinor, data.currency), data.currency),
+      now: money(differenceForReading(now.inMinor, now.outMinor, data.currency), data.currency),
       changePercent: tabledChange(was.inMinor - was.outMinor, now.inMinor - now.outMinor),
       growthIs: 'good',
     },
@@ -206,6 +206,9 @@ export const categoriesVersusBefore: Section<ReportData> = data => {
     about: data.words['report.about.categories-versus'],
     beforeLabel: before.label,
     nowLabel: data.periodLabel,
+    caveat: before.clipped
+      ? fill(data.words['report.versus.sameDays'], { days: daysElapsed(data).days })
+      : undefined,
     rows,
   };
 };

@@ -696,6 +696,7 @@ export const UI_EN: Record<keyof typeof UI_ES, string> = {
   'ui.report.seeRest': 'See the other {count}',
   'ui.report.above': 'above it: {months}',
   'ui.report.daysGone': '{gone} of {total} days gone',
+  'ui.report.versusPeriods': 'Before: {before}. Now: {now}.',
   'ui.report.building': 'Building the summary…',
   'ui.report.note': '1 note',
   'ui.report.notes': '{count} notes',

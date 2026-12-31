@@ -457,7 +457,7 @@ function toMovement(row: DetailedTransaction, i18n: I18nService): Movement {
     customIconId: isTransfer ? row.other_account_custom_icon_id : row.category_custom_icon_id,
     accountIcon: row.account_builtin_icon,
     accountCustomIconId: row.account_custom_icon_id,
-    flow: flowOf(row, row.account_type),
+    flow: flowOf(row, row.account_type, row.category_kind),
     color: isTransfer ? row.other_account_color ?? null : row.category_color ?? null,
     seed: isTransfer ? row.other_account_id : row.category_id,
     accountColor: row.account_color ?? null,

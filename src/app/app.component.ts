@@ -22,6 +22,7 @@ import { CustomIconsService } from './core/icons/custom-icons.service';
 import { NoticeInboxService } from './core/notices/notice-inbox.service';
 import { CardDueService } from './core/cards/card-due.service';
 import { RemindersService } from './core/reminders/reminders.service';
+import { NotificationChannelsService } from './core/notifications/channels.service';
 import { MonthSummaryService } from './core/summary/month-summary.service';
 import { LimitsService } from './core/limits/limits.service';
 import { YearSummaryService } from './core/summary/year-summary.service';
@@ -111,6 +112,8 @@ export class AppComponent {
   private readonly reviewEvening = inject(ReviewEveningService);
   /** A cap's notice: its tap is heard from the first screen on, even when it opened the app. */
   private readonly limitsNotices = inject(LimitsService);
+  /** Every notification channel on the phone from the first launch, and no plugin "Default" (2026-12-31). */
+  private readonly channels = inject(NotificationChannelsService);
 
   /** The shortcuts of the app's icon, handed to Android and answered. */
   private readonly shortcuts = inject(ShortcutsService);

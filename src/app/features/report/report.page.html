@@ -159,6 +159,8 @@
 
               <!-- ---------------- before and now ---------------- -->
               @if (block.kind === 'comparison') {
+                <!-- Which two periods: every row reads "before -> now" (Jose, 2026-12-31). -->
+                <p class="caveat">{{ 'ui.report.versusPeriods' | t:{ before: block.beforeLabel, now: block.nowLabel } }}</p>
                 @if (block.caveat) { <p class="caveat">{{ block.caveat }}</p> }
                 <div class="compare">
                   @for (row of block.rows; track row.label) {

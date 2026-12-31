@@ -20,6 +20,7 @@ import { FilterService } from '../filters/filter.service';
 import { fromIsoDay, isoDay, type Period } from '../filters/period';
 import { I18nService } from '../i18n/i18n.service';
 import { monthNoticeSkipped } from './year-summary';
+import { channelOptions } from '../notifications/channels';
 
 const SEEN_KEY = 'finance.monthSummary.seen';
 const KIND = 'monthSummary';
@@ -123,10 +124,7 @@ export class MonthSummaryService {
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return;
     const accounts = await this.database.driver.queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM accounts WHERE archived = 0');
     if ((accounts?.n ?? 0) === 0) return;
-    await LocalNotifications.createChannel({
-      id: CHANNEL, name: this.i18n.t('summary.channel'), description: this.i18n.t('summary.channel.about'),
-      importance: 3, visibility: 0,
-    });
+    await LocalNotifications.createChannel(channelOptions(CHANNEL, key => this.i18n.t(key)));
     const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const at = new Date(now.getFullYear(), now.getMonth() + 1, 1, SUMMARY_HOUR, 0, 0, 0);
     const name = this.nameOf(month);

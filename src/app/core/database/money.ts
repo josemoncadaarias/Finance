@@ -277,6 +277,27 @@ export function parseTypedAmountToMinor(raw: string, minorUnits: number = DEFAUL
  * ",00"); any other currency keeps its cents. Spreadsheets keep the exact figure.
  */
 export function formatForReading(minor: number, currencyCode: string, options: { withSymbol?: boolean } = {}): string {
-  if (currencyCode === 'COP') return formatMoney(Math.round(minor / 100), 'COP', { ...options, minorUnits: 0 });
+  if (currencyCode === 'COP') return formatMoney(wholeForReading(minor, 'COP') / 100, 'COP', { ...options, minorUnits: 0 });
   return formatMoney(minor, currencyCode, options);
+}
+
+/**
+ * An amount as a summing-up screen shows it, still in minor units: pesos
+ * rounded to the whole peso, half away from zero; any other currency as it
+ * is. What `formatForReading` and the money pipe draw.
+ */
+export function wholeForReading(minor: number, currencyCode: string): number {
+  if (currencyCode !== 'COP') return minor;
+  const whole = Math.sign(minor) * Math.round(Math.abs(minor) / 100) * 100;
+  return whole === 0 ? 0 : whole;
+}
+
+/**
+ * One amount less another, as the screen reads them: each rounded the way it
+ * is shown before taking one from the other, so the three figures on screen
+ * add up (Jose, 2026-12-31: $20.619.700 - $13.531.572 read "Te sobró
+ * $7.088.129").
+ */
+export function differenceForReading(aMinor: number, bMinor: number, currencyCode: string): number {
+  return wholeForReading(aMinor, currencyCode) - wholeForReading(bMinor, currencyCode);
 }

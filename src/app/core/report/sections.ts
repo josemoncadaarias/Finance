@@ -18,7 +18,7 @@ import {
 } from './blocks';
 import { daysElapsed, type ReportData } from './report-data';
 import { fill } from './report-words';
-import { formatForReading } from '../database/money';
+import { differenceForReading, formatForReading } from '../database/money';
 import {
   versusBefore, categoriesVersusBefore, recurringSpending, repeatedCharges, spendingByMonth, balanceAhead, unusualJumps,
 } from './sections-over-time';
@@ -47,7 +47,8 @@ export const headlineFigures: Section<ReportData> = data => {
 
   const words = data.words;
   const totals = totalsOf(data.movements, data.basis);
-  const balance = totals.inMinor - totals.outMinor;
+  // As the two above it are shown, so the three add up on screen.
+  const balance = differenceForReading(totals.inMinor, totals.outMinor, data.currency);
   const { days, whole } = daysElapsed(data);
 
   const figures: FiguresBlock['figures'] = [
@@ -420,7 +421,7 @@ export const spendingByAccount: Section<ReportData> = data => {
     about: data.words['report.about.accounts'],
     rowsAre: data.words['report.accounts.row'],
     rows,
-    totalLabel: data.words['report.categories.total'],
+    totalLabel: data.words['report.categories.spent'],
     total: money(all, data.currency),
   };
 };
