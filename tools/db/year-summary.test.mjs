@@ -208,3 +208,22 @@ test('categories: shares of spending to one decimal, no negative spending, money
   assert.equal(by('Depósitos').share, undefined);
   assert.equal(rows[rows.length - 1].label, 'Depósitos', 'at the end');
 });
+
+test('the Reporte reads pesos whole, with $; other currencies keep their cents', async () => {
+  const { formatForReading } = await import('../../src/app/core/database/money.ts');
+  assert.equal(formatForReading(pesos(9_283_734.6), 'COP').replace(/\s/g, ' '), '$ 9.283.735');
+  assert.equal(formatForReading(pesos(-81_291.48), 'COP').replace(/\s/g, ' '), '-$ 81.291');
+  assert.match(formatForReading(1234, 'USD'), /12,34/);
+});
+
+test('by account: a dollar account is in pesos, with its own figure beside it', async () => {
+  const { spendingByAccount } = await import('../../src/app/core/report/sections.ts');
+  const dollars = { ...movement('2026-10-05', -9_820, 'out'), currency: 'USD', accountName: 'Dólares' };
+  dollars.transaction = { ...dollars.transaction, account_id: 2, amount_minor: -3 };
+  const block = spendingByAccount(yearData([spend('2026-10-01', 100_000), dollars]));
+  const row = block.rows.find(r => r.label === 'Dólares');
+  assert.equal(row.value.minor, -(-9_820), 'pesos, from each movement\'s own day');
+  assert.match(row.note, /0,03/);
+  assert.equal(block.rows.find(r => r.label === 'Cuenta').note, undefined);
+  assert.equal(row.share, 0.1);
+});

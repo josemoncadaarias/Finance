@@ -18,6 +18,7 @@ import {
 } from './blocks';
 import { daysElapsed, type ReportData } from './report-data';
 import { fill } from './report-words';
+import { formatForReading } from '../database/money';
 import {
   versusBefore, categoriesVersusBefore, recurringSpending, repeatedCharges, spendingByMonth, balanceAhead, unusualJumps,
 } from './sections-over-time';
@@ -293,7 +294,7 @@ export const biggestMovements: Section<ReportData> = data => {
 export const spendingByAccount: Section<ReportData> = data => {
   if (data.account !== null) return null;
 
-  const spent = new Map<number, { name: string; total: number; behind: number }>();
+  const spent = new Map<number, { name: string; total: number; own: number; currency: string; behind: number }>();
   let all = 0;
 
   for (const movement of data.movements) {
@@ -302,11 +303,13 @@ export const spendingByAccount: Section<ReportData> = data => {
     const signed = movement.flow === 'refund' ? -amount(movement, data) : amount(movement, data);
     const id = movement.transaction.account_id;
     const found = spent.get(id);
+    const own = movement.flow === 'refund' ? -Math.abs(movement.transaction.amount_minor) : Math.abs(movement.transaction.amount_minor);
     if (found) {
       found.total += signed;
+      found.own += own;
       found.behind += 1;
     } else {
-      spent.set(id, { name: movement.accountName, total: signed, behind: 1 });
+      spent.set(id, { name: movement.accountName, total: signed, own, currency: movement.currency, behind: 1 });
     }
     all += signed;
   }
@@ -319,11 +322,17 @@ export const spendingByAccount: Section<ReportData> = data => {
     .map(([id, found]) => ({
       label: found.name,
       value: money(found.total, data.currency),
-      share: all > 0 ? Math.round((found.total / all) * 100) : undefined,
+      // To one decimal, as in "En qué gastaste": a whole 0 % reads as nothing.
+      share: all > 0 ? Math.round((found.total / all) * 1000) / 10 : undefined,
       behind: found.behind,
       icon: accounts.get(id)?.builtin_icon ?? null,
       customIconId: accounts.get(id)?.custom_icon_id ?? null,
       flow: 'out' as const,
+      // An account in dollars or euros is already in pesos here; its own
+      // figure beside it, so "$ 98" does not read as dollars (Jose, 2026-12-31).
+      note: found.currency !== data.currency
+        ? fill(data.words['report.accounts.own'], { amount: formatForReading(found.own, found.currency) })
+        : undefined,
     }));
 
   return {

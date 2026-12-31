@@ -9006,6 +9006,13 @@ with testers runs; the paywall is finished after them.
     eToro) has no share and a line saying it is not spending; a category whose
     refunds passed its spending shows what came back, in positive, at the end.
     `slicesOf` (the donut) is unchanged.
+  - **The Reporte reads plainly** (Jose, 2026-12-31): pesos whole with "$"
+    on screen and in its notes (`formatForReading`; other currencies keep
+    cents; the spreadsheet keeps exact figures); "Ingresos y gastos" shows
+    every month, sliding sideways past six; "Por cuenta" gives a dollar or
+    euro account's own figure beside its pesos (they were always in pesos:
+    Global66 USD spent US$ 0,03 = $ 98 in 2026) and shares to one decimal;
+    "Gastos que se repiten" and several about texts reworded.
   - **At 8 p.m. what still waits in Por revisar rings**
     (`ReviewEveningService`): one movement opens itself (`/review?proposal=`),
     several open the list unfolded (`?open=pending`); saving the last takes

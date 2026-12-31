@@ -7,7 +7,7 @@
  * screen and in the spreadsheet.
  */
 
-import { formatMoney } from '../database/money';
+import { formatForReading } from '../database/money';
 import { inflationReference } from '../inflation/inflation';
 import { monthName } from '../filters/period';
 import type { Block, ComparisonBlock, RankedBlock, Section, TrendBlock } from './blocks';
@@ -145,7 +145,7 @@ export const yieldHeadline: Section<YieldsReportData> = data => {
 
   const figures: Extract<Block, { kind: 'figures' }>['figures'] = [
     { label: words['report.yields.net'], value: money(Math.round(net), data.currency), tone: net >= 0 ? 'good' : 'bad',
-      note: estimated !== 0 ? fill(words['report.yields.net.withEstimate'], { amount: formatMoney(Math.round(estimated), data.currency) }) : undefined },
+      note: estimated !== 0 ? fill(words['report.yields.net.withEstimate'], { amount: formatForReading(Math.round(estimated), data.currency) }) : undefined },
     {
       label: words['report.yields.perDay'],
       value: money(Math.round(net / days), data.currency),
@@ -344,14 +344,14 @@ export const yieldVersusInflation: Section<YieldsReportData> = data => {
         label: words['report.yields.inflation.took'],
         value: money(took, data.currency),
         tone: 'warn',
-        note: fill(words['report.yields.inflation.tookNote'], { amount: formatMoney(Math.round(averageBase), data.currency) }),
+        note: fill(words['report.yields.inflation.tookNote'], { amount: formatForReading(Math.round(averageBase), data.currency) }),
       },
       {
         label: words['report.yields.inflation.kept'],
         value: money(kept, data.currency),
         tone: kept >= 0 ? 'good' : 'bad',
         note: estimated !== 0
-          ? fill(words['report.yields.inflation.keptNote.withEstimate'], { amount: formatMoney(Math.round(estimated), data.currency) })
+          ? fill(words['report.yields.inflation.keptNote.withEstimate'], { amount: formatForReading(Math.round(estimated), data.currency) })
           : words['report.yields.inflation.keptNote'],
       },
     ],
@@ -519,7 +519,7 @@ export const yieldGrowth: Section<YieldsReportData> = data => {
       const change = Math.round((totals.get(month) ?? 0) - start);
       if (at > 0) earnedSince += earned.get(month) ?? 0;
       const moved = Math.round(change - earnedSince);
-      const show = (minor: number) => formatMoney(Math.abs(minor), data.currency);
+      const show = (minor: number) => formatForReading(Math.abs(minor), data.currency);
       const says = at === 0 ? fill(data.words['report.yields.growth.base'], { month: first })
         : [fill(data.words[change >= 0 ? 'report.yields.growth.more' : 'report.yields.growth.less'], { amount: show(change), month: first }),
           fill(data.words[Math.abs(moved) < 100_000 ? 'report.yields.growth.onlyEarned'
@@ -663,8 +663,8 @@ export const yieldVersusBefore: Section<YieldsReportData> = data => {
     const is = capital(key, data.period.from ?? before.period.to!, nowEnd);
     if (was <= 0 && is <= 0) return undefined;
     return fill(data.words['report.yields.versusBefore.base'], {
-      before: formatMoney(Math.round(was), data.currency),
-      now: formatMoney(Math.round(is), data.currency),
+      before: formatForReading(Math.round(was), data.currency),
+      now: formatForReading(Math.round(is), data.currency),
     });
   };
 
@@ -783,10 +783,10 @@ function growthLine(data: YieldsReportData): string | null {
   const change = Math.round(((to - from) / from) * 1000) / 10;
   return fill(data.words['report.yields.note.growth'], {
     month: monthLabel(all[0], data.locale),
-    from: formatMoney(Math.round(from), data.currency),
-    to: formatMoney(Math.round(to), data.currency),
+    from: formatForReading(Math.round(from), data.currency),
+    to: formatForReading(Math.round(to), data.currency),
     change: `${change > 0 ? '+' : ''}${change.toLocaleString(data.locale)} %`,
-    earned: formatMoney(Math.round(yielded), data.currency),
+    earned: formatForReading(Math.round(yielded), data.currency),
   });
 }
 
@@ -830,7 +830,7 @@ export const yieldNotes: Section<YieldsReportData> = data => {
     lines.push({
       tone: 'warn',
       text: fill(words['report.yields.note.estimated'], {
-        amount: formatMoney(Math.round(sum(guessed.map(day => data.inReportCurrency(day.net_minor, day.account_id, day.on_date) ?? 0))), data.currency),
+        amount: formatForReading(Math.round(sum(guessed.map(day => data.inReportCurrency(day.net_minor, day.account_id, day.on_date) ?? 0))), data.currency),
         accounts: accounts.join(', '),
         when,
       }),
@@ -847,7 +847,7 @@ export const yieldNotes: Section<YieldsReportData> = data => {
     const months = new Set(fromBank.map(day => `${day.account_id}|${day.on_date.slice(0, 7)}`)).size;
     lines.push({
       text: fill(words[months === 1 ? 'report.yields.note.bank.one' : 'report.yields.note.bank'], {
-        amount: formatMoney(Math.round(sum(fromBank.map(day => data.inReportCurrency(day.gross_minor, day.account_id, day.on_date) ?? 0))), data.currency),
+        amount: formatForReading(Math.round(sum(fromBank.map(day => data.inReportCurrency(day.gross_minor, day.account_id, day.on_date) ?? 0))), data.currency),
         count: months,
         accounts: names.join(', '),
       }),
@@ -862,7 +862,7 @@ export const yieldNotes: Section<YieldsReportData> = data => {
     const perDay = net / daysSoFar;
     lines.push({
       text: fill(words['report.yields.note.projection'], {
-        amount: formatMoney(Math.round(perDay * daysBetween(from, to)), data.currency),
+        amount: formatForReading(Math.round(perDay * daysBetween(from, to)), data.currency),
       }),
     });
   }
@@ -874,7 +874,7 @@ export const yieldNotes: Section<YieldsReportData> = data => {
     const when = owed.filter(day => paidOf(day) > 0).map(day => day.paid_on!).sort()[0];
     lines.push({
       text: fill(words['report.yields.note.pending'], {
-        amount: formatMoney(Math.round(owedTotal), data.currency),
+        amount: formatForReading(Math.round(owedTotal), data.currency),
         date: new Date(`${when}T12:00:00`).toLocaleDateString(data.locale, { day: 'numeric', month: 'long' }),
       }),
     });

@@ -86,6 +86,7 @@ export const REPORT_KEYS = [
 
   'report.accounts',
   'report.accounts.row',
+  'report.accounts.own',
 
   'report.caps',
   'report.caps.row',

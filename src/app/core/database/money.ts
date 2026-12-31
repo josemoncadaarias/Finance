@@ -262,3 +262,13 @@ export function parseTypedAmountToMinor(raw: string, minorUnits: number = DEFAUL
 
   return parseAmountToMinor(plain, minorUnits);
 }
+
+/**
+ * An amount for reading on a screen that sums things up (the Reporte): pesos in
+ * whole pesos with "$", as the caps' notice shows them (Jose, 2026-12-31: no
+ * ",00"); any other currency keeps its cents. Spreadsheets keep the exact figure.
+ */
+export function formatForReading(minor: number, currencyCode: string, options: { withSymbol?: boolean } = {}): string {
+  if (currencyCode === 'COP') return formatMoney(Math.round(minor / 100), 'COP', { ...options, minorUnits: 0 });
+  return formatMoney(minor, currencyCode, options);
+}

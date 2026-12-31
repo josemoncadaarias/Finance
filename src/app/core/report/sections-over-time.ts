@@ -13,7 +13,7 @@
 
 import { slicesOf, totalsOf, type Movement } from '../../features/movements/group-movements';
 import { monthName } from '../filters/period';
-import { formatMoney } from '../database/money';
+import { formatForReading } from '../database/money';
 import {
   count, money, percent,
   type ComparisonBlock, type NoteBlock, type RankedBlock, type Section, type TrendBlock,
@@ -451,7 +451,7 @@ export const recurringSpending: Section<ReportData> = data => {
     note: fill(data.words['report.recurring.each'], {
       months: found.months.size,
       of: months.length,
-      average: formatMoney(Math.round(found.total / found.months.size), data.currency),
+      average: formatForReading(Math.round(found.total / found.months.size), data.currency),
     }),
   }));
 
@@ -467,7 +467,7 @@ export const recurringSpending: Section<ReportData> = data => {
     rows,
     totalLabel: fill(data.words['report.recurring.total'], {
       share: allSpending > 0 ? Math.round((subtotal / allSpending) * 100) : 0,
-      average: formatMoney(Math.round(subtotal / months.length), data.currency),
+      average: formatForReading(Math.round(subtotal / months.length), data.currency),
     }),
     total: money(subtotal, data.currency),
   };
@@ -631,7 +631,7 @@ export const repeatedCharges: Section<ReportData> = data => {
       customIconId: one.customIconId,
       flow: 'out' as const,
       note: fill(data.words['report.repeated.each'], {
-        amount: formatMoney(one.middle, data.currency),
+        amount: formatForReading(one.middle, data.currency),
       }),
     })),
     totalLabel: data.words['report.repeated.total'],
