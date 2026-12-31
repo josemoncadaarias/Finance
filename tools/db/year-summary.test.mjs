@@ -119,7 +119,7 @@ test('the year\'s sections sit right under the headline', () => {
   assert.ok(reportSectionFree('year'), 'the card the notice promises is free');
 });
 
-test('debts paid: money into cards and loans, never between two debts or someone else\'s', async () => {
+test('debts paid: money into cards and loans, never between two debts', async () => {
   const db = new NodeSqlDriver();
   await migrate(db, MIGRATION_SOURCES);
   const now = () => '2026-12-31T12:00:00Z';
@@ -135,8 +135,8 @@ test('debts paid: money into cards and loans, never between two debts or someone
   await pay(bank, card, '2026-12-31', 250_000.5);
   await pay(bank, card, '2025-12-31', 999);      // the year before
   await pay(card2, card, '2026-06-01', 777);     // one debt to another
-  await pay(bank, theirs, '2026-06-01', 555);    // someone else's card
-  assert.equal(await debtPaidInYear(db, 2026), pesos(1_250_000.5));
+  await pay(bank, theirs, '2026-06-01', 555);    // a card not in the person's name still counts: money paid
+  assert.equal(await debtPaidInYear(db, 2026), pesos(1_250_555.5));
 
   const yields = new YieldsRepository(db, now);
   await yields.adjust({ account_id: bank, on_date: '2026-09-10', amount_minor: pesos(300), kind: 'cashback' });
@@ -226,4 +226,23 @@ test('by account: a dollar account is in pesos, with its own figure beside it', 
   assert.match(row.note, /0,03/);
   assert.equal(block.rows.find(r => r.label === 'Cuenta').note, undefined);
   assert.equal(row.share, 0.1);
+});
+
+test('the growth chart reads only the person\'s own accounts: one not theirs that joined late does not cut it', async () => {
+  const { yieldGrowth } = await import('../../src/app/core/report/sections-yields.ts');
+  const day = (account_id, product_id, on_date, balance, net) => ({ account_id, product_id, on_date, balance_minor: pesos(balance), net_minor: pesos(net), actual_net_minor: null, gross_minor: pesos(net), withholding_minor: 0, estimated: false, estimatedBase: false });
+  const data = {
+    period: { kind: 'year', from: '2026-01-01', to: '2026-12-31' }, today: '2026-12-31', locale: 'es-CO', words: TEST_WORDS, currency: 'COP',
+    account: null,
+    accounts: [{ id: 1, is_mine: 1, type: 'debit' }, { id: 2, is_mine: 0, type: 'debit' }],
+    investments: [], inReportCurrency: minor => minor,
+    days: [
+      day(1, 10, '2026-09-30', 1_000_000, 100), day(1, 10, '2026-10-31', 1_100_000, 100),
+      day(1, 10, '2026-11-30', 1_200_000, 100), day(1, 10, '2026-12-31', 1_300_000, 100),
+      day(2, 20, '2026-11-30', 500_000, 10), day(2, 20, '2026-12-31', 500_010, 10),
+    ],
+  };
+  const block = yieldGrowth(data);
+  assert.equal(block.points[0].label.startsWith('Septiembre'), true, 'starts with the own account, not the late one');
+  assert.equal(block.points.at(-1).value.minor, pesos(300_000), 'the other account adds nothing');
 });

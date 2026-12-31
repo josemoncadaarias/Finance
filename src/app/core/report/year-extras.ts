@@ -1,8 +1,10 @@
 /**
  * What the year's summary reads beyond the movements (`sections-year.ts`),
  * against the database. No Angular, so the tests run it on a real SQLite
- * engine. Only the person's own accounts (`is_mine`): what an account of
- * someone else earns or pays is theirs (Jose, 2026-12-30).
+ * engine. Generic for anyone: an account marked as not the person's own
+ * (`is_mine` off) counts in what was spent and paid, like any account, and
+ * stays out of yields, cashback and the 4x1000, which are the account
+ * holder's (Jose, 2026-12-31).
  */
 
 import type { SqlDriver } from '../database/sql-driver';
@@ -24,7 +26,6 @@ export async function debtPaidInYear(db: SqlDriver, year: number): Promise<numbe
      JOIN transactions other ON other.transfer_id = t.transfer_id AND other.id <> t.id
      JOIN accounts b ON b.id = other.account_id
      WHERE t.occurred_on BETWEEN ? AND ? AND t.amount_minor > 0 AND t.transfer_id IS NOT NULL
-       AND a.is_mine = 1
        AND (a.type = 'credit' OR a.id IN (SELECT account_id FROM loans))
        AND NOT (b.type = 'credit' OR b.id IN (SELECT account_id FROM loans))`,
     [`${year}-01-01`, `${year}-12-31`]);
