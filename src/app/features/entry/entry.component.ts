@@ -42,7 +42,7 @@ import { ComposeService } from '../../core/ui/compose.service';
 import { SavedBannerService, type Said, type SavedTarget } from '../../core/ui/saved-banner.service';
 import type { TranslationKey } from '../../core/i18n/translations';
 import type { AccountRow, CategoryKind, CategoryRow, TransactionRow } from '../../core/database/types';
-import { deriveRateScaled, formatMoney } from '../../core/database/money';
+import { formatMoney } from '../../core/database/money';
 import { AmountBuffer } from './amount-buffer';
 import { cardStatement } from '../../core/cards/statement';
 import { bankFigures, cardMovements } from '../../core/cards/card-data';
@@ -54,6 +54,7 @@ import { chargeOf, ownTransferFree, type GmfPrefs } from '../../core/gmf/gmf';
 import { chosenCategory, dropGmf, gmfCategory, gmfOfMovement, readPrefs, usedInMonth, uvtOn, writeGmf, writePrefs, type GmfRow } from '../../core/gmf/gmf-data';
 import { DEFAULT_SCOPE, rewriteScoped, scopeOfMovement, usualScope, writeScoped, type EntryScope } from '../../core/yields/entry-scope';
 import { transferEffect } from '../../core/transfers/transfer-effect';
+import { transferInPesos } from '../../core/transfers/transfer-pesos';
 import { accrueAllAndSettle, accrueAndSettle } from '../../core/yields/cdt';
 import { TaxParametersRepository } from '../../core/database/repositories/tax-parameters.repository';
 import { usualNote, type NoteContext } from '../../core/notes/usual-note';
@@ -3168,8 +3169,9 @@ export class EntryComponent implements OnInit, OnDestroy {
 
     // Across currencies the two amounts differ, and the rate between them is
     // worth keeping: it is the rate the provider actually applied that day,
-    // which cannot be looked up afterwards.
-    const rateScaled = this.crossesCurrency() ? deriveRateScaled(out, into) : null;
+    // which cannot be looked up afterwards. Which leg carries it, and what
+    // each is worth in pesos, depends on which side is in pesos.
+    const value = transferInPesos(this.currency(), this.crossesCurrency() ? this.targetCurrency() : this.currency(), out, into);
 
     const transfers = new TransfersRepository(this.database.driver);
     const transfer = {
@@ -3179,15 +3181,18 @@ export class EntryComponent implements OnInit, OnDestroy {
         account_id: this.accountId()!,
         product_id: this.splitAccount() ? this.productId() : null,
         amount_minor: out,
+        rate_scaled: value.from.rate_scaled,
+        amount_base_minor: value.from.amount_base_minor,
+        rate_source: value.from.rate_source,
         scope: this.fromScope(),
       },
       to: {
         account_id: this.toAccountId()!,
         product_id: this.splitTarget() ? this.toProductId() : null,
         amount_minor: into,
-        rate_scaled: rateScaled,
-        amount_base_minor: this.crossesCurrency() ? out : undefined,
-        rate_source: rateScaled === null ? null : ('derived' as const),
+        rate_scaled: value.to.rate_scaled,
+        amount_base_minor: value.to.amount_base_minor,
+        rate_source: value.to.rate_source,
         scope: this.toScope(),
       },
       source: 'manual' as const,

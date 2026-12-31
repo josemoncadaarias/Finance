@@ -53,11 +53,16 @@ test('round-trips every amount back to the same string', () => {
   assert.equal(minorToDecimalString(0), '0.00');
 });
 
-test('formats COP with two decimals, the way Monefy shows it', () => {
+test('formats COP in whole pesos when it has no cents, with its cents when it has them', () => {
+  // Jose, 2026-12-31: no ",00" on every figure (it replaced two decimals always).
   const formatted = formatMoney(-5020000, 'COP');
-  assert.match(formatted, /50\.200,00/);
+  assert.match(formatted, /50\.200$/);
   assert.match(formatted, /-/);
   assert.equal(formatMoney(942128, 'COP', { withSymbol: false }), '9.421,28');
+  // A file keeps both decimals on every figure.
+  assert.equal(formatMoney(-5020000, 'COP', { withSymbol: false, exact: true }), '-50.200,00');
+  // Other currencies always show their cents.
+  assert.equal(formatMoney(9800, 'USD', { withSymbol: false }), '98,00');
   assert.match(formatMoney(2373, 'USD', { locale: 'en-US' }), /23\.73/);
 });
 

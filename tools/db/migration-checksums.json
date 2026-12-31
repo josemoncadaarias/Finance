@@ -69,5 +69,6 @@
   "068_ipc_to_november_2026.sql": "e90f4469cae55b26fa80fff9865dcab2129b8b467398797a2294ec85ba419da2",
   "069_an_account_is_mine_and_its_bank_still_charges.sql": "f39a77c527b6e166b5f09097aa36fd90fdf5eb9f08498d6977205169b46ea77b",
   "070_uvt_2027.sql": "20d9a72c185ce662014c1b42fae1d833abb1b26a5ef884b84fd27fd6c645ad4b",
-  "071_what_the_bank_paid_a_month.sql": "1b7562b2046de499646fea4107e4e06e7aa80a18340872f2f5551bad72d29e66"
+  "071_what_the_bank_paid_a_month.sql": "1b7562b2046de499646fea4107e4e06e7aa80a18340872f2f5551bad72d29e66",
+  "072_peso_figures_that_follow_the_amount.sql": "87139164aa0e773d12c448c67d10dde01fb27bc96c81fafc3680a94a85499a42"
 }

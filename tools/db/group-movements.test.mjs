@@ -91,9 +91,11 @@ test('income comes first, then everything that left', () => {
     movement({ date: '2026-09-08', label: 'Ahorros', amount: 500000 }),
   ], 'category');
 
-  assert.deepEqual(groups.map(g => g.title), ['Salario', 'Ahorros', "A 'ARQ'", 'Casa']);
-  // Transfers are not a tier of their own: they sort among what left, by size.
-  assert.deepEqual(groups.map(g => g.flow), ['in', 'in', 'moved', 'out']);
+  assert.deepEqual(groups.map(g => g.title), ['Salario', 'Ahorros', 'Casa', "A 'ARQ'"]);
+  // Money moved between accounts goes last, after the spending, however large
+  // (review of 2026-12-31: a card's own payment opened its list as if it
+  // were its largest spending).
+  assert.deepEqual(groups.map(g => g.flow), ['in', 'in', 'out', 'moved']);
 });
 
 test('within a group, either the newest or the biggest leads', () => {

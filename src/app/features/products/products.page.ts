@@ -479,6 +479,7 @@ export class ProductsPage {
     if (line.rate?.requires_monthly_spend_minor) parts.push(this.i18n.t('products.conditional'));
     if (line.products.length === 1 && line.products[0].kind === 'cdt') parts.push('CDT');
     if (line.account.currency_code !== 'COP') parts.push(this.i18n.t('products.noWithholding'));
+    if (line.account.is_mine === 0) parts.push(this.i18n.t('products.notMine'));
     return parts.join(' · ');
   }
 
@@ -1376,19 +1377,28 @@ export class ProductsPage {
    * and choosing one here would be inventing a figure. The foreign ones are
    * listed on their own instead — the same rule net worth follows.
    */
-  readonly copTotalMinor = computed(() => this.copLines()
+  readonly copTotalMinor = computed(() => this.ownCopLines()
     .reduce((sum, line) => sum + line.availableMinor, 0));
 
   /** What every peso account earned on the last day worked out. */
-  readonly earnedLastDayMinor = computed(() => this.copLines()
+  readonly earnedLastDayMinor = computed(() => this.ownCopLines()
     .reduce((sum, line) => sum + line.lastDayMinor, 0));
+
+  /**
+   * The peso accounts in the person's own name: the only ones whose interest
+   * is theirs. An account marked "Está a mi nombre" off (someone else's,
+   * followed in the app) is still listed with what it earned, but its
+   * interest never joins the person's totals - the same rule the tax side
+   * follows (Jose, 2026-12-31: "lo que no tengo en cuenta son rendimientos").
+   */
+  readonly ownCopLines = computed(() => this.copLines().filter(line => line.account.is_mine !== 0));
 
   /**
    * What the peso accounts have earned so far this month - every day worked
    * out in it, net of withholding - for the line under the total (Jose,
    * 2026-10-02: one day's yield said little; the month so far says more).
    */
-  readonly earnedThisMonthMinor = computed(() => this.copLines()
+  readonly earnedThisMonthMinor = computed(() => this.ownCopLines()
     .reduce((sum, line) => sum + line.monthMinor, 0));
 
   /** "octubre", for that line. */

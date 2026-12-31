@@ -373,7 +373,7 @@
         @if (hiddenGroups() > 0) {
           <div class="more">
             <button type="button" (click)="showMore()">
-              {{ 'summary.showMoreGroups' | t:{ count: hiddenGroups() } }}
+              {{ moreGroupsKey() | t:{ count: hiddenGroups() } }}
             </button>
           </div>
         }

@@ -50,6 +50,13 @@ export interface DebtIn {
   /** A card: what is left of its last statement, and when it is due. */
   statementLeftMinor: number;
   dueOn: string | null;
+  /**
+   * A card: what it carries past its payment day - what is left of a
+   * statement whose day has passed - the only part a bank charges interest
+   * on. 0 while the statement is up to date. Not given: the whole balance
+   * (the reading before 2026-12-31).
+   */
+  carriedMinor?: number;
 }
 
 /** The rate of one month from an E.A. */
@@ -57,10 +64,20 @@ export function monthlyRate(rateScaled: number): number {
   return Math.pow(1 + rateScaled / EA_SCALE, 1 / 12) - 1;
 }
 
-/** What a debt charges in interest this month, at its rate, on what is owed today. */
+/**
+ * What a debt charges in interest this month, at its rate.
+ *
+ * A loan, on what is owed today. A card, only on what it carries past its
+ * payment day: a statement paid whole by its day costs nothing, however much
+ * the card owes. Charging the whole balance said "este mes te cobran $ 123.000
+ * de intereses" to someone who pays the card in full every month (review of
+ * 2026-12-31).
+ */
 export function interestThisMonth(debt: DebtIn): number {
   if (debt.rateScaled === null || debt.balanceMinor <= 0) return 0;
-  return Math.round(debt.balanceMinor * monthlyRate(debt.rateScaled));
+  const charged = debt.kind === 'card' && debt.carriedMinor !== undefined
+    ? Math.min(debt.carriedMinor, debt.balanceMinor) : debt.balanceMinor;
+  return Math.round(charged * monthlyRate(debt.rateScaled));
 }
 
 /**

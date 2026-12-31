@@ -26,7 +26,7 @@ test('an amount reads as dots while hidden, and as itself otherwise', async () =
 test('a file written while hidden carries the real figures', async () => {
   hideAmountsWhen(() => true);
   const inside = await withAmountsShown(() => formatMoney(500_00, 'COP', { withSymbol: false }));
-  assert.equal(inside, '500,00');
+  assert.equal(inside, '500');
   assert.equal(formatMoney(500_00, 'COP', { withSymbol: false }), HIDDEN_AMOUNT, 'and hidden again after');
   hideAmountsWhen(() => false);
 });
