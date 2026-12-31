@@ -39,7 +39,7 @@ test('never more than it holds free today', () => {
     thisMonth: { outMinor: 0, sentMinor: 0 }, payments: [], holdsMinor: P(380_000), keptMinor: 0, today });
   assert.equal(r.capped, true);
   assert.equal(r.leftMinor, P(380_000));
-  assert.equal(r.perDayMinor, P(12_600));
+  assert.equal(r.perDayMinor, 1_266_666, '380.000 over 30 days, to the cent, rounded down');
 });
 
 test('an account fed only by transfers is spent from what it holds, less its goals and payments', () => {

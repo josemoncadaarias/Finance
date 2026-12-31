@@ -12,7 +12,7 @@ import { IonIcon } from '@ionic/angular';
 
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import type { AccountRow, CategoryRow } from '../../core/database/types';
-import { averageBefore, rowsOf, roundedAverage, shiftMonth } from '../../core/limits/limits';
+import { averageBefore, rowsOf, offeredAverage, shiftMonth } from '../../core/limits/limits';
 import { LimitsService } from '../../core/limits/limits.service';
 import { AmountBuffer } from '../entry/amount-buffer';
 import { BadgeComponent } from '../../shared/ui/badge.component';
@@ -94,7 +94,7 @@ export class LimitEditorComponent {
     const rows = await this.limits.rowsFor(ids, `${shiftMonth(today.slice(0, 7), -3)}-01`);
     const own = rowsOf({ id: 0, amountMinor: 1, accountId, warnAt80: false, categoryIds: ids }, rows);
     const average = averageBefore(own, today);
-    this.average.set(average === null ? null : roundedAverage(average));
+    this.average.set(average === null ? null : offeredAverage(average));
   }
 
 

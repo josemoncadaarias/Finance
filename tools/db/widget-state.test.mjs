@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { spendRoom } from '../../src/app/core/assistant/spend-room.ts';
-import { widgetStateOf, wholePesos } from '../../src/app/core/widget/widget-state.ts';
+import { widgetStateOf, pesosToCent } from '../../src/app/core/widget/widget-state.ts';
 
 const P = pesos => Math.round(pesos * 100);
 const words = {
@@ -22,10 +22,10 @@ const room = (spent, today = '2026-11-18') => spendRoom({
   savePct: 20, goalsAskMinor: 0, spentMinor: P(spent), payments: [], today,
 });
 
-test('whole pesos, grouped as the app groups them', () => {
-  assert.equal(wholePesos(P(702_000)), '$ 702.000');
-  assert.equal(wholePesos(P(-120_000.55)), '−$ 120.000');
-  assert.equal(wholePesos(0), '$ 0');
+test('pesos to the cent, grouped as the app groups them', () => {
+  assert.equal(pesosToCent(P(702_000)), '$\u00a0702.000,00');
+  assert.equal(pesosToCent(P(-120_000.55)), '\u2212$\u00a0120.000,55');
+  assert.equal(pesosToCent(5), '$\u00a00,05');
 });
 
 test('a month with money left hands what is left and the month end', () => {
@@ -34,19 +34,19 @@ test('a month with money left hands what is left and the month end', () => {
   assert.equal(s.mode, 'ok');
   assert.equal(s.leftMinor, r.leftMinor);
   assert.equal(s.monthEnd, '2026-11-30');
-  assert.equal(s.line, `De ${wholePesos(r.leftMinor)} libres hasta el 30 de noviembre`);
+  assert.equal(s.line, `De ${pesosToCent(r.leftMinor)} libres hasta el 30 de noviembre`);
   assert.equal(s.hidden, false);
 });
 
 test('the widget divides as the app does: what is left over the days left, today counted', () => {
   // The same rule SpendWidget.perDayOf follows in Java.
-  const javaPerDay = (minor, days) => (minor <= 0 || days <= 0 ? 0 : Math.floor(minor / days / 10_000) * 10_000);
+  const javaPerDay = (minor, days) => (minor <= 0 || days <= 0 ? 0 : Math.floor(minor / days));
   for (const day of ['2026-11-01', '2026-11-18', '2026-11-30']) {
     const r = room(500_000, day);
     assert.equal(javaPerDay(r.leftMinor, r.daysLeft), r.perDayMinor, day);
   }
   const java = readFileSync(new URL('../../android/app/src/main/java/com/josemoncada/finance/SpendWidget.java', import.meta.url), 'utf8');
-  assert.match(java, /return \(minor \/ days \/ 10_000\) \* 10_000;/);
+  assert.match(java, /return minor \/ days;/);
   assert.match(java, /return d - now\.get\(Calendar\.DAY_OF_MONTH\) \+ 1;/);
 });
 
@@ -58,7 +58,7 @@ test('the last day says so', () => {
 test('a month gone over shows what is missing, in red on the phone', () => {
   const s = widgetStateOf(room(2_800_000), words, '30 de noviembre', false);
   assert.equal(s.mode, 'over');
-  assert.equal(s.overFigure, wholePesos(s.leftMinor));
+  assert.equal(s.overFigure, pesosToCent(s.leftMinor));
   assert.ok(s.overFigure.startsWith('−'));
 });
 

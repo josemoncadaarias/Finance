@@ -55,10 +55,12 @@ export interface WidgetState {
   hide: string;
 }
 
-/** "$ 702.000": whole pesos, as the widget writes its own figure. */
-export function wholePesos(minor: number): string {
-  const digits = String(Math.floor(Math.abs(minor) / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${minor < 0 ? '−' : ''}$ ${digits}`;
+/** "$ 702.000,00": pesos to the cent, as the widget writes its own figure. */
+export function pesosToCent(minor: number): string {
+  const abs = Math.abs(minor);
+  const digits = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const cents = String(abs % 100).padStart(2, '0');
+  return `${minor < 0 ? '−' : ''}$ ${digits},${cents}`;
 }
 
 /**
@@ -77,8 +79,8 @@ export function widgetStateOf(room: SpendRoom | null, words: WidgetWords, endLab
     sep: '.',
     title: words.title,
     overTitle: words.overTitle,
-    overFigure: wholePesos(left),
-    line: room && room.daysLeft <= 1 ? words.lineOne(wholePesos(left)) : words.line(wholePesos(left), endLabel),
+    overFigure: pesosToCent(left),
+    line: room && room.daysLeft <= 1 ? words.lineOne(pesosToCent(left)) : words.line(pesosToCent(left), endLabel),
     overLine: words.overLine,
     none: room ? words.none : words.empty,
     stale: words.stale,

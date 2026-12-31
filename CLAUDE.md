@@ -2391,10 +2391,13 @@ Pro's App Store products in RevenueCat.
    for display: balances, totals, the Reporte, the ring's figures, the
    assistant, the debts plan. This undid, the same day, PR #420/#421's
    dropped ",00" and #424's whole-peso totals (`wholeForReading` is gone;
-   `formatForReading` and `differenceForReading` are exact). What stays
-   rounded on purpose is advice the app works out, never a recorded figure:
-   "Puedes gastar hoy" (down to hundreds, `spend-room.ts`) and suggested
-   caps and goals (thousands). The phone notices (caps, reminders, card due,
+   `formatForReading` and `differenceForReading` are exact). Advice the app
+   works out is to the cent too (Jose, same day: "Centavos ahí también"):
+   "Puedes gastar hoy" and the home-screen widget (`perDayOf`, `perDay`,
+   `SpendWidget.perDayOf`: to the cent, rounded down so the days never add
+   up to more than is left), a suggested cap (`suggestedLimit`, the average
+   itself), the form's average (`offeredAverage`) and the emergency fund's
+   figure (`emergencyAmount`). The phone notices (caps, reminders, card due,
    review) keep their earlier "no ,00" (Jose asked it for the caps' notice)
    but still show cents when there are any. The tax simulator's boxes show
    what was typed. Files always kept both decimals.

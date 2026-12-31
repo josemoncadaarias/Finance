@@ -59,10 +59,14 @@ export interface SpendRoom {
   daysLeft: number;
 }
 
-/** A sum spread over the days left, rounded down to whole hundreds of pesos. */
+/**
+ * A sum spread over the days left, to the cent, rounded down so the days
+ * never add up to more than is left (Jose, 2026-12-31: cents here too; it
+ * was rounded down to whole hundreds of pesos).
+ */
 export function perDayOf(minor: number, days: number): number {
   if (minor <= 0 || days <= 0) return 0;
-  return Math.floor(minor / days / 10_000) * 10_000;
+  return Math.floor(minor / days);
 }
 
 /** A share kept in settings: any whole percent from 0 to 90, else the default. */
