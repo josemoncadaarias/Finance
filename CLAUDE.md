@@ -9013,6 +9013,14 @@ with testers runs; the paywall is finished after them.
     euro account's own figure beside its pesos (they were always in pesos:
     Global66 USD spent US$ 0,03 = $ 98 in 2026) and shares to one decimal;
     "Gastos que se repiten" and several about texts reworded.
+  - **"Cómo creció tu dinero desde {mes}"** (the yields summary's growth
+    chart, Jose 2026-12-31): with every account in view it reads only the
+    person's own accounts (`is_mine`), so a partner's account that joined the
+    record late no longer cuts the chart (his 2026 began in November because
+    of it; now September); "ganaste" says it is interest plus what
+    investments went up. Jose's rule the same day: accounts not his count in
+    income, spending, "Por cuenta" and categories; only yields, withholding,
+    4x1000 and tax leave them out.
   - **At 8 p.m. what still waits in Por revisar rings**
     (`ReviewEveningService`): one movement opens itself (`/review?proposal=`),
     several open the list unfolded (`?open=pending`); saving the last takes

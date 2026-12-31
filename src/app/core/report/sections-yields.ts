@@ -489,6 +489,17 @@ function earnedByMonth(data: YieldsReportData, end: string): Map<string, number>
   return totals;
 }
 
+/** The summary over the person's own accounts only (`is_mine`). */
+function onlyMine(data: YieldsReportData): YieldsReportData {
+  const mine = new Set(data.accounts.filter(account => account.is_mine !== 0).map(account => account.id));
+  return {
+    ...data,
+    accounts: data.accounts.filter(account => mine.has(account.id)),
+    days: data.days.filter(day => mine.has(day.account_id)),
+    investments: data.investments.filter(investment => mine.has(investment.account_id)),
+  };
+}
+
 /**
  * How the money grew: what was earning at the close of each month, against
  * the close of the first one. Jose, 2026-09-24: "mostrar una grafica de como
@@ -497,7 +508,11 @@ function earnedByMonth(data: YieldsReportData, end: string): Map<string, number>
  * seventy million is nine bars of the same height. A month that closed
  * below the first is a bar below the line.
  */
-export const yieldGrowth: Section<YieldsReportData> = data => {
+export const yieldGrowth: Section<YieldsReportData> = all0 => {
+  // With every account in view, only the person's own: someone else's account
+  // that joined the record late cut the chart to its months (Jose, 2026-12-31:
+  // his 2026 began in November because of his partner's account).
+  const data = all0.account === null ? onlyMine(all0) : all0;
   const end = lastMonth(data);
   const totals = balanceByMonth(data, end);
   const all = growthMonths(data, end);
