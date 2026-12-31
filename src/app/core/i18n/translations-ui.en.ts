@@ -947,8 +947,6 @@ export const UI_EN: Record<keyof typeof UI_ES, string> = {
   'chart.spent': 'Spent',
   'chart.more': '{count} more categories',
   'chart.moreOne': '1 more category',
-  'chart.millions': '{n}M',
-  'chart.thousands': '{n}k',
   'chart.tapHint': 'Tap a slice to see what it is and its amount',
   'chart.open': 'See movements',
   'ui.sent': 'Sent',

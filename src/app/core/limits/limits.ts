@@ -162,15 +162,17 @@ export function averageBefore(rows: readonly SpendRow[], today: string): number 
   return total > 0 ? Math.round(total / 3) : null;
 }
 
-/** A figure to offer as a limit: up to a round step (1,000; 10,000 from 100,000; 100,000 from a million). */
-export function roundedLimit(minor: number): number {
-  const step = minor >= 1_000_000_00 ? 100_000_00 : minor >= 100_000_00 ? 10_000_00 : 1_000_00;
-  return Math.ceil(minor / step) * step;
+/**
+ * A figure to offer as a limit: the average itself, to the cent (Jose,
+ * 2026-12-31: cents in suggested caps too; it was rounded up to a round step).
+ */
+export function suggestedLimit(minor: number): number {
+  return Math.round(minor);
 }
 
-/** An average as it is offered in the form: to the thousand. */
-export function roundedAverage(minor: number): number {
-  return Math.round(minor / 1_000_00) * 1_000_00;
+/** An average as it is offered in the form: to the cent (it was to the thousand). */
+export function offeredAverage(minor: number): number {
+  return Math.round(minor);
 }
 
 export function limitStatus(limit: LimitTerms, allRows: readonly SpendRow[], month: string, today: string): LimitStatus {

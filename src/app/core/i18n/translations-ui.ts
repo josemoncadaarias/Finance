@@ -951,8 +951,6 @@ export const UI_ES = {
   'chart.spent': 'Gastaste',
   'chart.more': '{count} categorías más',
   'chart.moreOne': '1 categoría más',
-  'chart.millions': '{n} M',
-  'chart.thousands': '{n} mil',
   'chart.tapHint': "Toca una porción para ver qué categoría es y cuánto suma",
   'chart.open': 'Ver movimientos',
   'ui.sent': 'Enviado',

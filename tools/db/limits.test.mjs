@@ -15,7 +15,7 @@ import { TransactionsRepository } from '../../src/app/core/database/repositories
 import { TransfersRepository } from '../../src/app/core/database/repositories/transfers.repository.ts';
 import { LimitsRepository } from '../../src/app/core/limits/limits.repository.ts';
 import {
-  averageBefore, capWith, crossings, levelOf, stillOver, limitStatus, rowsOf, roundedAverage, roundedLimit, spendOf, spentIn, totalStatus,
+  averageBefore, capWith, crossings, levelOf, stillOver, limitStatus, rowsOf, offeredAverage, suggestedLimit, spendOf, spentIn, totalStatus,
 } from '../../src/app/core/limits/limits.ts';
 
 const P = pesos => Math.round(pesos * 100);
@@ -87,11 +87,10 @@ test('six months of history and the average of the three whole months before', (
   assert.deepEqual(s.history.map(h => h.month), ['2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10']);
   assert.equal(s.history[2].spentMinor, P(1_500_000));
   assert.equal(s.averageMinor, P(1_290_000));
-  assert.equal(roundedLimit(s.averageMinor), P(1_300_000));
+  assert.equal(suggestedLimit(s.averageMinor), P(1_290_000), 'the average itself, to the cent');
   assert.equal(averageBefore([], '2026-10-20'), null);
-  assert.equal(roundedAverage(P(371_666.67)), P(372_000));
-  assert.equal(roundedLimit(P(372_000)), P(380_000));
-  assert.equal(roundedLimit(P(51_200)), P(52_000));
+  assert.equal(offeredAverage(P(371_666.67)), P(371_666.67));
+  assert.equal(suggestedLimit(P(372_000.05)), P(372_000.05));
 });
 
 test('the total of every limit, and how many passed', () => {

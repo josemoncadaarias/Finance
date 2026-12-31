@@ -310,9 +310,9 @@ export class SafeTodayComponent {
     return new Date(y, m - 1, 1).toLocaleDateString(this.i18n.dateLocale(), { month: 'long' });
   }
 
-  /** The row's figure in whole pesos: it is rounded to hundreds anyway. */
+  /** The row's figure, exact with its cents like every other figure. */
   short(minor: number): string {
-    return `$ ${formatMoney(Math.round(minor / 100), 'COP', { withSymbol: false, minorUnits: 0 })}`;
+    return formatMoney(minor, 'COP');
   }
 
   money(minor: number): string {

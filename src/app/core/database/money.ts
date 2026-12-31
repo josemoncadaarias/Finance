@@ -105,13 +105,14 @@ function formatterFor(
 /**
  * Formats an amount for display. This is the only place decimals appear.
  *
- * Pesos with no cents read as whole pesos: "$ 5.714.764", not
- * "$ 5.714.764,00" (Jose, 2026-12-31, replacing the 2026-09-08 rule of two
- * decimals everywhere; 81 % of his peso movements have no cents, and the
- * ",00" on every figure was noise). An amount that does have cents keeps
- * them, so nothing is rounded away. Other currencies always show their
- * cents: 98,20 dollars is not 98. Files (CSV, spreadsheets) pass `exact` and
- * keep both decimals on every figure.
+ * Every amount shows its exact figure with both decimals, pesos too:
+ * "$ 5.714.764,00" and "$ 294.807,05" (Jose, 2026-12-31: "en todas las
+ * pantallas quiero ver centavos y decimales", to compare with what the bank
+ * says). Nothing on a screen is rounded to the whole peso, and every figure
+ * reads the same way next to the others. This puts back the 2026-09-08 rule
+ * of two decimals, after a day in which pesos with no cents dropped the
+ * ",00" and totals were rounded. `exact` is still accepted from files (CSV,
+ * spreadsheets), which always kept both decimals.
  */
 /**
  * What an amount reads as while the eye has hidden them (Jose, 2026-10-14):
@@ -151,9 +152,8 @@ export function formatMoney(
   if (!options.shown && amountsHidden()) return HIDDEN_AMOUNT;
   const { locale = 'es-CO', minorUnits = DEFAULT_MINOR_UNITS, withSymbol = true } = options;
   const value = Number(minorToDecimalString(minor, minorUnits));
-  const whole = !options.exact && currencyCode === 'COP' && minorUnits > 0 && minor % 10 ** minorUnits === 0;
 
-  return formatterFor(locale, currencyCode, whole ? 0 : minorUnits, withSymbol).format(value);
+  return formatterFor(locale, currencyCode, minorUnits, withSymbol).format(value);
 }
 
 /** Parses a rate like "4214.00" into its scaled integer form. */
@@ -272,32 +272,17 @@ export function parseTypedAmountToMinor(raw: string, minorUnits: number = DEFAUL
 }
 
 /**
- * An amount for reading on a screen that sums things up (the Reporte): pesos in
- * whole pesos with "$", as the caps' notice shows them (Jose, 2026-12-31: no
- * ",00"); any other currency keeps its cents. Spreadsheets keep the exact figure.
+ * An amount on a screen that sums things up (the Reporte): the exact figure
+ * with its cents, the same as everywhere else (Jose, 2026-12-31).
  */
 export function formatForReading(minor: number, currencyCode: string, options: { withSymbol?: boolean } = {}): string {
-  if (currencyCode === 'COP') return formatMoney(wholeForReading(minor, 'COP') / 100, 'COP', { ...options, minorUnits: 0 });
   return formatMoney(minor, currencyCode, options);
 }
 
 /**
- * An amount as a summing-up screen shows it, still in minor units: pesos
- * rounded to the whole peso, half away from zero; any other currency as it
- * is. What `formatForReading` and the money pipe draw.
+ * One amount less another, exactly, to the cent: "Te sobró" is ingresos less
+ * gastos as both are shown, and both are shown with their cents.
  */
-export function wholeForReading(minor: number, currencyCode: string): number {
-  if (currencyCode !== 'COP') return minor;
-  const whole = Math.sign(minor) * Math.round(Math.abs(minor) / 100) * 100;
-  return whole === 0 ? 0 : whole;
-}
-
-/**
- * One amount less another, as the screen reads them: each rounded the way it
- * is shown before taking one from the other, so the three figures on screen
- * add up (Jose, 2026-12-31: $20.619.700 - $13.531.572 read "Te sobró
- * $7.088.129").
- */
-export function differenceForReading(aMinor: number, bMinor: number, currencyCode: string): number {
-  return wholeForReading(aMinor, currencyCode) - wholeForReading(bMinor, currencyCode);
+export function differenceForReading(aMinor: number, bMinor: number, _currencyCode: string): number {
+  return aMinor - bMinor;
 }

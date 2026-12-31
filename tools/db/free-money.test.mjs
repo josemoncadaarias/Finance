@@ -71,8 +71,8 @@ test('the free money adds up as the card says (39m)', () => {
   assert.equal(free.daysLeft, 13);
 });
 
-test('per day: rounded down to whole hundreds, nothing when nothing is free', () => {
-  assert.equal(perDay(P(950_000), 13), P(73_000));
+test('per day: to the cent, rounded down, nothing when nothing is free', () => {
+  assert.equal(perDay(P(950_000), 13), 7_307_692);
   assert.equal(perDay(P(650_000), 13), P(50_000));
   assert.equal(perDay(-P(100), 13), 0);
 });

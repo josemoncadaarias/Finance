@@ -79,7 +79,7 @@ test('what is spent a month: whole months only, from the first one on record', (
   ];
   assert.equal(monthlySpend(rows, '2026-10-20'), P(3_300_000));
   assert.equal(emergencyAmount(P(3_300_000), 6), P(19_800_000));
-  assert.equal(emergencyAmount(P(3_301_234.56), 3), P(9_904_000));
+  assert.equal(emergencyAmount(P(3_301_234.56), 3), P(9_903_703.68));
 });
 
 async function world() {

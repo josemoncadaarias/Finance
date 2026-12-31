@@ -53,10 +53,11 @@ test('round-trips every amount back to the same string', () => {
   assert.equal(minorToDecimalString(0), '0.00');
 });
 
-test('formats COP in whole pesos when it has no cents, with its cents when it has them', () => {
-  // Jose, 2026-12-31: no ",00" on every figure (it replaced two decimals always).
+test('formats COP to the cent, with both decimals on every figure', () => {
+  // Jose, 2026-12-31: "en todas las pantallas quiero ver centavos y decimales".
   const formatted = formatMoney(-5020000, 'COP');
-  assert.match(formatted, /50\.200$/);
+  assert.match(formatted, /50\.200,00$/);
+  assert.equal(formatMoney(29480705, 'COP', { withSymbol: false }), '294.807,05');
   assert.match(formatted, /-/);
   assert.equal(formatMoney(942128, 'COP', { withSymbol: false }), '9.421,28');
   // A file keeps both decimals on every figure.

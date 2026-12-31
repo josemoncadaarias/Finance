@@ -328,7 +328,7 @@
                   <b>{{ filter.grouping() === 'date' ? dayHeading(group.key) : group.title }}</b>
                   <small>{{ countOf(group.count) }}</small>
                 </span>
-                <span class="total" [class]="toneOf(group.flow)">{{ signed(group.totalBaseMinor, store.currency(), true) }}</span>
+                <span class="total" [class]="toneOf(group.flow)">{{ signed(group.totalBaseMinor, store.currency()) }}</span>
                 <ion-icon class="ui-chev" [name]="store.isCollapsed(group.key) ? 'chevron-down-outline' : 'chevron-up-outline'"></ion-icon>
               </div>
             }

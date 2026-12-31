@@ -128,7 +128,7 @@ export class DebtPlanPage {
   // --- words ---------------------------------------------------------------
 
   money(minor: number): string {
-    return `$ ${formatMoney(Math.round(minor / 100), 'COP', { withSymbol: false, minorUnits: 0 })}`;
+    return formatMoney(minor, 'COP');
   }
 
   rate(scaled: number): string {

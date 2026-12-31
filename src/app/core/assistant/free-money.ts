@@ -183,10 +183,10 @@ export function freeInAccount(input: {
   return { ...whole, inGoalsMinor: kept, freeMinor: whole.freeMinor - kept };
 }
 
-/** A sum spread over the days left, rounded down to whole hundreds of pesos. */
+/** A sum spread over the days left, to the cent, rounded down (as `perDayOf`). */
 export function perDay(minor: number, days: number): number {
   if (minor <= 0 || days <= 0) return 0;
-  return Math.floor(minor / days / 10_000) * 10_000;
+  return Math.floor(minor / days);
 }
 
 export type Verdict = 'yes' | 'yesButCap' | 'no';

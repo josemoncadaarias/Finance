@@ -208,10 +208,13 @@ test('categories: shares of spending to one decimal, no negative spending, money
   assert.equal(by('Depósitos'), undefined);
 });
 
-test('the Reporte reads pesos whole, with $; other currencies keep their cents', async () => {
-  const { formatForReading } = await import('../../src/app/core/database/money.ts');
-  assert.equal(formatForReading(pesos(9_283_734.6), 'COP').replace(/\s/g, ' '), '$ 9.283.735');
-  assert.equal(formatForReading(pesos(-81_291.48), 'COP').replace(/\s/g, ' '), '-$ 81.291');
+test('the Reporte reads every figure to the cent, with $', async () => {
+  const { formatForReading, differenceForReading } = await import('../../src/app/core/database/money.ts');
+  assert.equal(formatForReading(pesos(9_283_734.6), 'COP').replace(/\s/g, ' '), '$ 9.283.734,60');
+  assert.equal(formatForReading(pesos(-81_291.48), 'COP').replace(/\s/g, ' '), '-$ 81.291,48');
+  assert.equal(formatForReading(pesos(5_714_764), 'COP').replace(/\s/g, ' '), '$ 5.714.764,00');
+  // "Te sobró" is ingresos less gastos to the cent.
+  assert.equal(differenceForReading(pesos(250_772.15), pesos(8_408_907.08), 'COP'), pesos(250_772.15) - pesos(8_408_907.08));
   assert.match(formatForReading(1234, 'USD'), /12,34/);
 });
 

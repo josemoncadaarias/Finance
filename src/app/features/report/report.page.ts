@@ -325,7 +325,7 @@ export class ReportPage {
     return this.percent(value);
   }
 
-  /** Pesos as "$ 1.234.567", whole; other currencies with their cents. */
+  /** Every currency to the cent: "$ 1.234.567,05". */
   private money(minor: number, currency: string): string {
     return formatForReading(minor, currency);
   }
@@ -458,7 +458,7 @@ export class ReportPage {
   /** What was left in a month: income less spending. */
   leftOf(point: { value: Value; second?: Value }): string {
     if (point.value.kind !== 'money' || point.second?.kind !== 'money') return '';
-    // Each figure as it is shown, then the difference: the three add up on screen.
+    // Income less spending, to the cent, like the two figures beside it.
     return this.show({ ...point.value, minor: differenceForReading(point.second.minor, point.value.minor, point.value.currency) });
   }
 
@@ -630,15 +630,12 @@ export class ReportPage {
     }
   }
 
-  /** "5,4 M", "352 mil": a figure short enough for a line under a title. */
+  /**
+   * The figure on a line under a closed section's title: exact, with its
+   * cents, like the rest of the app (it was "5,4 M" or "352 mil" until
+   * Jose, 2026-12-31: cents on every screen).
+   */
   private short(value: Value): string {
-    if (value.kind !== 'money') return this.show(value);
-    if (amountsHidden()) return HIDDEN_AMOUNT;
-    const units = Math.abs(value.minor) / 100;
-    const sign = value.minor < 0 ? '−' : '';
-    const locale = this.i18n.dateLocale();
-    if (units >= 1_000_000) return sign + this.i18n.t('chart.millions', { n: (units / 1_000_000).toLocaleString(locale, { maximumFractionDigits: 1 }) });
-    if (units >= 1_000) return sign + this.i18n.t('chart.thousands', { n: Math.round(units / 1_000).toLocaleString(locale) });
     return this.show(value);
   }
 

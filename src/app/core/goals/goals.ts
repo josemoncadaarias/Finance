@@ -130,7 +130,7 @@ export function monthlySpend(rows: readonly SpendRow[], today: string, back = 6)
   return Math.round(counted.reduce((sum, minor) => sum + minor, 0) / counted.length);
 }
 
-/** An emergency fund's figure: so many months of what is spent, to the thousand. */
+/** An emergency fund's figure: so many months of what is spent, to the cent. */
 export function emergencyAmount(monthlyMinor: number, months: number): number {
-  return Math.round((monthlyMinor * months) / 1_000_00) * 1_000_00;
+  return Math.round(monthlyMinor * months);
 }

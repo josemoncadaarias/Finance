@@ -148,10 +148,10 @@ public class SpendWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** As `perDayOf` in spend-room.ts: whole hundreds of pesos, never below 0. */
+    /** As `perDayOf` in spend-room.ts: to the cent, rounded down, never below 0. */
     static long perDayOf(long minor, long days) {
         if (minor <= 0 || days <= 0) return 0;
-        return (minor / days / 10_000) * 10_000;
+        return minor / days;
     }
 
     /** Days from today to the month's last day, both counted. */
@@ -165,15 +165,17 @@ public class SpendWidget extends AppWidgetProvider {
         return d - now.get(Calendar.DAY_OF_MONTH) + 1;
     }
 
-    /** "$ 54.000": whole pesos, grouped by the app's own separator. */
+    /** "$ 54.000,25": pesos to the cent, grouped by the app's own separator. */
     static String money(long minor, String symbol, String sep) {
         String digits = Long.toString(Math.abs(minor / 100));
+        long cents = Math.abs(minor % 100);
+        String decimal = ".".equals(sep) ? "," : ".";
         StringBuilder grouped = new StringBuilder();
         for (int at = 0; at < digits.length(); at++) {
             if (at > 0 && (digits.length() - at) % 3 == 0) grouped.append(sep);
             grouped.append(digits.charAt(at));
         }
-        return (minor < 0 ? "−" : "") + symbol + " " + grouped;
+        return (minor < 0 ? "−" : "") + symbol + " " + grouped + decimal + (cents < 10 ? "0" : "") + cents;
     }
 
     private static String today() {

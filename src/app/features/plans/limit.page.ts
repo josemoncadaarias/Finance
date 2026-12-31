@@ -15,7 +15,7 @@ import { IonContent, IonIcon, IonModal } from '@ionic/angular';
 
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { roundedLimit, shiftMonth } from '../../core/limits/limits';
+import { suggestedLimit, shiftMonth } from '../../core/limits/limits';
 import { LimitsService, MONTHS_BACK } from '../../core/limits/limits.service';
 import { fromIsoDay } from '../../core/filters/period';
 import { BadgeComponent } from '../../shared/ui/badge.component';
@@ -84,7 +84,7 @@ export class LimitPage {
   readonly suggestion = computed(() => {
     const s = this.s();
     if (!s || s.averageMinor === null || !this.current()) return null;
-    const figure = roundedLimit(s.averageMinor);
+    const figure = suggestedLimit(s.averageMinor);
     if (figure === s.amountMinor) return null;
     if (s.state !== 'passed' && s.averageMinor <= s.amountMinor) return null;
     return { average: s.averageMinor, figure };

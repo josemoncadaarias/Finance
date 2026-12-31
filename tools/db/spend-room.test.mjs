@@ -30,7 +30,7 @@ test('what comes in, less 20 %, less what was spent and the payments to come (51
   assert.equal(r.leftMinor, P(1_660_000));
   assert.equal(r.daysLeft, 13);
   assert.equal(r.monthEnd, '2026-10-31');
-  assert.equal(r.perDayMinor, P(127_600));
+  assert.equal(r.perDayMinor, 12_769_230, '1.660.000 over 13 days, to the cent, rounded down');
   assert.equal(r.noIncome, false);
 });
 
@@ -58,11 +58,11 @@ test('the money already saved never enters it: only what comes in does', () => {
   assert.equal(a.leftMinor, P(7_200_000));
 });
 
-test('the share kept in settings, and the day rounded down to hundreds', () => {
+test('the share kept in settings, and the day to the cent, rounded down', () => {
   assert.equal(savePctOf(undefined), SAVE_PCT_DEFAULT);
   assert.equal(savePctOf('30'), 30);
   assert.equal(savePctOf('abc'), SAVE_PCT_DEFAULT);
   assert.equal(savePctOf('95'), SAVE_PCT_DEFAULT);
-  assert.equal(perDayOf(P(1_000), 3), P(300));
+  assert.equal(perDayOf(P(1_000), 3), P(333.33));
   assert.equal(perDayOf(-5, 3), 0);
 });

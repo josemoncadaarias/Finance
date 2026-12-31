@@ -246,10 +246,10 @@ export class LoanPage {
     return state === 'overdue' ? 'alert-circle' : 'ellipse-outline';
   }
 
-  /** A round figure with no cents, for amounts the person picks. */
+  /** An amount the person picks, to the cent like every other figure. */
   whole(minor: number): string {
     if (amountsHidden()) return HIDDEN_AMOUNT;
-    return new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(minor / 100);
+    return new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(minor / 100);
   }
 
   fewerLine(count: number): string {

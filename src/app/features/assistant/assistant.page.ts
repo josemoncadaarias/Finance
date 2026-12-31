@@ -481,11 +481,11 @@ export class AssistantPage {
   // Words on screen
   // ---------------------------------------------------------------------------
 
-  /** Whole pesos, "$ 45.000"; hidden with the eye. */
+  /** Pesos to the cent, "$ 45.000,00"; hidden with the eye. */
   pesos(minor: number): string {
     if (amountsHidden()) return HIDDEN_AMOUNT;
-    const whole = Math.round(Math.abs(minor) / 100);
-    return `${minor < 0 ? '−' : ''}$ ${whole.toLocaleString('es-CO')}`;
+    const exact = (Math.abs(minor) / 100).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `${minor < 0 ? '−' : ''}$ ${exact}`;
   }
 
   /** A day in words: "hoy", "ayer", "16 oct". */

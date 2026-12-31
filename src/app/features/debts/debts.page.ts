@@ -144,7 +144,7 @@ export class DebtsPage {
     }
     const now = new Date();
     const at = new Date(now.getFullYear(), now.getMonth() + plan.months, 1);
-    const pesos = (minor: number) => `$\u00a0${formatMoney(Math.round(minor / 100), 'COP', { withSymbol: false, minorUnits: 0 })}`;
+    const pesos = (minor: number) => formatMoney(minor, 'COP');
     this.planLine.set(this.i18n.t('ui.debts.plan.line', {
       amount: pesos(plan.extraMinor), saved: pesos(plan.savedMinor),
       month: this.i18n.t('ui.plan.monthYear', { month: monthName(at, this.i18n.dateLocale()), year: at.getFullYear() }),

@@ -384,6 +384,7 @@ next run's) and keep this table up to date:
 | 1.0.1251 | `cdcee05` (2026-12-30) | #416: the tax simulator's boxes for what the app has no record of: yields (a fund's realized return) with their withholding, cashback and 4x1000, added on their own to casilla 58, the withholding and the 4x1000; bringing the app's figures in never erases them |
 | 1.0.1255 | squash of #423 (2026-12-31) | #423: the Reporte's "En qué gastaste" split into three lists - spending only (total = Gastos), "De dónde entró tu dinero" and "Lo que pasaste a tus ahorros"; "<0,1 %" for tiny shares |
 | 1.0.1257 | squash of #424 (2026-12-31) | #424: the seven points of Jose's check of 1.0.1256 (2026-12-31): Rendimientos with every account in view is over the person's own accounts only (`buildYieldsReport`, a note names the one left out), so "Intereses acumulados" equals the year summary's interest (his $9.706 gap was an account not in his name); money back under an expense category is a refund on any account (`flowOf(..., categoryKind)`: his 4x1000 refunds left "De dónde entró tu dinero"); every comparison says "Antes: X. Ahora: Y." and "Categorías, antes y ahora" says when it compares the same days; "Te sobró"/"Ingresos menos gastos"/"Mes en que más te sobró" are the difference of the two figures as shown (`differenceForReading`); "Lo que gastaste por cuenta" with "Total gastado"; the money pipe (Inicio's card, Cuentas, Deudas) and a list group's total read in whole pesos, a single movement keeps its cents; every notification channel made at start from `core/notifications/channels.ts` and the plugin's "Default" deleted. `audit-money-report.mjs` brought up to #423 (all agree); `audit-yields-report.mjs` still has its old 63 differences from its fixed 2026-09-24 date, as on main |
+| 1.0.1259 | squash of #425 (2026-12-31) | #425: every figure on every screen to the cent with both decimals, pesos too ("$ 5.714.764,00"; Jose: "al centavo exacto para poder comparar con lo que me dicen los bancos", "en todas las pantallas"), undoing the whole pesos of #420/#421/#424; "Puedes gastar hoy", the widget, a suggested cap and the emergency fund to the cent too ("Centavos ahí también"); phone notices keep no ",00" but show real cents. Leidy Plata's $56 in 1.0.1257 was a 4x1000 refund of 55,84 netted against the 4x1000 (#424), not rounding |
 | next (1.0.1252) | - | #417, #418, #419 together (Jose, 2026-12-31): the caps' phone notification with Finance's logo and colour, "$" without ",00", a ten-dot bar when opened, its own channel "Topes de gasto", and a tap that opens the cap; a fixed payment made in pieces counts as paid and an account holding less than its usual payments says it is short for them, not "Gastaste de más"; the year's summary (a 1 January notice and the Reporte's own year sections) |
 
 **Waiting for Jose, or to check on the phone** (a browser cannot show
@@ -2382,16 +2383,25 @@ Pro's App Store products in RevenueCat.
    **Both COP and USD use 2 minor units (cents).** COP was originally going to
    be stored as whole pesos, but 2,313 of the 12,890 backup rows carry cents
    (including opening balances such as `66,750,767.94`), and rounding them
-   would make balances impossible to reconcile against the bank. COP was
-   *displayed* with 2 decimals (Jose, 2026-09-08) until 2026-12-31: since
-   then a peso amount with no cents reads in whole pesos ("$ 5.714.764"),
-   one with cents keeps them, other currencies always show cents, and files
-   (CSV, spreadsheets) pass `exact` and keep both decimals (`formatMoney`;
-   Jose, "Sí, todo", in the review of the whole app). Since Jose's check of 1.0.1256 (2026-12-31: "Saldo hoy 294.807,05"
-   beside "Recibido 8.336.137"), a balance or a total on screen - the
-   money pipe, which only Inicio's card, Cuentas and Deudas use, and the
-   Reporte's `formatForReading` - is rounded to the whole peso
-   (`wholeForReading`); only a single movement in a list keeps its cents.
+   would make balances impossible to reconcile against the bank. **Every
+   figure on every screen shows its exact value with both decimals, pesos
+   too: "$ 5.714.764,00", "$ 294.807,05"** (Jose, 2026-12-31: "Antes
+   necesito todo eso al centavo exacto para poder comparar con lo que me
+   dicen los bancos" and "En todas las pantallas quiero ver centavos y
+   decimales"). Nothing is rounded to the whole peso or shortened ("5,4 M")
+   for display: balances, totals, the Reporte, the ring's figures, the
+   assistant, the debts plan. This undid, the same day, PR #420/#421's
+   dropped ",00" and #424's whole-peso totals (`wholeForReading` is gone;
+   `formatForReading` and `differenceForReading` are exact). Advice the app
+   works out is to the cent too (Jose, same day: "Centavos ahí también"):
+   "Puedes gastar hoy" and the home-screen widget (`perDayOf`, `perDay`,
+   `SpendWidget.perDayOf`: to the cent, rounded down so the days never add
+   up to more than is left), a suggested cap (`suggestedLimit`, the average
+   itself), the form's average (`offeredAverage`) and the emergency fund's
+   figure (`emergencyAmount`). The phone notices (caps, reminders, card due,
+   review) keep their earlier "no ,00" (Jose asked it for the caps' notice)
+   but still show cents when there are any. The tax simulator's boxes show
+   what was typed. Files always kept both decimals.
 
    **A movement's peso figure follows it** (review of 2026-12-31): in a peso
    account it is the amount itself, always, also after a correction
