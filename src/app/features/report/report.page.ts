@@ -21,7 +21,7 @@ import { IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { DatabaseService } from '../../core/database/database.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { amountsHidden, formatMoney, HIDDEN_AMOUNT, withAmountsShown } from '../../core/database/money';
+import { amountsHidden, formatForReading, HIDDEN_AMOUNT, withAmountsShown } from '../../core/database/money';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { JumpComponent } from '../../shared/ui/jump.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
@@ -312,8 +312,9 @@ export class ReportPage {
     return this.i18n.dateLocale().startsWith('es') ? `${number} %` : `${number}%`;
   }
 
+  /** Pesos as "$ 1.234.567", whole; other currencies with their cents. */
   private money(minor: number, currency: string): string {
-    return formatMoney(minor, currency, { withSymbol: false });
+    return formatForReading(minor, currency);
   }
 
   /** How wide to draw a row's bar. Kept off zero so a tiny share still shows. */
@@ -424,9 +425,12 @@ export class ReportPage {
     });
   }
 
-  /** Two bars a month fit six months (mockup 5q). */
+  /**
+   * Every month, two bars each (mockup 5q). Six fit the screen; more slide
+   * sideways (Jose, 2026-12-31: a year showed only July to December).
+   */
   recentPoints(block: Extract<Block, { kind: 'trend' }>): Extract<Block, { kind: 'trend' }>['points'] {
-    return block.points.slice(-6);
+    return block.points;
   }
 
   /** A bar of a pair, against the tallest of either series on show. */

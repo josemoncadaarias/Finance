@@ -220,8 +220,8 @@
                     </div>
                   }
                   @if (block.series && isBoth(block.id)) {
-                    <!-- Ingresos y gastos (5q): two bars a month, the last six. -->
-                    <div class="trend pairs">
+                    <!-- Ingresos y gastos (5q): two bars a month; past six they slide sideways. -->
+                    <div class="trend pairs" [class.scroll]="block.points.length > 6">
                       @for (point of recentPoints(block); track point.label) {
                         <button type="button" class="point" [class.picked]="picked() === point.label"
                                 (click)="pick(point.label)" [attr.aria-label]="point.label">
