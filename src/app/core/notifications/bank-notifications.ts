@@ -196,7 +196,8 @@ export interface AlertNote {
   /**
    * shown, same (rang already for another source), off, empty, notMovement,
    * taught (fits what the person said is not a movement), strict (its source
-   * only takes money that moved), noMoney, noAmount, error.
+   * only takes money that moved), earns (a yield of an account whose yields
+   * the app works out by itself), noMoney, noAmount, error.
    */
   reason: string;
   detail?: string;

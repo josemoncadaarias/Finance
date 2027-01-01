@@ -14,6 +14,7 @@
  * came from the person's own phone.
  */
 
+import { foldText } from '../text/fold-text';
 import { moneyIn } from './read-notice';
 import { verdictOf, type Example, type WordBook } from './word-book';
 
@@ -348,11 +349,12 @@ export function silencedBy(
  * the way the app does: weights of words, never a message or a figure.
  */
 export function quietForPhone(quiet: Quiet, molds: readonly Mold[], names: Record<string, string> = {},
-  book: WordBook | null = null, findLimit = -1): string {
+  book: WordBook | null = null, findLimit = -1, earning: EarningForPhone | null = null): string {
   return JSON.stringify({
     notMolds: quiet.notMolds.map(one => ({ source: one.source, pattern: one.pattern })),
     molds: molds.map(one => ({ source: one.source, pattern: one.pattern })),
     names,
+    ...(earning ? { earning } : {}),
     ...(book ? { book } : {}),
     // How many sources the phone may read in all before it stops finding
     // banks by itself: -1 for no end (Finance Pro), 0 for none.
@@ -373,4 +375,43 @@ export function sourceNames(assigned: ReadonlyMap<string, number>, accounts: rea
     if (name) names[source] = name;
   }
   return names;
+}
+
+/**
+ * What the phone's notice needs to tell a yield already on record (Jose,
+ * 2027-01-01): the sources tied to an account whose yields the app works out
+ * by itself, and every open account's name as `signedBy` reads a bank's
+ * signature ("BoldCF: ..."), each with whether it earns. Read in
+ * MovementAlert.java (`earns`).
+ */
+export interface EarningForPhone {
+  sources: string[];
+  accounts: { whole: string; words: string[]; earns: boolean }[];
+}
+
+/** Words in an account's name that never tell one bank from another; kept in step with PLAIN in notice-proposals.ts. */
+const PLAIN_NAME = new Set([
+  'banco', 'bank', 'app', 'apps', 'mobile', 'movil', 'cuenta', 'cuentas', 'ahorro', 'ahorros', 'tarjeta',
+  'credito', 'debito', 'card', 'pay', 'digital', 'mensajes', 'messages', 'sms', 'online', 'financiera',
+]);
+
+export function earningForPhone(
+  assigned: ReadonlyMap<string, number>,
+  accounts: readonly { id: number; name: string; archived?: number | boolean }[],
+  earning: ReadonlySet<number>,
+): EarningForPhone {
+  const open = accounts.filter(one => !one.archived);
+  const alive = new Set(open.map(one => one.id));
+  const sources = [...assigned].filter(([, id]) => alive.has(id) && earning.has(id)).map(([source]) => source);
+  return {
+    sources,
+    accounts: open.map(one => {
+      const folded = foldText(one.name);
+      return {
+        whole: folded.replace(/[^a-z0-9]+/g, ''),
+        words: folded.split(/[^a-z0-9]+/).filter(word => word.length >= 4 && !PLAIN_NAME.has(word)),
+        earns: earning.has(one.id),
+      };
+    }),
+  };
 }

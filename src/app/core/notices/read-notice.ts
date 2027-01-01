@@ -240,6 +240,32 @@ export function saysWhichWay(text: string, title = ''): boolean {
   return firstOf(folded, OUT) !== null || firstOf(folded, IN) !== null;
 }
 
+/**
+ * Words that say a bank paid the person a yield: interest or returns on
+ * money they keep there. Kept in step with YIELD in MovementAlert.java.
+ */
+const YIELD = [
+  'rendimiento', 'intereses ganados', 'intereses generados', 'ganaste intereses', 'te pagamos intereses',
+  'te abonamos intereses', 'abonamos intereses', 'abono de intereses', 'abono de tus intereses', 'pago de intereses',
+  'pago de tus intereses', 'liquidacion de intereses', 'interest earned', 'earned interest',
+];
+
+/** Words of a debt: interest there is paid BY the person. Kept in step with DEBT in MovementAlert.java. */
+const DEBT = /(^|[^a-z])(credito|prestamo|cuota|deuda|mora|tarjeta|loan|credit card|installment|overdue)/;
+
+/**
+ * Whether a message only reports a yield the bank paid in (Jose, 2027-01-01:
+ * "Recibiste $88.542,20 como abono de rendimientos" rang as "Ingreso
+ * detectado", though the app already works that account's yields out by
+ * itself). Money in, a yield's words, no debt's words. Whether it is worth a
+ * proposal depends on the account, so callers ask that apart.
+ */
+export function saysYieldPaid(text: string, title = ''): boolean {
+  const folded = foldText(`${title} ${text}`);
+  if (!hasAny(folded, YIELD) || DEBT.test(folded)) return false;
+  return readNotice(text, title).direction === 'in';
+}
+
 /** A reminder of something to pay is never a movement, whatever words it uses. */
 const REMINDER = [
   'te recordamos que', 'recordatorio', 'vence', 'vencimiento', 'proximo pago', 'fecha limite', 'reminder', 'is due', 'due on', 'due date',

@@ -22,10 +22,11 @@ import { DatabaseService } from '../database/database.service';
 import { DemoService } from '../demo/demo.service';
 import { AccountsRepository } from '../database/repositories/accounts.repository';
 import { ProposalsRepository } from '../database/repositories/proposals.repository';
+import { YieldsRepository } from '../database/repositories/yields.repository';
 import { BankNotifications, MessageInbox } from '../notifications/bank-notifications';
 import { PaywallService } from '../paywall/paywall.service';
 import { PLAN } from '../paywall/plan';
-import { quietForPhone, sourceNames } from './molds';
+import { earningForPhone, quietForPhone, sourceNames } from './molds';
 import { noticeKey, noticeSource, readNotices, type KeptNotice } from './notice-proposals';
 
 @Injectable({ providedIn: 'root' })
@@ -177,8 +178,12 @@ export class NoticeInboxService {
       // "No es movimiento" on the phone's notice teaches before anything is read.
       const { marked } = await BankNotifications.takeNotMovements().catch(() => ({ marked: [] }));
       await proposals.notMovementsFromPhone(marked);
-      const [quiet, molds, assignedNow, accountsNow] = await Promise.all([
-        proposals.quiet(), proposals.molds(), proposals.sourceAccounts(), new AccountsRepository(db).list()]);
+      const [quiet, molds, assignedNow, accountsNow, yieldAccounts] = await Promise.all([
+        proposals.quiet(), proposals.molds(), proposals.sourceAccounts(), new AccountsRepository(db).list(),
+        new YieldsRepository(db).accounts().catch(() => [])]);
+      // The accounts whose yields the app works out by itself: a bank's
+      // message that only reports one of those yields is already on record.
+      const earning = new Set(yieldAccounts.filter(one => one.enabled).map(one => one.account_id));
       // What every answer taught, rebuilt on each pass so it is never stale.
       const book = await proposals.wordBook(quiet);
       // The phone's notice learns it too, and does not ring for it; it is
@@ -187,7 +192,8 @@ export class NoticeInboxService {
       // itself only while the free allowance or Finance Pro allows it.
       const free = PLAN.noticeSources.free;
       const findLimit = this.pro.unlocked() || !Number.isFinite(free) ? -1 : free;
-      void BankNotifications.setQuiet({ json: quietForPhone(quiet, molds, sourceNames(assignedNow, accountsNow), book, findLimit) }).catch(() => undefined);
+      void BankNotifications.setQuiet({ json: quietForPhone(quiet, molds, sourceNames(assignedNow, accountsNow), book, findLimit,
+        earningForPhone(assignedNow, accountsNow, earning)) }).catch(() => undefined);
       const { caught } = await BankNotifications.caught();
       // Whatever was waiting is about to be in Por revisar: the phone's notice goes.
       void BankNotifications.clearAlerts().catch(() => undefined);
@@ -202,7 +208,7 @@ export class NoticeInboxService {
       for (const notice of thrownAway(caught, dismissed)) known.add(noticeKey(notice));
       // One purchase told by an SMS and by the bank's app is one proposal:
       // a later message joins the one already written.
-      const { fresh: made, joining } = readNotices(caught, known, answers, accounts, recent, { molds, assigned, quiet, book });
+      const { fresh: made, joining } = readNotices(caught, known, answers, accounts, recent, { molds, assigned, quiet, book, earning });
       const joined = await proposals.join(joining);
       if (made.length === 0) {
         // Halves of a transfer between two banks already waiting apart.

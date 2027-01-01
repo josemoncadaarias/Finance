@@ -737,6 +737,23 @@ could not prove.
   `read-notice.ts` and `MovementAlert.java`, kept in step). Test in
   `read-notice.test.mjs` (invented bank). Only messages read after the
   update change.
+- **A yield already worked out by the app is neither rung nor offered**
+  (Jose, 2027-01-01, a screenshot: a bank's SMS "Recibiste $X como abono de
+  rendimientos" rang as "Ingreso detectado"; "eso fue solo un SMS
+  informativo"). That account is in Productos y rendimientos, so the app
+  already puts its yield on record; saving the message would count it twice.
+  Now a message that only reports a yield paid in (`saysYieldPaid` in
+  `read-notice.ts`, `paysYield` in `MovementAlert.java`: "rendimiento", "te
+  abonamos intereses"..., money in, no debt's words - crédito, préstamo,
+  cuota, tarjeta...) is skipped when its account earns in the app
+  (`yield_accounts.enabled`): in `readNotices` (the account `accountFor`
+  chose, `learned.earning`) and on the phone (`earns`: the bank's signature
+  first, then the source's account, from `earningForPhone` handed over in
+  `setQuiet`; log reason `earns`). It still rings and is offered when the
+  account does not earn in the app, when the account is not known, and when
+  the person saved that shape before (a mold). Tests in
+  `yield-notices.test.mjs` (invented banks); the Java checked with the JDK on
+  the same texts. Only messages read after the update change.
 - **A product-only movement can be covered too** (Jose, 2026-12-03, a
   screenshot: a transfer of interest "Solo el producto" from Bold to Pibank
   offered no cover). "Cubrir con {bolsillo}" now shows for a spending or a

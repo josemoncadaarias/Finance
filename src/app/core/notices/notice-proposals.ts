@@ -29,7 +29,7 @@ import type { AccountRow, IsoDate } from '../database/types';
 import type { NewProposal } from '../database/repositories/proposals.repository';
 import { merchantKeyOf } from '../proposals/merchant';
 import { foldText } from '../text/fold-text';
-import { readNotice, saysItHappened, saysWhichWay, type NoticeReading } from './read-notice';
+import { readNotice, saysItHappened, saysWhichWay, saysYieldPaid, type NoticeReading } from './read-notice';
 import { verdictOf, type WordBook } from './word-book';
 import { readWithMolds, silencedBy, type Mold, type Quiet, type TransferMemory } from './molds';
 
@@ -348,7 +348,11 @@ export function readNotices(
   answers: readonly NoticeAnswer[],
   accounts: readonly AccountRow[],
   recent: readonly RecentNotice[] = [],
-  learned: { molds?: readonly Mold[]; assigned?: ReadonlyMap<string, number>; quiet?: Quiet; book?: WordBook } = {},
+  learned: {
+    molds?: readonly Mold[]; assigned?: ReadonlyMap<string, number>; quiet?: Quiet; book?: WordBook;
+    /** The accounts whose yields the app works out by itself (Productos y rendimientos). */
+    earning?: ReadonlySet<number>;
+  } = {},
 ): { fresh: { batch: string; proposal: NewProposal }[]; joining: Joining[] } {
   const molds = learned.molds ?? [];
   const assigned = learned.assigned ?? new Map<string, number>();
@@ -386,6 +390,12 @@ export function readNotices(
     if (reading.amountMinor === null) continue;
 
     const { accountId, from } = accountFor(notice, reading, answers, accounts, assigned, molded?.accountId ?? null);
+    // A yield paid into an account the app already works out by itself is
+    // already on record: saving the bank's message would count it twice
+    // (Jose, 2027-01-01). A shape the person saved before (a mold) still
+    // passes, and so does a yield of an account the app does not work out.
+    if (!molded && accountId !== null && learned.earning?.has(accountId)
+      && reading.direction === 'in' && saysYieldPaid(notice.text, notice.title)) continue;
     const signed = reading.direction === 'in' ? reading.amountMinor : -reading.amountMinor;
     const evidence: NoticeEvidence = {
       kind: 'notification',
