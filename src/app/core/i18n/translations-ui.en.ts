@@ -504,6 +504,7 @@ export const UI_EN: Record<keyof typeof UI_ES, string> = {
   'ui.notifications.alert.notMovement': 'Notice: did not ring, it looked like a code, an offer or a balance',
   'ui.notifications.alert.taught': 'Notice: did not ring, it looks like what you marked "Not a movement"',
   'ui.notifications.alert.strict': 'Notice: did not ring, it does not say money moved',
+  'ui.notifications.alert.earns': 'Notice: did not ring, the app already works out the yields of that account',
   'ui.notifications.out.notMovement': 'Not a movement · you marked it',
   'ui.notifications.out.taught': 'Not offered · looks like what you marked',
   'ui.notifications.out.learned': 'Not offered · it looks like the adverts you marked',

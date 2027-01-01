@@ -508,6 +508,7 @@ export const UI_ES = {
   'ui.notifications.alert.notMovement': "Aviso: no se mostró porque parecía un código, una oferta o un saldo",
   'ui.notifications.alert.taught': "Aviso: no se mostró porque se parece a uno que marcaste como \"No es un movimiento\"",
   'ui.notifications.alert.strict': "Aviso: no se mostró porque no dice que se movió dinero",
+  'ui.notifications.alert.earns': "Aviso: no se mostró porque la app ya calcula los rendimientos de esa cuenta",
   'ui.notifications.out.notMovement': 'No es un movimiento · tú lo marcaste así',
   'ui.notifications.out.taught': "No se mostró · se parece a uno que marcaste",
   'ui.notifications.out.learned': "No se mostró · se parece a la publicidad que marcaste",

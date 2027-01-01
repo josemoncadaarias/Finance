@@ -132,6 +132,77 @@ final class MovementAlert {
             "se encuentra en proceso", "fue enviad", "fue realizad", "fue procesad", "fue depositad", "fue abonad",
             "sera depositad", "sera abonad", "se realizo" };
 
+    /** A yield paid in; kept in step with YIELD in read-notice.ts. */
+    private static final String[] YIELD = {
+            "rendimiento", "intereses ganados", "intereses generados", "ganaste intereses", "te pagamos intereses",
+            "te abonamos intereses", "abonamos intereses", "abono de intereses", "abono de tus intereses", "pago de intereses",
+            "pago de tus intereses", "liquidacion de intereses", "interest earned", "earned interest" };
+    /** A debt's words: interest there is paid by the person; kept in step with DEBT in read-notice.ts. */
+    private static final Pattern DEBT = Pattern.compile(
+            "(^|[^a-z])(credito|prestamo|cuota|deuda|mora|tarjeta|loan|credit card|installment|overdue)");
+
+    /**
+     * Whether a message reports a yield paid in: its words, no debt's, money
+     * in. "Te abonamos intereses" names no direction here (IN has no
+     * "abonamos", read-notice.ts does), so money said to have moved, and not
+     * out, counts as in for a yield.
+     */
+    static boolean paysYield(String folded) {
+        if (!has(folded, YIELD) || DEBT.matcher(folded).find()) return false;
+        int direction = directionOf(folded);
+        return direction == 1 || (direction == 0 && happened(folded));
+    }
+
+    /**
+     * Whether the account a message is about is one whose yields the app
+     * works out by itself (Jose, 2027-01-01: "Recibiste $88.542,20 como
+     * abono de rendimientos" rang as income, and saving it would count that
+     * yield twice). The account is read as `accountFor` in
+     * notice-proposals.ts reads it: the bank's signature first ("BoldCF: ..."),
+     * then the account the person tied the source to. Unknown: false.
+     */
+    static boolean earns(JSONObject quiet, String source, String text) {
+        JSONObject earning = quiet.optJSONObject("earning");
+        if (earning == null) return false;
+        Boolean signed = signedEarns(earning.optJSONArray("accounts"), fold(text));
+        if (signed != null) return signed;
+        JSONArray sources = earning.optJSONArray("sources");
+        if (sources == null) return false;
+        for (int i = 0; i < sources.length(); i += 1) if (source.equals(sources.optString(i))) return true;
+        return false;
+    }
+
+    /** Whether the account the message's first word names earns; null when it names none or several. Kept in step with `signedBy`. */
+    static Boolean signedEarns(JSONArray accounts, String folded) {
+        if (accounts == null) return null;
+        String first = "";
+        int seen = 0;
+        for (String word : folded.split("[^a-z0-9]+")) {
+            if (word.isEmpty()) continue;
+            if (seen++ >= 3) break;
+            if (word.matches(".*[a-z].*")) { first = word; break; }
+        }
+        if (first.length() < 4) return null;
+        JSONObject whole = null;
+        JSONObject starts = null;
+        int wholeCount = 0;
+        int startsCount = 0;
+        for (int i = 0; i < accounts.length(); i += 1) {
+            JSONObject one = accounts.optJSONObject(i);
+            if (one == null) continue;
+            if (first.equals(one.optString("whole"))) { whole = one; wholeCount += 1; }
+            JSONArray words = one.optJSONArray("words");
+            if (words == null) continue;
+            for (int j = 0; j < words.length(); j += 1) {
+                String word = words.optString(j);
+                if (word.length() >= 4 && first.startsWith(word)) { starts = one; startsCount += 1; break; }
+            }
+        }
+        if (wholeCount == 1) return whole.optBoolean("earns");
+        if (startsCount == 1) return starts.optBoolean("earns");
+        return null;
+    }
+
     /** Whether it says money did move, and not that it failed. */
     static boolean happened(String folded) {
         return has(folded, HAPPENED) && !has(folded, DECLINED);
@@ -411,6 +482,12 @@ final class MovementAlert {
         // "$10.000,00" are the same 10.000 (Jose, 2026-10-28: the two halves
         // of one transfer did not pair because one bank wrote the cents).
         String digits = String.valueOf(centsOf(amount));
+        // A yield the app already works out for that account is on record:
+        // no "Ingreso detectado" for it, unless the person saved its shape before.
+        if (direction >= 0 && paysYield(folded) && earns(quiet(context), source, text) && !savedShape(context, source, text)) {
+            note(context, source, at, "earns", null);
+            return;
+        }
 
         try {
             JSONArray rang = array(context, RANG);
@@ -484,6 +561,15 @@ final class MovementAlert {
             // Nothing taught can be read: the message rings as before.
         }
         return null;
+    }
+
+    /** Whether the message fits a shape the person saved as a movement (a mold). */
+    private static boolean savedShape(Context context, String source, String text) {
+        try {
+            return fits(quiet(context).optJSONArray("molds"), source, fold(text.replaceAll("\\s+", " ").trim()));
+        } catch (Exception broken) {
+            return false;
+        }
     }
 
     private static boolean fits(JSONArray shapes, String source, String shaped) {

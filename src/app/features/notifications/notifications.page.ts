@@ -999,6 +999,7 @@ export class NotificationsPage {
       empty: 'ui.notifications.alert.empty', notMovement: 'ui.notifications.alert.notMovement',
       noMoney: 'ui.notifications.alert.noMoney', noAmount: 'ui.notifications.alert.noAmount',
       taught: 'ui.notifications.alert.taught', strict: 'ui.notifications.alert.strict', learned: 'ui.notifications.alert.learned',
+      earns: 'ui.notifications.alert.earns',
     } as const;
     const key = words[near.reason as keyof typeof words] ?? 'ui.notifications.alert.error';
     const said = this.i18n.t(key, { other: near.detail ?? '' });
