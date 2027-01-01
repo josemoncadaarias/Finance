@@ -271,6 +271,30 @@
               </div>
             }
             @if (!many()) { <ng-container *ngTemplateOutlet="dayTpl"></ng-container> }
+            <!-- A cashback: the month it was earned in, which the year's
+                 summary and the income-tax simulator count it in (migration 073). -->
+            @if (asksEarnedMonth()) {
+              <div class="ui-row earned-month">
+                <button type="button" class="head" (click)="choosingEarnedMonth.set(!choosingEarnedMonth())"
+                        [attr.aria-expanded]="choosingEarnedMonth()">
+                  <ion-icon name="time-outline"></ion-icon>
+                  <span class="ui-tx">
+                    <span class="k">{{ 'entry.earnedMonth' | t }}</span>
+                    <b class="wrap">{{ monthTitle(earnedMonth()) }}</b>
+                  </span>
+                  <span class="ui-chip quick">{{ 'entry.earnedMonth.change' | t }}</span>
+                </button>
+                @if (choosingEarnedMonth()) {
+                  <small class="wrap">{{ 'entry.earnedMonth.hint' | t }}</small>
+                  <div class="ui-seg" role="group" [attr.aria-label]="'entry.earnedMonth' | t">
+                    @for (choice of earnedChoices(); track choice.month) {
+                      <button type="button" [class.on]="choice.on" [attr.aria-pressed]="choice.on"
+                              (click)="chooseEarnedMonth(choice.month)"><span>{{ choice.label }}</span></button>
+                    }
+                  </div>
+                }
+              </div>
+            }
             <ng-container *ngTemplateOutlet="noteTpl"></ng-container>
           }
         </div>

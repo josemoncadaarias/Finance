@@ -27,7 +27,7 @@
       <label class="ui-card name" [class.focus]="nameFocused()">
         <span class="ui-lab">{{ 'accounts.currency.name' | t }}</span>
         <input type="text" [value]="name()" [placeholder]="'categories.namePlaceholder' | t"
-               (input)="name.set($any($event.target).value ?? '')"
+               (input)="setName($any($event.target).value ?? '')"
                (focus)="nameFocused.set(true)" (blur)="nameFocused.set(false)">
       </label>
     </div>
@@ -69,6 +69,19 @@
                 [attr.aria-checked]="countsAsReturn()" [attr.aria-label]="'categories.return' | t"
                 (click)="countsAsReturn.set(!countsAsReturn())"></button>
       </div>
+      <!-- Cashback (migration 073): counted in the year's summary and the
+           income-tax simulator, in the month it was earned. -->
+      @if (kind() === 'income') {
+        <div class="ui-row plain">
+          <span class="ui-tx">
+            <b class="wrap">{{ 'categories.cashback' | t }}</b>
+            <small class="wrap">{{ 'categories.cashback.hint' | t }}</small>
+          </span>
+          <button type="button" class="ui-switch" [class.on]="countsAsCashback()" role="switch"
+                  [attr.aria-checked]="countsAsCashback()" [attr.aria-label]="'categories.cashback' | t"
+                  (click)="toggleCashback()"></button>
+        </div>
+      }
       @if (!isNew()) {
         <div class="ui-row plain">
           <span class="ui-tx">

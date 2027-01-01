@@ -558,6 +558,19 @@
   }
   .loan-mode { margin: 8px 12px 10px; }
 }
+/* "¿De qué mes es?" under a cashback's day: the month it counts in and
+   "Cambiar"; open, the three months to choose from. */
+.earned-month {
+  flex-direction: column; align-items: stretch; gap: 8px;
+  .head {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
+    > ion-icon { font-size: 20px; flex: none; }
+    .ui-tx { flex: 1; min-width: 0; }
+  }
+  > small { color: var(--app-mu); }
+  .ui-seg { width: 100%; }
+}
 .loan-warn { color: var(--app-yel); font-size: 13px; line-height: 1.4; margin: 8px 4px 0; }
 
 /* ¿Qué cambia? inside one end of a transfer between two accounts (17b). */

@@ -20,6 +20,7 @@ import type { SqlDriver } from '../sql-driver';
 import type { IsoDate } from '../types';
 import { addDays, todayIso } from '../../yields/days';
 import type { ProductKind } from '../../yields/yield-math';
+import { cashbackEarnedInYear } from '../../yields/cashback';
 
 /** An account enrolled for accrual. Not being here means never accrued. */
 export interface YieldAccount {
@@ -1162,15 +1163,14 @@ export class YieldsRepository {
       `SELECT SUM(gross_minor) AS gross, SUM(withholding_minor) AS withheld, COUNT(*) AS days
        FROM yield_days WHERE on_date >= ? AND on_date <= ?`,
       range);
-    const cashback = await this.db.queryOne<{ total: number | null }>(
-      `SELECT SUM(amount_minor) AS total FROM product_entries
-       WHERE kind = 'cashback' AND on_date >= ? AND on_date <= ?`,
-      range);
+    // By the month it was earned, the person's own pesos accounts only: the
+    // year's summary and the simulator read the same figure (migration 073).
+    const cashback = await cashbackEarnedInYear(this.db, year);
     return {
       grossMinor: row?.gross ?? 0,
       withheldMinor: row?.withheld ?? 0,
       days: row?.days ?? 0,
-      cashbackMinor: cashback?.total ?? 0,
+      cashbackMinor: cashback,
     };
   }
 

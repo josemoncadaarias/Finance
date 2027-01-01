@@ -2839,6 +2839,33 @@ Pro's App Store products in RevenueCat.
    declares worldwide income. **Still to be confirmed with an accountant before
    a return leans on it.**
 
+   **Yields and cashback count in the month they were earned, never on the
+   day they are paid or typed** (Jose, 2027-01-01: "entra para el mes o el año
+   que lo generó"). Interest already did: every report, the year's summary and
+   the simulator read `yield_days.on_date` (the day earned), not `paid_on`;
+   verified that day on his backup, where a December paid on 1 January (the
+   bank's message said 88.542,20) was in December to the centavo. Cashback
+   now too (migration 073, `core/yields/cashback.ts`). An income category is
+   cashback when its switch "Es cashback" is on (`categories.counts_as_cashback`).
+   Jose's rule, 2027-01-01: every income category starts unmarked, except one
+   whose name says cashback ("Cashback", "Cash back"), which comes marked -
+   the migration marks the existing ones by that rule, the editor a new one
+   until the person flips the switch. A cashback counts in the month chosen on
+   it (`earned_month`, "¿De qué mes es este cashback?", the date's month or
+   the two before) or, with nothing chosen, in the month of its own date. The
+   app never guesses by the day: a rule "the first 5 days go to the month
+   before" was built and dropped the same day (Jose: a purchase of 2 December
+   approved on the 3rd gives December's cashback). The form shows the month in
+   one line with "Cambiar"; nothing to tap in the usual case. The year's summary and the
+   simulator read one function, `cashbackEarnedInYear`: entries of the old
+   fixed kind `cashback` plus entries and movements under a marked category,
+   in the person's own peso accounts; a cash-in's movement and an entry that
+   is half of a movement or a transfer are never counted again. Investments'
+   returns were already spread over the days they cover. On Jose's backup of
+   2026-12-31 the app's cashback of 2026 went from 10.634,99 to 297.013,73
+   with his Cashback category marked; beside the 470.879,38 he typed in the
+   simulator from the statement, part may count twice until he lowers it.
+
    **What a product's own movement IS belongs to the user** (`product_kinds`,
    migration 034). Cashback, a correction against the bank and "other" were
    three words fixed in the schema; they are rows now, renameable, with an
