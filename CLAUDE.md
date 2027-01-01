@@ -2845,20 +2845,27 @@ Pro's App Store products in RevenueCat.
    the simulator read `yield_days.on_date` (the day earned), not `paid_on`;
    verified that day on his backup, where a December paid on 1 January (the
    bank's message said 88.542,20) was in December to the centavo. Cashback
-   now too (migration 073, `core/yields/cashback.ts`): an income category can
-   be marked "Es cashback" (`categories.counts_as_cashback`, off for every
-   existing category, so no figure moved), and an income under one asks
-   "¿De qué mes es este cashback?" (the date's month or the two before;
-   `earned_month` on the entry or the movement, null = the date's month).
-   The year's summary and the simulator read one function,
-   `cashbackEarnedInYear`: entries of the old fixed kind `cashback` plus
-   entries and movements under a marked category, in the person's own peso
-   accounts, by the month earned; a cash-in's movement and an entry that is
-   half of a movement or a transfer are never counted again. Investments'
-   returns were already spread over the days they cover. Open for Jose: his
-   own "Cashback" category is not marked; marking it would add the cashback he
-   writes in the app (297.013,73 in 2026) to the figure he typed from the
-   statement (470.879,38), which may already hold it.
+   now too (migration 073, `core/yields/cashback.ts`). An income category is
+   cashback when its switch "Es cashback" is on (`categories.counts_as_cashback`).
+   Jose's rule, 2027-01-01: every income category starts unmarked, except one
+   whose name says cashback ("Cashback", "Cash back"), which comes marked -
+   the migration marks the existing ones by that rule, the editor a new one
+   until the person flips the switch. A cashback counts in the month chosen on
+   it (`earned_month`, "¿De qué mes es este cashback?", the date's month or
+   the two before) or, with nothing chosen, in the default for its date, worked
+   out when read: the first 5 days of a month go to the month before
+   (`EARLY_DAYS`; Jose: "el cashback que apunté hoy, 1 de enero, fueron por
+   compras del pasado"; banks pay a month's cashback in its first days), any
+   later day to its own month. The form shows that month in one line with
+   "Cambiar"; nothing to tap in the usual case. The year's summary and the
+   simulator read one function, `cashbackEarnedInYear`: entries of the old
+   fixed kind `cashback` plus entries and movements under a marked category,
+   in the person's own peso accounts; a cash-in's movement and an entry that
+   is half of a movement or a transfer are never counted again. Investments'
+   returns were already spread over the days they cover. On Jose's backup of
+   2026-12-31 the app's cashback of 2026 went from 10.634,99 to 297.013,73
+   with his Cashback category marked; beside the 470.879,38 he typed in the
+   simulator from the statement, part may count twice until he lowers it.
 
    **What a product's own movement IS belongs to the user** (`product_kinds`,
    migration 034). Cashback, a correction against the bank and "other" were

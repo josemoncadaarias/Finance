@@ -11,7 +11,8 @@
  * category marked "Es cashback" (`categories.counts_as_cashback`), plus the
  * entries of the old fixed kind `cashback`, which kept counting on their own
  * before categories could say so. The month it was earned is `earned_month`
- * on the row, or the month of its own date when that is null.
+ * on the row when the person chose one, or else the default for its date:
+ * the first days of a month go to the month before (`defaultEarnedMonth`).
  *
  * No Angular, so the tests run it on a real SQLite engine.
  */
@@ -43,6 +44,23 @@ export function monthsBefore(month: string, count: number): string {
 }
 
 /**
+ * How many first days of a month default to the month before. Jose,
+ * 2027-01-01: a cashback written down on the 1st is for purchases of the
+ * month before ("en el 1 de enero no he hecho casi compras"), one on the 22nd
+ * is for purchases of the same month. A bank pays a month's cashback or bonus
+ * in its first days (the 1st, the 3rd, the 5th were seen), so those default to
+ * the month before; any later day to its own month. Only a default: the person
+ * can change it on the movement.
+ */
+export const EARLY_DAYS = 5;
+
+/** The month a cashback dated `day` counts in when nobody said otherwise. */
+export function defaultEarnedMonth(day: string): string {
+  const own = monthOf(day);
+  return Number(day.slice(8, 10)) <= EARLY_DAYS ? monthsBefore(own, 1) : own;
+}
+
+/**
  * The months a cashback dated `day` can belong to, the date's own first: the
  * date's month and the two before it. A cashback is never earned after the day
  * it arrives.
@@ -53,13 +71,22 @@ export function earnedMonthChoices(day: string): string[] {
 }
 
 /**
- * What to store for a chosen month: null when it is the date's own month (the
- * rule for every row), the month otherwise. A month the date does not offer
- * (after it, or too far before it) is stored as null too.
+ * What to store for a chosen month: null when it is the default for the date
+ * (`defaultEarnedMonth`, worked out again whenever the row is read), the month
+ * otherwise. A month the date does not offer is stored as null too.
  */
 export function earnedMonthToStore(day: string, chosen: string | null): string | null {
-  if (chosen === null) return null;
-  return earnedMonthChoices(day).slice(1).includes(chosen) ? chosen : null;
+  if (chosen === null || !earnedMonthChoices(day).includes(chosen)) return null;
+  return chosen === defaultEarnedMonth(day) ? null : chosen;
+}
+
+/** The SQL for the month a row counts in: its own choice, or the default for its date column. */
+function earnedMonthSql(alias: string, dateColumn: string): string {
+  const date = `${alias}.${dateColumn}`;
+  return `COALESCE(${alias}.earned_month,
+            CASE WHEN CAST(substr(${date}, 9, 2) AS INTEGER) <= ${EARLY_DAYS}
+                 THEN strftime('%Y-%m', ${date}, 'start of month', '-1 month')
+                 ELSE substr(${date}, 1, 7) END)`;
 }
 
 /** The ids of the categories marked as cashback. */
@@ -93,7 +120,8 @@ export async function setMovementEarnedMonth(db: SqlDriver, transactionId: numbe
  * The cashback earned in a calendar year, in pesos accounts of the person's
  * own (`is_mine`): a not-own account's cashback is the other person's income.
  * Counted by the month it was earned in, so a cashback typed in January for
- * December's purchases belongs to the year before.
+ * December's purchases belongs to the year before: the month the person chose,
+ * or the default for its date (the first days go to the month before).
  *
  * Two places hold cashback: a product's own entry (the money stays in the
  * product), and an ordinary movement filed under a cashback category. A
@@ -106,7 +134,7 @@ export async function cashbackEarnedInYear(db: SqlDriver, year: number): Promise
   const to = `${year}-12`;
   const row = await db.queryOne<{ total: number | null }>(
     `SELECT SUM(amount) AS total FROM (
-       SELECT e.amount_minor AS amount, COALESCE(e.earned_month, substr(e.on_date, 1, 7)) AS month
+       SELECT e.amount_minor AS amount, ${earnedMonthSql('e', 'on_date')} AS month
        FROM product_entries e
        JOIN accounts a ON a.id = e.account_id
        LEFT JOIN categories c ON c.id = e.category_id
@@ -114,7 +142,7 @@ export async function cashbackEarnedInYear(db: SqlDriver, year: number): Promise
               OR (c.counts_as_cashback = 1 AND e.transaction_id IS NULL AND e.transfer_id IS NULL))
          AND a.is_mine = 1 AND a.currency_code = 'COP'
        UNION ALL
-       SELECT t.amount_minor AS amount, COALESCE(t.earned_month, substr(t.occurred_on, 1, 7)) AS month
+       SELECT t.amount_minor AS amount, ${earnedMonthSql('t', 'occurred_on')} AS month
        FROM transactions t
        JOIN accounts a ON a.id = t.account_id
        JOIN categories c ON c.id = t.category_id

@@ -53,7 +53,7 @@ import { coverOf, dropCover, linkCover, type CoverLink } from '../../core/databa
 import { chargeOf, ownTransferFree, type GmfPrefs } from '../../core/gmf/gmf';
 import { chosenCategory, dropGmf, gmfCategory, gmfOfMovement, readPrefs, usedInMonth, uvtOn, writeGmf, writePrefs, type GmfRow } from '../../core/gmf/gmf-data';
 import { DEFAULT_SCOPE, rewriteScoped, scopeOfMovement, usualScope, writeScoped, type EntryScope } from '../../core/yields/entry-scope';
-import { cashbackCategoryIds, earnedMonthChoices, earnedMonthToStore, monthOf, setEntryEarnedMonth, setMovementEarnedMonth } from '../../core/yields/cashback';
+import { cashbackCategoryIds, defaultEarnedMonth, earnedMonthChoices, earnedMonthToStore, setEntryEarnedMonth, setMovementEarnedMonth } from '../../core/yields/cashback';
 import { transferEffect } from '../../core/transfers/transfer-effect';
 import { transferInPesos } from '../../core/transfers/transfer-pesos';
 import { accrueAllAndSettle, accrueAndSettle } from '../../core/yields/cdt';
@@ -744,23 +744,35 @@ export class EntryComponent implements OnInit, OnDestroy {
       && category !== null && this.cashbackCategories().has(category);
   });
 
+  /** Whether the three months are open to choose from; closed, the row just says the month. */
+  readonly choosingEarnedMonth = signal(false);
+
+  /** The month the cashback counts in: the one chosen, or the default for its date. */
+  readonly earnedMonth = computed(() =>
+    earnedMonthToStore(this.occurredOn(), this.earnedChoice()) ?? defaultEarnedMonth(this.occurredOn()));
+
+  /** "Diciembre de 2026", in the app's language. */
+  monthTitle(month: string): string {
+    const [year, number] = month.split('-').map(Number);
+    const text = new Intl.DateTimeFormat(this.i18n.dateLocale(), { month: 'long', year: 'numeric' })
+      .format(new Date(year, number - 1, 1));
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
   /** The months offered, the date's own first, each with its name. */
   readonly earnedChoices = computed(() => {
-    const chosen = this.earnedMonthToSave() ?? monthOf(this.occurredOn());
-    return earnedMonthChoices(this.occurredOn()).map(month => {
-      const [year, number] = month.split('-').map(Number);
-      const text = new Intl.DateTimeFormat(this.i18n.dateLocale(), { month: 'long', year: 'numeric' })
-        .format(new Date(year, number - 1, 1));
-      return { month, label: text.charAt(0).toUpperCase() + text.slice(1), on: month === chosen };
-    });
+    const chosen = this.earnedMonth();
+    return earnedMonthChoices(this.occurredOn())
+      .map(month => ({ month, label: this.monthTitle(month), on: month === chosen }));
   });
 
-  /** What is written to the row: null for the date's own month, and whenever the form does not ask. */
+  /** What is written to the row: null for the default, and whenever the form does not ask. */
   readonly earnedMonthToSave = computed(() =>
     this.asksEarnedMonth() ? earnedMonthToStore(this.occurredOn(), this.earnedChoice()) : null);
 
   chooseEarnedMonth(month: string): void {
-    this.earnedChoice.set(month === monthOf(this.occurredOn()) ? null : month);
+    this.earnedChoice.set(month === defaultEarnedMonth(this.occurredOn()) ? null : month);
+    this.choosingEarnedMonth.set(false);
   }
 
   private async loadCashbackCategories(): Promise<void> {
@@ -2757,6 +2769,7 @@ export class EntryComponent implements OnInit, OnDestroy {
     this.editingTarget.set(false);
     if (!this.isTransfer()) this.categoryId.set(null);
     this.earnedChoice.set(null);
+    this.choosingEarnedMonth.set(false);
     this.carriedSpent = true;
     this.noteIsTheirs = false;
     this.usualNoteShown.set(false);

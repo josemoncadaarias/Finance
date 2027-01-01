@@ -17,7 +17,7 @@ import { CategoriesRepository } from '../../src/app/core/database/repositories/c
 import { TransactionsRepository } from '../../src/app/core/database/repositories/transactions.repository.ts';
 import { YieldsRepository } from '../../src/app/core/database/repositories/yields.repository.ts';
 import {
-  cashbackEarnedInYear, earnedMonthChoices, earnedMonthToStore, looksLikeCashback, setCashbackCategory, setEntryEarnedMonth,
+  cashbackEarnedInYear, defaultEarnedMonth, earnedMonthChoices, earnedMonthToStore, looksLikeCashback, setCashbackCategory, setEntryEarnedMonth,
 } from '../../src/app/core/yields/cashback.ts';
 import { writeScoped } from '../../src/app/core/yields/entry-scope.ts';
 import { cashbackInYear } from '../../src/app/core/report/year-extras.ts';
@@ -43,10 +43,15 @@ async function setUp() {
   };
 }
 
-test('the months offered: the date\'s own and the two before, across a new year', () => {
+test('the months offered, and the default: the first five days go to the month before', () => {
   assert.deepEqual(earnedMonthChoices('2027-01-03'), ['2027-01', '2026-12', '2026-11']);
-  assert.equal(earnedMonthToStore('2027-01-03', '2027-01'), null, 'its own month is stored as nothing');
-  assert.equal(earnedMonthToStore('2027-01-03', '2026-12'), '2026-12');
+  assert.equal(defaultEarnedMonth('2027-01-01'), '2026-12');
+  assert.equal(defaultEarnedMonth('2026-11-05'), '2026-10');
+  assert.equal(defaultEarnedMonth('2026-11-06'), '2026-11');
+  assert.equal(defaultEarnedMonth('2026-09-22'), '2026-09');
+  assert.equal(earnedMonthToStore('2027-01-03', '2026-12'), null, 'the default is stored as nothing');
+  assert.equal(earnedMonthToStore('2027-01-03', '2027-01'), '2027-01', 'its own month, chosen over the default');
+  assert.equal(earnedMonthToStore('2026-09-22', '2026-08'), '2026-08');
   assert.equal(earnedMonthToStore('2027-01-03', '2027-02'), null, 'never after the date');
   assert.equal(earnedMonthToStore('2027-05-03', '2026-12'), null, 'a month the date does not offer');
   assert.equal(earnedMonthToStore('2027-01-03', null), null);
@@ -68,14 +73,27 @@ test('nothing moves until a category is marked as cashback', async () => {
   assert.equal((await yields.yearTotals(2026)).cashbackMinor, pesos(1_334.56), 'and so does the simulator');
 });
 
-test('a cashback typed in January for December counts in the year before', async () => {
+test('a cashback typed in the first days of January counts in December, the year before', async () => {
   const { db, yields, mine, reward } = await setUp();
   await setCashbackCategory(db, reward, true);
-  const id = await yields.adjust({ account_id: mine, on_date: '2027-01-02', amount_minor: pesos(9_012.77), kind: 'other', category_id: reward });
-  assert.equal(await cashbackEarnedInYear(db, 2027), pesos(9_012.77), 'by its date until told otherwise');
-  await setEntryEarnedMonth(db, id, '2026-12');
-  assert.equal(await cashbackEarnedInYear(db, 2026), pesos(9_012.77));
+  await yields.adjust({ account_id: mine, on_date: '2027-01-02', amount_minor: pesos(9_012.77), kind: 'other', category_id: reward });
+  assert.equal(await cashbackEarnedInYear(db, 2026), pesos(9_012.77), 'by the default, with nothing chosen');
   assert.equal(await cashbackEarnedInYear(db, 2027), 0);
+  // Chosen as January's after all.
+  const id = await yields.adjust({ account_id: mine, on_date: '2027-01-03', amount_minor: pesos(100), kind: 'other', category_id: reward });
+  await setEntryEarnedMonth(db, id, '2027-01');
+  assert.equal(await cashbackEarnedInYear(db, 2027), pesos(100));
+  // A later day stays in its own month.
+  await yields.adjust({ account_id: mine, on_date: '2027-01-22', amount_minor: pesos(1), kind: 'other', category_id: reward });
+  assert.equal(await cashbackEarnedInYear(db, 2027), pesos(101));
+});
+
+test('the migration marks the categories whose name says cashback, and only those', async () => {
+  const { db, reward } = await setUp();
+  const rows = await db.query("SELECT name FROM categories WHERE counts_as_cashback = 1 ORDER BY name");
+  assert.ok(rows.every(row => /cash ?back/i.test(row.name)), JSON.stringify(rows));
+  const flag = await db.queryOne('SELECT counts_as_cashback AS f FROM categories WHERE id = ?', [reward]);
+  assert.equal(flag.f, 0, 'made after the migration, the repository leaves it as it was');
 });
 
 test('a cashback written from the form carries its month, as an entry and as a movement', async () => {
@@ -87,9 +105,12 @@ test('a cashback written from the form carries its month, as an entry and as a m
   assert.equal((await db.queryOne('SELECT earned_month AS m FROM transactions WHERE id = ?', [movement])).m, '2026-12');
   assert.equal(await cashbackEarnedInYear(db, 2026), pesos(1_200.5));
   assert.equal(await cashbackEarnedInYear(db, 2027), 0);
-  // No month given: its date's, as every row before.
+  // No month given: the default for its date, the 1st going to December.
   await writeScoped(db, yields, { ...base, scope: 'both', amountMinor: pesos(1) });
-  assert.equal(await cashbackEarnedInYear(db, 2027), pesos(1));
+  assert.equal(await cashbackEarnedInYear(db, 2026), pesos(1_201.5));
+  // Chosen as its own month, over the default.
+  await writeScoped(db, yields, { ...base, scope: 'product', amountMinor: pesos(2), earnedMonth: '2027-01' });
+  assert.equal(await cashbackEarnedInYear(db, 2027), pesos(2));
   assert.ok(moves, 'movements repository in use');
 });
 
