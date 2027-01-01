@@ -433,7 +433,7 @@ export const SPANISH = {
   'entry.category': 'Categoría',
   'entry.editCategory': 'Editar esta categoría',
   'entry.earnedMonth': '¿De qué mes es este cashback?',
-  'entry.earnedMonth.hint': 'Un cashback de los primeros 5 días de un mes cuenta para el mes anterior. El resumen del año y el simulador de renta lo cuentan en el mes que elijas',
+  'entry.earnedMonth.hint': 'Si es por compras de otro mes, elige ese mes. El resumen del año y el simulador de renta lo cuentan ahí',
   'entry.earnedMonth.change': 'Cambiar',
   'entry.newCategory': 'Nueva categoría',
   'entry.pickCategory': "Elige una categoría",

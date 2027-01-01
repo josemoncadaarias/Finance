@@ -18,9 +18,8 @@
 --    counting as they always did.
 --
 -- 2. `earned_month` ('YYYY-MM') on a product's own entry and on a movement:
---    the month the person chose for it. Null means the default for its date,
---    worked out when it is read (`core/yields/cashback.ts`): the first five
---    days of a month count for the month before, any later day for its own.
+--    the month the person chose for it. Null means the month of its own date,
+--    which is every row written before: the app never guesses by the day.
 --
 -- Nothing else changes: amounts, dates and balances stay as they are.
 

@@ -11,8 +11,7 @@
  * category marked "Es cashback" (`categories.counts_as_cashback`), plus the
  * entries of the old fixed kind `cashback`, which kept counting on their own
  * before categories could say so. The month it was earned is `earned_month`
- * on the row when the person chose one, or else the default for its date:
- * the first days of a month go to the month before (`defaultEarnedMonth`).
+ * on the row when the person chose one, or else the month of its own date.
  *
  * No Angular, so the tests run it on a real SQLite engine.
  */
@@ -44,20 +43,13 @@ export function monthsBefore(month: string, count: number): string {
 }
 
 /**
- * How many first days of a month default to the month before. Jose,
- * 2027-01-01: a cashback written down on the 1st is for purchases of the
- * month before ("en el 1 de enero no he hecho casi compras"), one on the 22nd
- * is for purchases of the same month. A bank pays a month's cashback or bonus
- * in its first days (the 1st, the 3rd, the 5th were seen), so those default to
- * the month before; any later day to its own month. Only a default: the person
- * can change it on the movement.
+ * The month a cashback dated `day` counts in when nobody said otherwise: its
+ * own. Never a guess by the day (Jose, 2027-01-01, against "the first days go
+ * to the month before": a purchase of 2 December approved on the 3rd gives
+ * December's cashback), so the person changes it only when it is not.
  */
-export const EARLY_DAYS = 5;
-
-/** The month a cashback dated `day` counts in when nobody said otherwise. */
 export function defaultEarnedMonth(day: string): string {
-  const own = monthOf(day);
-  return Number(day.slice(8, 10)) <= EARLY_DAYS ? monthsBefore(own, 1) : own;
+  return monthOf(day);
 }
 
 /**
@@ -80,13 +72,9 @@ export function earnedMonthToStore(day: string, chosen: string | null): string |
   return chosen === defaultEarnedMonth(day) ? null : chosen;
 }
 
-/** The SQL for the month a row counts in: its own choice, or the default for its date column. */
+/** The SQL for the month a row counts in: its own choice, or the month of its date column. */
 function earnedMonthSql(alias: string, dateColumn: string): string {
-  const date = `${alias}.${dateColumn}`;
-  return `COALESCE(${alias}.earned_month,
-            CASE WHEN CAST(substr(${date}, 9, 2) AS INTEGER) <= ${EARLY_DAYS}
-                 THEN strftime('%Y-%m', ${date}, 'start of month', '-1 month')
-                 ELSE substr(${date}, 1, 7) END)`;
+  return `COALESCE(${alias}.earned_month, substr(${alias}.${dateColumn}, 1, 7))`;
 }
 
 /** The ids of the categories marked as cashback. */
@@ -121,7 +109,7 @@ export async function setMovementEarnedMonth(db: SqlDriver, transactionId: numbe
  * own (`is_mine`): a not-own account's cashback is the other person's income.
  * Counted by the month it was earned in, so a cashback typed in January for
  * December's purchases belongs to the year before: the month the person chose,
- * or the default for its date (the first days go to the month before).
+ * or else the month of its date.
  *
  * Two places hold cashback: a product's own entry (the money stays in the
  * product), and an ordinary movement filed under a cashback category. A

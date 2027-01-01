@@ -140,10 +140,8 @@ test('debts paid: money into cards and loans, never between two debts', async ()
 
   const yields = new YieldsRepository(db, now);
   await yields.adjust({ account_id: bank, on_date: '2026-09-10', amount_minor: pesos(300), kind: 'cashback' });
-  await yields.adjust({ account_id: bank, on_date: '2027-01-10', amount_minor: pesos(999), kind: 'cashback' });
-  // Typed on 1 January: December's, by the default for the first days (migration 073).
-  await yields.adjust({ account_id: bank, on_date: '2027-01-01', amount_minor: pesos(0.5), kind: 'cashback' });
-  assert.equal(await cashbackInYear(db, 2026), pesos(300.5));
+  await yields.adjust({ account_id: bank, on_date: '2027-01-01', amount_minor: pesos(999), kind: 'cashback' });
+  assert.equal(await cashbackInYear(db, 2026), pesos(300));
 
   // A cap knows when it was made.
   const limits = new LimitsRepository(db, () => '2026-11-20T10:00:00Z');

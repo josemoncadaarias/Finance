@@ -2852,12 +2852,11 @@ Pro's App Store products in RevenueCat.
    the migration marks the existing ones by that rule, the editor a new one
    until the person flips the switch. A cashback counts in the month chosen on
    it (`earned_month`, "¿De qué mes es este cashback?", the date's month or
-   the two before) or, with nothing chosen, in the default for its date, worked
-   out when read: the first 5 days of a month go to the month before
-   (`EARLY_DAYS`; Jose: "el cashback que apunté hoy, 1 de enero, fueron por
-   compras del pasado"; banks pay a month's cashback in its first days), any
-   later day to its own month. The form shows that month in one line with
-   "Cambiar"; nothing to tap in the usual case. The year's summary and the
+   the two before) or, with nothing chosen, in the month of its own date. The
+   app never guesses by the day: a rule "the first 5 days go to the month
+   before" was built and dropped the same day (Jose: a purchase of 2 December
+   approved on the 3rd gives December's cashback). The form shows the month in
+   one line with "Cambiar"; nothing to tap in the usual case. The year's summary and the
    simulator read one function, `cashbackEarnedInYear`: entries of the old
    fixed kind `cashback` plus entries and movements under a marked category,
    in the person's own peso accounts; a cash-in's movement and an entry that

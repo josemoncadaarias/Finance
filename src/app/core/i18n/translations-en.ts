@@ -406,7 +406,7 @@ export const ENGLISH: Record<TranslationKey, string> = {
   'entry.category': 'Category',
   'entry.editCategory': 'Edit this category',
   'entry.earnedMonth': 'Which month is this cashback from?',
-  'entry.earnedMonth.hint': "A cashback from the first 5 days of a month counts for the month before. The year's summary and the income-tax simulator count it in the month you choose",
+  'entry.earnedMonth.hint': "If it is for purchases of another month, choose that month. The year's summary and the income-tax simulator count it there",
   'entry.earnedMonth.change': 'Change',
   'entry.newCategory': 'New category',
   'entry.pickCategory': 'Pick a category',
