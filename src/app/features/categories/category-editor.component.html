@@ -69,6 +69,19 @@
                 [attr.aria-checked]="countsAsReturn()" [attr.aria-label]="'categories.return' | t"
                 (click)="countsAsReturn.set(!countsAsReturn())"></button>
       </div>
+      <!-- Cashback (migration 073): counted in the year's summary and the
+           income-tax simulator, in the month it was earned. -->
+      @if (kind() === 'income') {
+        <div class="ui-row plain">
+          <span class="ui-tx">
+            <b class="wrap">{{ 'categories.cashback' | t }}</b>
+            <small class="wrap">{{ 'categories.cashback.hint' | t }}</small>
+          </span>
+          <button type="button" class="ui-switch" [class.on]="countsAsCashback()" role="switch"
+                  [attr.aria-checked]="countsAsCashback()" [attr.aria-label]="'categories.cashback' | t"
+                  (click)="countsAsCashback.set(!countsAsCashback())"></button>
+        </div>
+      }
       @if (!isNew()) {
         <div class="ui-row plain">
           <span class="ui-tx">

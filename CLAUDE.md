@@ -2839,6 +2839,27 @@ Pro's App Store products in RevenueCat.
    declares worldwide income. **Still to be confirmed with an accountant before
    a return leans on it.**
 
+   **Yields and cashback count in the month they were earned, never on the
+   day they are paid or typed** (Jose, 2027-01-01: "entra para el mes o el año
+   que lo generó"). Interest already did: every report, the year's summary and
+   the simulator read `yield_days.on_date` (the day earned), not `paid_on`;
+   verified that day on his backup, where a December paid on 1 January (the
+   bank's message said 88.542,20) was in December to the centavo. Cashback
+   now too (migration 073, `core/yields/cashback.ts`): an income category can
+   be marked "Es cashback" (`categories.counts_as_cashback`, off for every
+   existing category, so no figure moved), and an income under one asks
+   "¿De qué mes es este cashback?" (the date's month or the two before;
+   `earned_month` on the entry or the movement, null = the date's month).
+   The year's summary and the simulator read one function,
+   `cashbackEarnedInYear`: entries of the old fixed kind `cashback` plus
+   entries and movements under a marked category, in the person's own peso
+   accounts, by the month earned; a cash-in's movement and an entry that is
+   half of a movement or a transfer are never counted again. Investments'
+   returns were already spread over the days they cover. Open for Jose: his
+   own "Cashback" category is not marked; marking it would add the cashback he
+   writes in the app (297.013,73 in 2026) to the figure he typed from the
+   statement (470.879,38), which may already hold it.
+
    **What a product's own movement IS belongs to the user** (`product_kinds`,
    migration 034). Cashback, a correction against the bank and "other" were
    three words fixed in the schema; they are rows now, renameable, with an

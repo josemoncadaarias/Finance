@@ -53,6 +53,7 @@ import { coverOf, dropCover, linkCover, type CoverLink } from '../../core/databa
 import { chargeOf, ownTransferFree, type GmfPrefs } from '../../core/gmf/gmf';
 import { chosenCategory, dropGmf, gmfCategory, gmfOfMovement, readPrefs, usedInMonth, uvtOn, writeGmf, writePrefs, type GmfRow } from '../../core/gmf/gmf-data';
 import { DEFAULT_SCOPE, rewriteScoped, scopeOfMovement, usualScope, writeScoped, type EntryScope } from '../../core/yields/entry-scope';
+import { cashbackCategoryIds, earnedMonthChoices, earnedMonthToStore, monthOf, setEntryEarnedMonth, setMovementEarnedMonth } from '../../core/yields/cashback';
 import { transferEffect } from '../../core/transfers/transfer-effect';
 import { transferInPesos } from '../../core/transfers/transfer-pesos';
 import { accrueAllAndSettle, accrueAndSettle } from '../../core/yields/cdt';
@@ -721,6 +722,50 @@ export class EntryComponent implements OnInit, OnDestroy {
 
   quickDay(): void {
     this.occurredOn.set(this.occurredOn() === todayIso() ? shiftIso(todayIso(), -1) : todayIso());
+  }
+
+  /**
+   * The income categories marked "Es cashback" (migration 073): an income
+   * filed under one asks which month it was earned in.
+   */
+  readonly cashbackCategories = signal<ReadonlySet<number>>(new Set());
+  /** The month chosen for "¿De qué mes es?"; null is the date's own month. */
+  readonly earnedChoice = signal<string | null>(null);
+
+  /**
+   * "¿De qué mes es?" (Jose, 2027-01-01): a cashback typed today is often for
+   * purchases of an earlier month, and the year's summary and the income-tax
+   * simulator count it in the month it was earned. Only an income under a
+   * cashback category, one at a time.
+   */
+  readonly asksEarnedMonth = computed(() => {
+    const category = this.categoryId();
+    return !this.isTransfer() && this.kind() === 'income' && !this.many() && !this.loanEntry()
+      && category !== null && this.cashbackCategories().has(category);
+  });
+
+  /** The months offered, the date's own first, each with its name. */
+  readonly earnedChoices = computed(() => {
+    const chosen = this.earnedMonthToSave() ?? monthOf(this.occurredOn());
+    return earnedMonthChoices(this.occurredOn()).map(month => {
+      const [year, number] = month.split('-').map(Number);
+      const text = new Intl.DateTimeFormat(this.i18n.dateLocale(), { month: 'long', year: 'numeric' })
+        .format(new Date(year, number - 1, 1));
+      return { month, label: text.charAt(0).toUpperCase() + text.slice(1), on: month === chosen };
+    });
+  });
+
+  /** What is written to the row: null for the date's own month, and whenever the form does not ask. */
+  readonly earnedMonthToSave = computed(() =>
+    this.asksEarnedMonth() ? earnedMonthToStore(this.occurredOn(), this.earnedChoice()) : null);
+
+  chooseEarnedMonth(month: string): void {
+    this.earnedChoice.set(month === monthOf(this.occurredOn()) ? null : month);
+  }
+
+  private async loadCashbackCategories(): Promise<void> {
+    if (this.database.status() !== 'ready') return;
+    this.cashbackCategories.set(await cashbackCategoryIds(this.database.driver));
   }
 
   /**
@@ -1936,6 +1981,7 @@ export class EntryComponent implements OnInit, OnDestroy {
 
     this.categories.set(categories);
     this.accounts.set(accounts);
+    await this.loadCashbackCategories();
     void new LoansRepository(driver).ids().then(ids => this.loanAccountIds.set(new Set(ids)));
     void new AccountsRepository(this.database.driver).timesUsed()
       .then(counts => this.useCounts.set(counts));
@@ -1948,6 +1994,8 @@ export class EntryComponent implements OnInit, OnDestroy {
       this.productId.set(entry.product_id);
       this.occurredOn.set(entry.on_date);
       this.note.set(entry.note ?? '');
+      this.earnedChoice.set((await this.database.driver.queryOne<{ month: string | null }>(
+        'SELECT earned_month AS month FROM product_entries WHERE id = ?', [entry.id]))?.month ?? null);
       this.scopeWhenOpened = 'product';
       this.scopeTouched = true;
       this.scope.set('product');
@@ -1968,6 +2016,8 @@ export class EntryComponent implements OnInit, OnDestroy {
       this.accountId.set(editing.account_id);
       this.occurredOn.set(editing.occurred_on);
       this.note.set(editing.description ?? '');
+      this.earnedChoice.set((await this.database.driver.queryOne<{ month: string | null }>(
+        'SELECT earned_month AS month FROM transactions WHERE id = ?', [editing.id]))?.month ?? null);
       // Its answer, as its rows say it: a movement with its other half on a
       // product is "net worth alone", any other one "both".
       this.scopeWhenOpened = await scopeOfMovement(this.database.driver, editing.id);
@@ -2335,6 +2385,7 @@ export class EntryComponent implements OnInit, OnDestroy {
       kind: this.kind() === 'expense' ? 'expense' : 'income',
       since: aYearAgo(),
     }));
+    await this.loadCashbackCategories();
   }
 
   /** Empties the note in one tap, rather than holding backspace down. */
@@ -2705,6 +2756,7 @@ export class EntryComponent implements OnInit, OnDestroy {
     this.targetAmount.set(new AmountBuffer());
     this.editingTarget.set(false);
     if (!this.isTransfer()) this.categoryId.set(null);
+    this.earnedChoice.set(null);
     this.carriedSpent = true;
     this.noteIsTheirs = false;
     this.usualNoteShown.set(false);
@@ -2958,10 +3010,11 @@ export class EntryComponent implements OnInit, OnDestroy {
         amount_minor: signed,
         description: this.note().trim() || null,
       });
+      await setMovementEarnedMonth(this.database.driver, editing.id, this.earnedMonthToSave());
       return editing.id;
     }
 
-    return transactions.create({
+    const created = await transactions.create({
       account_id: this.accountId()!,
       category_id: this.categoryId(),
       // Null on an account with one product: there is nothing to choose, and
@@ -2972,6 +3025,9 @@ export class EntryComponent implements OnInit, OnDestroy {
       description: this.note().trim() || null,
       source: 'manual',
     });
+    const earned = this.earnedMonthToSave();
+    if (earned !== null) await setMovementEarnedMonth(this.database.driver, created, earned);
+    return created;
   }
 
   /**
@@ -2995,6 +3051,7 @@ export class EntryComponent implements OnInit, OnDestroy {
         onDate: this.occurredOn(),
         amountMinor: this.amount().minor,
         note: this.note().trim() || null,
+        earnedMonth: this.earnedMonthToSave(),
       });
       await yields.clearDays(accountId, this.occurredOn());
     });
@@ -3078,6 +3135,7 @@ export class EntryComponent implements OnInit, OnDestroy {
         onDate: this.occurredOn(),
         amountMinor: this.amount().minor,
         note: this.note().trim() || null,
+        earnedMonth: this.earnedMonthToSave(),
       });
       await yields.clearDays(accountId, from);
       if (editing.account_id !== accountId) await yields.clearDays(editing.account_id, editing.occurred_on);
@@ -3109,6 +3167,7 @@ export class EntryComponent implements OnInit, OnDestroy {
           product_id: this.productId(),
           note: this.note().trim() || null,
         });
+        await setEntryEarnedMonth(db, entry.id, this.earnedMonthToSave());
       } else {
         await yields.removeAdjustment(entry.id);
         await writeScoped(db, yields, {
@@ -3119,6 +3178,7 @@ export class EntryComponent implements OnInit, OnDestroy {
           onDate: this.occurredOn(),
           amountMinor: this.amount().minor,
           note: this.note().trim() || null,
+          earnedMonth: this.earnedMonthToSave(),
         });
       }
     });

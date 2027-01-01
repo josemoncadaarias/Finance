@@ -9,6 +9,7 @@
  * (`changeCategoryKind`).
  */
 
+import { isCashbackCategory, setCashbackCategory } from '../../core/yields/cashback';
 import {
   Component, HostListener, computed, inject, input, output, signal, type OnInit,
 } from '@angular/core';
@@ -54,6 +55,8 @@ export class CategoryEditorComponent implements OnInit {
   readonly customIconId = signal<number | null>(null);
   readonly archived = signal(false);
   readonly countsAsReturn = signal(false);
+  /** What is filed under it is cashback (migration 073); only an income category can be. */
+  readonly countsAsCashback = signal(false);
   readonly color = signal<string | null>(null);
   readonly editingFace = signal(false);
   readonly pickingKind = signal(false);
@@ -120,6 +123,7 @@ export class CategoryEditorComponent implements OnInit {
     this.countsAsReturn.set(category.counts_as_return === 1);
 
     if (this.database.status() !== 'ready') return;
+    this.countsAsCashback.set(await isCashbackCategory(this.database.driver, category.id));
     const row = await this.database.driver.queryOne<{ n: number }>(
       'SELECT COUNT(*) AS n FROM transactions WHERE category_id = ?', [category.id]);
     this.usedBy.set(row?.n ?? 0);
@@ -176,11 +180,14 @@ export class CategoryEditorComponent implements OnInit {
         counts_as_return: this.countsAsReturn(),
       };
 
+      const cashback = this.kind() === 'income' && this.countsAsCashback();
       if (category) {
         if (this.kindChanges()) await changeCategoryKind(this.database.driver, category.id, this.kind());
         await categories.update(category.id, { ...shared, archived: this.archived() });
+        await setCashbackCategory(this.database.driver, category.id, cashback);
       } else {
-        await categories.create({ ...shared, kind: this.kind() });
+        const id = await categories.create({ ...shared, kind: this.kind() });
+        if (cashback) await setCashbackCategory(this.database.driver, id, true);
         await this.pro.noteCategoryCreated();
       }
 

@@ -10,6 +10,7 @@
 import type { SqlDriver } from '../database/sql-driver';
 import { TaxSimulationsRepository } from '../database/repositories/tax-simulations.repository';
 import { gmfPaidInYear } from '../gmf/gmf-data';
+import { cashbackEarnedInYear } from '../yields/cashback';
 import { earnedParts } from './sections-yields';
 import type { YieldsReportData } from './yields-data';
 
@@ -32,15 +33,12 @@ export async function debtPaidInYear(db: SqlDriver, year: number): Promise<numbe
   return row?.total ?? 0;
 }
 
-/** Cashback written down in the year, in pesos accounts of the person's own. */
+/**
+ * Cashback earned in the year, in pesos accounts of the person's own, by the
+ * month it was earned in (`core/yields/cashback.ts`, Jose 2027-01-01).
+ */
 export async function cashbackInYear(db: SqlDriver, year: number): Promise<number> {
-  const row = await db.queryOne<{ total: number | null }>(
-    `SELECT SUM(e.amount_minor) AS total
-     FROM product_entries e JOIN accounts a ON a.id = e.account_id
-     WHERE e.kind = 'cashback' AND e.on_date BETWEEN ? AND ?
-       AND a.is_mine = 1 AND a.currency_code = 'COP'`,
-    [`${year}-01-01`, `${year}-12-31`]);
-  return row?.total ?? 0;
+  return cashbackEarnedInYear(db, year);
 }
 
 /** The 4x1000 paid in the year: the tax simulator's own reading of it. */

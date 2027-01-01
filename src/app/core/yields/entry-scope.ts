@@ -26,6 +26,7 @@ import type { SqlDriver } from '../database/sql-driver';
 import { TransactionsRepository } from '../database/repositories/transactions.repository';
 import type { YieldsRepository } from '../database/repositories/yields.repository';
 import type { TranslationKey } from '../i18n/translations';
+import { setEntryEarnedMonth, setMovementEarnedMonth } from './cashback';
 
 export type EntryScope = 'product' | 'both' | 'netWorth';
 
@@ -106,15 +107,22 @@ export async function writeScoped(db: SqlDriver, yields: YieldsRepository, input
   onDate: string;
   amountMinor: number;
   note: string | null;
+  /**
+   * The month a cashback was earned in, when it is not the month of `onDate`
+   * (migration 073). Null or absent: the date's own month.
+   */
+  earnedMonth?: string | null;
 }): Promise<number | null> {
+  const earned = input.earnedMonth ?? null;
   // The sign comes from the button pressed, never from what was typed.
   const signed = input.kind === 'expense' ? -input.amountMinor : input.amountMinor;
 
   if (input.scope === 'product') {
-    await yields.adjust({
+    const entryId = await yields.adjust({
       account_id: input.accountId, on_date: input.onDate, amount_minor: signed,
       kind: 'other', category_id: input.categoryId, product_id: input.productId, note: input.note,
     });
+    if (earned !== null && entryId > 0) await setEntryEarnedMonth(db, entryId, earned);
     // The product's own movement: no movement of the account to point at.
     return null;
   }
@@ -128,6 +136,7 @@ export async function writeScoped(db: SqlDriver, yields: YieldsRepository, input
     description: input.note,
     source: 'manual',
   });
+  if (earned !== null) await setMovementEarnedMonth(db, transactionId, earned);
   if (input.scope !== 'netWorth') return transactionId;
 
   // The movement put the money in the product; it was already there. So the

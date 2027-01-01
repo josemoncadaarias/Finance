@@ -558,6 +558,11 @@
   }
   .loan-mode { margin: 8px 12px 10px; }
 }
+/* "¿De qué mes es?" under a cashback's day: the words, then the three months. */
+.earned-month {
+  flex-direction: column; align-items: stretch; gap: 8px;
+  .ui-seg { width: 100%; }
+}
 .loan-warn { color: var(--app-yel); font-size: 13px; line-height: 1.4; margin: 8px 4px 0; }
 
 /* ¿Qué cambia? inside one end of a transfer between two accounts (17b). */
