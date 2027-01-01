@@ -59,15 +59,21 @@ test('totals keep the three kinds apart', () => {
 });
 
 test('grouping by date puts the newest day first', () => {
+  // This year's days, whatever year the test runs in: a heading of this year
+  // leaves the year off, one of another year carries it (it failed from
+  // 1 January 2027 on, when its fixed 2026 dates became last year's).
+  const year = new Date().getFullYear();
   const groups = groupMovements([
-    movement({ date: '2026-09-06', label: 'Restaurante', amount: -22100 }),
-    movement({ date: '2026-09-08', label: 'Casa', amount: -130000 }),
-    movement({ date: '2026-09-07', label: 'Casa', amount: -122101 }),
-    movement({ date: '2026-09-07', label: 'Restaurante', amount: -25850 }),
+    movement({ date: `${year}-09-06`, label: 'Restaurante', amount: -22100 }),
+    movement({ date: `${year}-09-08`, label: 'Casa', amount: -130000 }),
+    movement({ date: `${year}-09-07`, label: 'Casa', amount: -122101 }),
+    movement({ date: `${year}-09-07`, label: 'Restaurante', amount: -25850 }),
+    movement({ date: `${year - 1}-09-08`, label: 'Casa', amount: -1000 }),
   ], 'date');
 
-  assert.deepEqual(groups.map(g => g.key), ['2026-09-08', '2026-09-07', '2026-09-06']);
+  assert.deepEqual(groups.map(g => g.key), [`${year}-09-08`, `${year}-09-07`, `${year}-09-06`, `${year - 1}-09-08`]);
   assert.equal(groups[0].title, '8 de septiembre');
+  assert.equal(groups[3].title, `8 de septiembre ${year - 1}`);
   assert.equal(groups[1].count, 2);
   assert.equal(groups[1].totalBaseMinor, -147951);
 });
