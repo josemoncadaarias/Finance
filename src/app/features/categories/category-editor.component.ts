@@ -9,7 +9,7 @@
  * (`changeCategoryKind`).
  */
 
-import { isCashbackCategory, setCashbackCategory } from '../../core/yields/cashback';
+import { isCashbackCategory, looksLikeCashback, setCashbackCategory } from '../../core/yields/cashback';
 import {
   Component, HostListener, computed, inject, input, output, signal, type OnInit,
 } from '@angular/core';
@@ -57,6 +57,24 @@ export class CategoryEditorComponent implements OnInit {
   readonly countsAsReturn = signal(false);
   /** What is filed under it is cashback (migration 073); only an income category can be. */
   readonly countsAsCashback = signal(false);
+  /** Set once the person flips the switch: from then on the name no longer sets it. */
+  private cashbackTouched = false;
+
+  /** The cashback switch, flipped by the person. */
+  toggleCashback(): void {
+    this.cashbackTouched = true;
+    this.countsAsCashback.set(!this.countsAsCashback());
+  }
+
+  /**
+   * The name typed. A NEW category whose name says cashback comes with its
+   * switch on, until the person flips it themselves (Jose, 2027-01-01); an
+   * existing category keeps what it has.
+   */
+  setName(value: string): void {
+    this.name.set(value);
+    if (this.isNew() && !this.cashbackTouched) this.countsAsCashback.set(looksLikeCashback(value));
+  }
   readonly color = signal<string | null>(null);
   readonly editingFace = signal(false);
   readonly pickingKind = signal(false);

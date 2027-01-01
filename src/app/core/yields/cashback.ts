@@ -17,6 +17,18 @@
  */
 
 import type { SqlDriver } from '../database/sql-driver';
+import { foldText } from '../text/fold-text';
+
+/**
+ * Whether a category's name says it is cashback (Jose, 2027-01-01: every
+ * income category starts unmarked, and one whose name says cashback, or looks
+ * like it, comes marked). Case, accents, spaces and hyphens do not matter:
+ * "Cashback", "Cash back", "cash-back tarjeta". Only a suggestion: the switch
+ * stays the person's.
+ */
+export function looksLikeCashback(name: string): boolean {
+  return foldText(name).replace(/[\s\-_]+/g, '').includes('cashback');
+}
 
 /** `YYYY-MM` of a date, `YYYY-MM-DD`. */
 export function monthOf(day: string): string {

@@ -17,7 +17,7 @@ import { CategoriesRepository } from '../../src/app/core/database/repositories/c
 import { TransactionsRepository } from '../../src/app/core/database/repositories/transactions.repository.ts';
 import { YieldsRepository } from '../../src/app/core/database/repositories/yields.repository.ts';
 import {
-  cashbackEarnedInYear, earnedMonthChoices, earnedMonthToStore, setCashbackCategory, setEntryEarnedMonth,
+  cashbackEarnedInYear, earnedMonthChoices, earnedMonthToStore, looksLikeCashback, setCashbackCategory, setEntryEarnedMonth,
 } from '../../src/app/core/yields/cashback.ts';
 import { writeScoped } from '../../src/app/core/yields/entry-scope.ts';
 import { cashbackInYear } from '../../src/app/core/report/year-extras.ts';
@@ -50,6 +50,11 @@ test('the months offered: the date\'s own and the two before, across a new year'
   assert.equal(earnedMonthToStore('2027-01-03', '2027-02'), null, 'never after the date');
   assert.equal(earnedMonthToStore('2027-05-03', '2026-12'), null, 'a month the date does not offer');
   assert.equal(earnedMonthToStore('2027-01-03', null), null);
+});
+
+test('a name that says cashback, however it is written, suggests the switch', () => {
+  for (const name of ['Cashback', 'cash back', 'Cash-Back tarjeta', 'CASHBACK compras', 'Cashbáck']) assert.ok(looksLikeCashback(name), name);
+  for (const name of ['Sueldo', 'Reembolso', 'Cash', 'Back']) assert.equal(looksLikeCashback(name), false, name);
 });
 
 test('nothing moves until a category is marked as cashback', async () => {
